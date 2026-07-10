@@ -1,271 +1,635 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Lindner — Project Dashboard</title>
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CO₂ Compass — Lindner Nachhaltiges Bauen</title>
+<meta name="description" content="CO₂ Compass — Understand, Navigate, Reduce. Life Cycle Assessment for sustainable building products.">
+<meta property="og:title" content="CO₂ Compass — Lindner Nachhaltiges Bauen">
+<meta property="og:description" content="Understand · Navigate · Reduce. Life Cycle Assessment dashboard for sustainable building products.">
+<meta property="og:image" content="compass-body.png">
+<meta property="og:type" content="website">
+<link rel="icon" href="compass-body.png">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lindner-theme.css">
+<link rel="stylesheet" href="aria/aria.css">   <!-- ← NEW -->
+<style>
+  body { overflow-x: hidden; }
 
-    html, body {
-      min-height: 100vh;
-      font-family: "Montserrat", sans-serif;
-      background: #eef0f2;
-    }
+  /* ====== HEADER — substantial, matches tool.html authority ====== */
+  .lindner-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 22px 52px 22px 40px;
+    opacity: 0;
+    animation: fadeIn 0.6s ease 0.1s forwards;
+    position: relative;
+    z-index: 20;
+  }
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 26px;
+  }
 
-    /* ══════════════════════════════
-       TOP BAR
-    ══════════════════════════════ */
-    .topbar {
-      width: 100%;
-      background: linear-gradient(90deg, #8a0012 0%, #c0001a 50%, #e8001f 100%);
-      height: 76px;
-      display: flex;
-      align-items: center;
-      padding: 0 36px;
-      box-shadow: 0 4px 24px rgba(140,0,20,0.4);
-      position: relative;
-      overflow: hidden;
-    }
+  /* FIX: Lindner logo bumped to 40px — matches tool.html visual weight */
+  .lindner-header-logo img {
+    height: 40px;
+    width: auto;
+    display: block;
+    transition: opacity 0.3s ease;
+  }
+  .lindner-header-logo:hover img { opacity: 0.85; }
 
-    /* diagonal gloss */
-    .topbar::after {
-      content: "";
-      position: absolute; top: -50%; left: -8%;
-      width: 50%; height: 200%;
-      background: linear-gradient(108deg, rgba(255,255,255,0.08) 0%, transparent 55%);
-      pointer-events: none;
-    }
+  /* FIX: Divider slightly more visible, taller to match logo height */
+  .header-divider {
+    width: 1px;
+    height: 36px;
+    background: rgba(255, 255, 255, 0.28);
+  }
 
-    /* Logo PNG (red on black) — mix-blend-mode:screen
-       makes the black transparent, leaving the red logo
-       visible as bright red/white on the red background  */
-    .topbar-logo {
-      display: flex; align-items: center;
-      position: relative; z-index: 1;
-    }
-    .topbar-logo img {
-      height: 52px;
-      width: auto;
-      display: block;
-      mix-blend-mode: screen;
-      /* boost brightness so the red pops as near-white on the red bg */
-      filter: brightness(2.8) saturate(0);
-    }
+  /* FIX: Compass mark bumped to 48px + brightness boost so it actually reads */
+  .header-compass {
+    position: relative;
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    display: block;
+    transition: transform 0.4s ease;
+  }
+  .header-compass:hover { transform: rotate(8deg); }
+  .header-compass img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center center;
+    /* FIX: Brighter + better drop-shadow so it doesn't disappear on dark bg */
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.6))
+            drop-shadow(0 0 4px rgba(255, 255, 255, 0.15))
+            brightness(1.12)
+            contrast(1.05);
+  }
+  .header-compass .needle-mini {
+  z-index: 2;
+  transform: scale(0.7);
+  transform-origin: center center;
+}
+  .header-compass .body-mini { z-index: 1; }
 
-    .topbar-right { position:absolute; left:50%; transform:translateX(-50%); z-index:1; }
-    .topbar-tag { font-family:"Bebas Neue",sans-serif; font-size:18px; letter-spacing:5px; color:rgba(255,255,255,0.7); }
+  .lindner-header-tag {
+    font-size: 13px;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    color: var(--text-primary);
+    font-weight: 500;
+  }
 
-    /* ══════════════════════════════
-       PAGE
-    ══════════════════════════════ */
-    .page {
-      min-height: calc(100vh - 76px);
-      display: flex; align-items: center; justify-content: center;
-      padding: 44px 24px;
-    }
+  /* ====== PAGE LAYOUT ====== */
+  .page {
+    position: relative;
+    z-index: 10;
+    min-height: calc(100vh - 88px - 56px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 24px 60px;
+  }
 
-    .panel {
-      background: #fff;
-      border-radius: 20px;
-      width: min(680px, 92vw);
-      overflow: hidden;
-      box-shadow:
-        0 2px 4px rgba(0,0,0,0.04),
-        0 12px 40px rgba(0,0,0,0.1),
-        0 40px 80px rgba(0,0,0,0.06);
-    }
+  /* ====== INTRO / HERO — wordmark + motto stacked block (Option B) ====== */
+  .intro {
+    text-align: center;
+    margin-bottom: 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
 
-    /* ── Panel header with color logo ── */
-    .panel-head {
-      padding: 26px 34px 22px;
-      border-bottom: 1px solid #f0f0f0;
-      display: flex; align-items: center; justify-content: space-between;
-    }
+  /* FIX #3: Wordmark + motto bonded as ONE block, like the original clean stack */
+  .wordmark-block {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
 
-    .panel-logo-wrap { display: flex; flex-direction: column; gap: 0; }
-    .panel-logo {
-      height: 75px; width: auto; display: block;
-    }
-    /* thin red underline accent */
-    .panel-logo-line {
-      height: 2px; width: 100%;
-      margin-top: 5px;
-      background: linear-gradient(90deg, #c0001a 0%, #ff2d2d 50%, transparent 100%);
-      border-radius: 2px;
-    }
+  .wordmark {
+    opacity: 0;
+    transform: translateY(12px);
+    animation: wordmarkIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.3s forwards;
+    display: inline-block;
+  }
+  @keyframes wordmarkIn {
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .wordmark img {
+    height: 130px;
+    width: auto;
+    display: block;
+    filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.4))
+            brightness(1.05);
+  }
 
-    .panel-head-right { text-align: right; }
-    .panel-head-right h2 {
-      font-family: "Bebas Neue", sans-serif;
-      font-size: 20px; letter-spacing: 2px; color: #1a1a1a; line-height: 1;
-    }
-    .panel-head-right p {
-      font-size: 10px; color: #aaa; letter-spacing: 1px; margin-top: 3px;
-    }
+  /* Motto: directly under wordmark, same visual block */
+  .motto {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    font-family: var(--font-display);
+    font-size: 18px;
+    letter-spacing: 5px;
+    color: var(--text-primary);
+    text-transform: uppercase;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.18);
+    /* Match the wordmark's visual width — looks like a bonded block */
+    align-self: stretch;
+    justify-self: center;
+  }
+  .motto-word {
+    opacity: 0;
+    transform: translateY(8px);
+    display: inline-block;
+    animation: mottoIn 0.5s var(--ease-smooth) forwards;
+  }
+  .motto-dot {
+    opacity: 0;
+    color: var(--text-dim);
+    font-size: 13px;
+    animation: mottoIn 0.4s ease forwards;
+  }
+  .motto-word.w1 { animation-delay: 1.1s; }
+  .motto-dot.d1  { animation-delay: 1.3s; }
 
-    /* ── Tools ── */
-    .tools {
-      padding: 18px 26px 6px;
-      display: flex; flex-direction: column; gap: 8px;
-    }
+  .motto-word.w2 {
+    color: var(--accent-red-bright);
+    animation: mottoIn 0.5s var(--ease-smooth) 1.5s forwards,
+               navigateGlow 3.5s ease-in-out 3s infinite alternate;
+  }
+  @keyframes navigateGlow {
+    from { text-shadow: 0 0 8px rgba(232, 0, 31, 0.2); }
+    to   { text-shadow: 0 0 16px rgba(232, 0, 31, 0.4),
+                        0 0 28px rgba(232, 0, 31, 0.15); }
+  }
 
-    .tool {
-      display: flex; align-items: center; gap: 16px;
-      background: #fafafa; border: 1px solid #ebebeb;
-      border-radius: 13px; padding: 16px 18px;
-      text-decoration: none; color: #1a1a1a;
-      position: relative; overflow: hidden;
-      transition: background .2s, border-color .2s, transform .2s, box-shadow .2s;
-    }
-    .tool::before {
-      content: ""; position: absolute;
-      left: 0; top: 0; bottom: 0; width: 3px;
-      background: #c0001a;
-      transform: scaleY(0);
-      transition: transform .2s cubic-bezier(.22,1,.36,1);
-    }
-    .tool:hover {
-      background: #fff; border-color: rgba(192,0,26,.22);
-      transform: translateX(5px);
-      box-shadow: 0 4px 18px rgba(192,0,26,.09);
-    }
-    .tool:hover::before { transform: scaleY(1); }
+  .motto-dot.d2  { animation-delay: 1.7s; }
+  .motto-word.w3 { animation-delay: 1.9s; }
+  @keyframes mottoIn { to { opacity: 1; transform: translateY(0); } }
 
-    .tool-icon {
-      width: 40px; height: 40px;
-      background: rgba(192,0,26,.07); border: 1px solid rgba(192,0,26,.14);
-      border-radius: 10px;
-      display: flex; align-items: center; justify-content: center;
-      flex-shrink: 0; transition: background .2s;
-    }
-    .tool:hover .tool-icon { background: rgba(192,0,26,.13); }
-    .tool-icon svg {
-      width: 16px; height: 16px;
-      stroke: #c0001a; fill: none;
-      stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
-    }
+  /* ====== SECTION LABEL ====== */
+  .section-label {
+    margin-top: 40px;
+    font-size: 10px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-weight: 500;
+    opacity: 0;
+    animation: fadeUp 0.6s ease 2.4s forwards;
+  }
 
-    .tool-info { flex: 1; }
-    .tool-name  { font-weight: 600; font-size: 14px; color: #1a1a1a; }
-    .tool-desc  { font-size: 11px; color: #999; margin-top: 3px; }
+  /* ====== TOOLS LIST ====== */
+  .tools-list {
+    width: min(900px, 92vw);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 16px;
+  }
 
-    .tool-arrow {
-      width: 28px; height: 28px;
-      border: 1px solid #e8e8e8; border-radius: 50%;
-      display: flex; align-items: center; justify-content: center;
-      flex-shrink: 0; transition: background .2s, border-color .2s;
-    }
-    .tool-arrow svg {
-      width: 11px; height: 11px;
-      stroke: #ccc; fill: none;
-      stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
-      transition: stroke .2s, transform .2s;
-    }
-    .tool:hover .tool-arrow { background: #c0001a; border-color: #c0001a; }
-    .tool:hover .tool-arrow svg { stroke: #fff; transform: translateX(2px); }
+  .tool {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 18px 22px 18px 24px;
+    background: var(--surface-glass);
+    backdrop-filter: blur(22px) saturate(1.4);
+    -webkit-backdrop-filter: blur(22px) saturate(1.4);
+    border: 1px solid var(--border-soft);
+    border-radius: 16px;
+    color: var(--text-primary);
+    cursor: pointer;
+    overflow: hidden;
+    transition: transform 0.35s var(--ease-smooth),
+                background 0.3s ease,
+                border-color 0.3s ease,
+                box-shadow 0.4s ease;
+    opacity: 0;
+    transform: translateY(20px);
+    animation: toolIn 0.6s var(--ease-smooth) forwards;
+  }
+  .tool:nth-child(1) { animation-delay: 2.6s; }
+  .tool:nth-child(2) { animation-delay: 2.72s; }
+  .tool:nth-child(3) { animation-delay: 2.84s; }
+  .tool:nth-child(4) { animation-delay: 2.96s; }
+  .tool:nth-child(5) { animation-delay: 3.08s; }
+  @keyframes toolIn { to { opacity: 1; transform: translateY(0); } }
 
-    /* ── Footer ── */
-    .panel-foot {
-      margin: 12px 26px 0;
-      padding: 13px 0 18px;
-      border-top: 1px solid #f2f2f2;
-      display: flex; align-items: center; justify-content: space-between;
-    }
-    .panel-foot-l { font-size: 10px; color: #ccc; letter-spacing: .4px; }
-    .panel-foot-r { display: flex; align-items: center; gap: 6px; }
-    .pdot { width: 5px; height: 5px; border-radius: 50%; background: #c0001a; opacity: .4; }
-    .panel-foot-r span { font-size: 10px; color: #ccc; }
+  .tool::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: linear-gradient(180deg, var(--accent-red), var(--accent-red-bright));
+    transform: scaleY(0);
+    transform-origin: center;
+    transition: transform 0.35s var(--ease-smooth);
+  }
+  .tool::after {
+    content: "";
+    position: absolute;
+    top: -50%; left: -100%;
+    width: 50%; height: 200%;
+    background: linear-gradient(108deg, rgba(255, 255, 255, 0.1) 0%, transparent 55%);
+    transition: left 0.7s var(--ease-smooth);
+    pointer-events: none;
+  }
+  .tool:hover {
+    transform: translateX(6px);
+    background: var(--surface-glass-hover);
+    border-color: rgba(192, 0, 26, 0.4);
+    box-shadow: 0 12px 32px rgba(192, 0, 26, 0.18),
+                0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+  }
+  .tool:hover::before { transform: scaleY(1); }
+  .tool:hover::after { left: 100%; }
+  .tool:focus-visible {
+    outline: 2px solid var(--accent-red-bright);
+    outline-offset: 4px;
+  }
 
-    @media (max-width: 540px) {
-      .topbar { padding: 0 18px; }
-      .panel-head { padding: 20px 18px 16px; }
-      .tools { padding: 14px 14px 4px; }
-      .panel-foot { margin: 10px 14px 0; }
-    }
-  </style>
+  .tool-icon {
+    width: 46px; height: 46px;
+    flex-shrink: 0;
+    background: linear-gradient(135deg, var(--accent-red-soft), rgba(255, 45, 45, 0.08));
+    border: 1px solid rgba(192, 0, 26, 0.3);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.35s var(--ease-smooth),
+                background 0.3s ease, border-color 0.3s ease;
+  }
+  .tool:hover .tool-icon {
+    transform: scale(1.06);
+    background: linear-gradient(135deg, rgba(192, 0, 26, 0.32), rgba(255, 45, 45, 0.15));
+    border-color: rgba(255, 45, 45, 0.55);
+  }
+  .tool-icon svg {
+    width: 20px; height: 20px;
+    stroke: var(--text-primary); fill: none;
+    stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+    filter: drop-shadow(0 2px 4px var(--accent-red-glow));
+  }
+
+  .tool-info { flex: 1; min-width: 0; }
+  .tool-name {
+    font-family: var(--font-display);
+    font-size: 19px;
+    letter-spacing: 1.5px;
+    color: var(--text-primary);
+    line-height: 1.15;
+    margin-bottom: 4px;
+  }
+  .tool-desc {
+    font-size: 11px;
+    font-weight: 300;
+    color: var(--text-muted);
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+  }
+
+  .tool-arrow {
+    width: 36px; height: 36px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.3s ease, border-color 0.3s ease;
+  }
+  .tool:hover .tool-arrow {
+    background: var(--accent-red);
+    border-color: var(--accent-red-bright);
+  }
+  .tool-arrow svg {
+    width: 13px; height: 13px;
+    stroke: rgba(255, 255, 255, 0.5); fill: none;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+    transition: stroke 0.3s ease, transform 0.3s ease;
+  }
+  .tool:hover .tool-arrow svg {
+    stroke: #ffffff;
+    transform: translateX(2px);
+  }
+
+  /* ====== BACK LINK ====== */
+  .back-link {
+    margin-top: 36px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    transition: color 0.3s ease, gap 0.3s ease;
+    opacity: 0;
+    animation: fadeUp 0.6s ease 3.3s forwards;
+  }
+  .back-link:hover { color: var(--text-primary); gap: 12px; }
+  .back-link:focus-visible {
+    color: var(--text-primary);
+    outline: 1px solid var(--accent-red-bright);
+    outline-offset: 4px;
+    border-radius: 4px;
+  }
+  .back-link svg {
+    width: 12px; height: 12px;
+    stroke: currentColor; fill: none;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  }
+
+  /* ====== FOOTER ====== */
+  .lindner-footer {
+    position: relative; z-index: 10;
+    width: 100%;
+    padding: 18px 48px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    opacity: 0;
+    animation: fadeIn 0.7s ease 3.5s forwards;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 24px;
+  }
+  .lindner-footer-tag {
+    font-size: 10px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    font-weight: 500;
+  }
+  .footer-status {
+    display: inline-flex; align-items: center;
+    gap: 8px;
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    font-weight: 500;
+  }
+  .footer-status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent-red-bright);
+    box-shadow: 0 0 8px var(--accent-red-glow);
+    animation: statusPulse 2.4s ease-in-out infinite;
+  }
+  @keyframes statusPulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%      { opacity: 0.5; transform: scale(0.85); }
+  }
+
+  /* ====== HANDOFF: header compass fades in to feel continuous ====== */
+  body.fresh-handoff .header-compass {
+    opacity: 0;
+    animation: compassLand 0.5s ease 0.1s forwards;
+  }
+  @keyframes compassLand {
+    from { opacity: 0; transform: scale(1.4); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+
+  /* ====== MOBILE ====== */
+  @media (max-width: 900px) {
+    .lindner-header { padding: 18px 32px; }
+    .lindner-header-logo img { height: 34px; }
+    .header-compass { width: 42px; height: 42px; }
+    .header-divider { height: 30px; }
+    .lindner-header-tag { font-size: 12px; letter-spacing: 5px; } /* ← ADD THIS LINE */
+    .wordmark img { height: 100px; }
+    .motto { font-size: 14px; letter-spacing: 4px; gap: 10px; }
+  }
+  @media (max-width: 600px) {
+    .lindner-header { padding: 14px 20px; }
+    .lindner-header-tag { display: none; }
+    .lindner-header-logo img { height: 28px; }
+    .header-compass { width: 36px; height: 36px; }
+    .header-divider { height: 26px; }
+    .header-left { gap: 18px; }
+    .wordmark img { height: 80px; }
+    .motto { font-size: 13px; letter-spacing: 3px; gap: 10px; }
+    .lindner-footer { flex-direction: column; gap: 10px; padding: 16px 20px; text-align: center; }
+  }
+  @media (max-width: 480px) {
+    .page { padding: 30px 18px 40px; }
+    .intro { margin-bottom: 20px; }
+    .wordmark img { height: 64px; }
+    .motto { font-size: 11px; letter-spacing: 2px; gap: 8px; }
+    .tool { padding: 14px 16px; gap: 14px; }
+    .tool-icon { width: 40px; height: 40px; }
+    .tool-icon svg { width: 18px; height: 18px; }
+    .tool-name { font-size: 16px; }
+    .tool-arrow { width: 30px; height: 30px; }
+    .lindner-footer-tag { font-size: 9px; letter-spacing: 3px; }
+    .footer-status { font-size: 9px; letter-spacing: 2px; }
+    .header-compass { width: 32px; height: 32px; }
+  }
+</style>
 </head>
 <body>
 
-  <!-- TOP BAR: PNG logo, mix-blend-mode screen → bright on red -->
-  <header class="topbar">
-    <div class="topbar-right">
-      <span class="topbar-tag">EPD CO<sub>2</sub> WEB Viewer · 2026</span>
+<div class="lindner-bg"></div>
+<div class="lindner-grain"></div>
+
+<!-- HEADER: Lindner + Compass mark + tag -->
+<header class="lindner-header">
+  <div class="header-left">
+    <a class="lindner-header-logo" href="tool/tool.html" aria-label="Back to Workspace" data-i18n-attr="aria-label:common.header.back_to_workspace">
+      <img src="tool/lindner-logo.png" alt="Lindner">
+    </a>
+    <div class="header-divider" aria-hidden="true"></div>
+    <a class="header-compass" href="compass-loading.html" aria-label="CO₂ Compass">
+      <img class="body-mini" src="compass-body.png" alt="">
+      <img class="needle-mini" src="compass-needle.png" alt="">
+    </a>
+  </div>
+  <span class="lindner-header-tag">Nachhaltiges Bauen · CO₂ Compass</span>
+</header>
+
+<!-- MAIN PAGE -->
+<main class="page">
+
+  <div class="intro">
+
+    <!-- Option B: Wordmark + Motto stacked block, centered -->
+    <div class="wordmark-block">
+      <div class="wordmark">
+        <img src="co2-compass-wordmark.png" alt="CO₂ Compass">
+      </div>
+
+      <div class="motto" aria-label="Understand, Navigate, Reduce">
+        <span class="motto-word w1" data-i18n="nav.motto.understand">Understand</span>
+        <span class="motto-dot d1">·</span>
+        <span class="motto-word w2" data-i18n="nav.motto.navigate">Navigate</span>
+        <span class="motto-dot d2">·</span>
+        <span class="motto-word w3" data-i18n="nav.motto.reduce">Reduce</span>
+      </div>
     </div>
-  </header>
 
-  <!-- WHITE PANEL -->
-  <main class="page">
-    <div class="panel">
+    <div class="section-label" data-i18n="nav.section.select_category">Select a Product Category</div>
+  </div>
 
-      <div class="panel-head">
-        <div class="panel-logo-wrap">
-          <img class="panel-logo" src="data:image/webp;base64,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" alt="Lindner">
-          <div class="panel-logo-line"></div>
-        </div>
-        <div class="panel-head-right">
-          <h2>Project Dashboard</h2>
-          <p>Select a tool to continue</p>
-        </div>
+  <!-- TOOLS LIST -->
+  <div class="tools-list">
+
+    <a class="tool" href="boden/index.html" aria-label="Open Raised and Hollow Floor Panels LCA Tool">
+      <div class="tool-icon">
+        <svg viewBox="0 0 24 24">
+          <rect x="3" y="14" width="18" height="6" rx="1"/>
+          <rect x="3" y="4" width="18" height="6" rx="1"/>
+        </svg>
       </div>
-
-      <div class="tools">
-
-        <a class="tool" href="boden/index.html">
-          <div class="tool-icon">
-            <svg viewBox="0 0 24 24"><rect x="3" y="14" width="18" height="6" rx="1"/><rect x="3" y="4" width="18" height="6" rx="1"/></svg>
-          </div>
-          <div class="tool-info">
-            <div class="tool-name">Raised &amp; Hollow Floor Panels</div>
-            <div class="tool-desc">Floor LCA Tool</div>
-          </div>
-          <div class="tool-arrow"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-        </a>
-
-        <a class="tool" href="ceiling/index.html">
-          <div class="tool-icon">
-           <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="4" rx="1"/><line x1="4" y1="7" x2="4" y2="21"/><line x1="12" y1="7" x2="12" y2="21"/><line x1="20" y1="7" x2="20" y2="21"/><line x1="2" y1="14" x2="22" y2="14"/></svg>
-          </div>
-          <div class="tool-info">
-            <div class="tool-name">Metal Ceilings</div>
-            <div class="tool-desc">Ceiling LCA Tool</div>
-          </div>
-          <div class="tool-arrow"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-        </a>
-        <a class="tool" href="wall/index.html">
-          <div class="tool-icon">
-            <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="1"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="2" y1="10" x2="12" y2="10"/><line x1="12" y1="15" x2="22" y2="15"/></svg>
-          </div>
-          <div class="tool-info">
-            <div class="tool-name">Partition Wall Systems</div>
-            <div class="tool-desc">Partition Wall LCA Tool</div>
-          </div>
-          <div class="tool-arrow"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-        </a>
-        <a class="tool" href="stutzen/index.html">
-          <div class="tool-icon">
-            <svg viewBox="0 0 24 24"><line x1="12" y1="2" x2="12" y2="16"/><rect x="6" y="16" width="12" height="3" rx="1"/><rect x="3" y="19" width="18" height="2" rx="1"/><circle cx="12" cy="6" r="2"/></svg>
-          </div>
-          <div class="tool-info">
-            <div class="tool-name">Floor Pedestals</div>
-            <div class="tool-desc">Pedestal System Tool</div>
-          </div>
-          <div class="tool-arrow"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-        </a>
-
+      <div class="tool-info">
+        <div class="tool-name">Raised &amp; Hollow Floor Panels</div>
+        <div class="tool-desc">Floor LCA Tool</div>
       </div>
-
-      <div class="panel-foot">
-        <span class="panel-foot-l">Lindner EPD Viewer &nbsp;·&nbsp; Nachhaltiges Bauen</span>
-        <div class="panel-foot-r">
-          <div class="pdot"></div>
-          <span>4 Tools Active</span>
-        </div>
+      <div class="tool-arrow">
+        <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </div>
+    </a>
 
-    </div>
-  </main>
+    <a class="tool" href="ceiling/index.html" aria-label="Open Metal Ceilings LCA Tool">
+      <div class="tool-icon">
+        <svg viewBox="0 0 24 24">
+          <rect x="2" y="3" width="20" height="4" rx="1"/>
+          <line x1="4" y1="7" x2="4" y2="21"/>
+          <line x1="12" y1="7" x2="12" y2="21"/>
+          <line x1="20" y1="7" x2="20" y2="21"/>
+          <line x1="2" y1="14" x2="22" y2="14"/>
+        </svg>
+      </div>
+      <div class="tool-info">
+        <div class="tool-name">Metal Ceilings</div>
+        <div class="tool-desc">Ceiling LCA Tool</div>
+      </div>
+      <div class="tool-arrow">
+        <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </div>
+    </a>
 
+    <a class="tool" href="wall/index.html" aria-label="Open Partition Wall Systems LCA Tool">
+      <div class="tool-icon">
+        <svg viewBox="0 0 24 24">
+          <rect x="2" y="3" width="20" height="18" rx="1"/>
+          <line x1="12" y1="3" x2="12" y2="21"/>
+          <line x1="2" y1="10" x2="12" y2="10"/>
+          <line x1="12" y1="15" x2="22" y2="15"/>
+        </svg>
+      </div>
+      <div class="tool-info">
+        <div class="tool-name">Partition Wall Systems</div>
+        <div class="tool-desc">Partition Wall LCA Tool</div>
+      </div>
+      <div class="tool-arrow">
+        <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </div>
+    </a>
+
+    <a class="tool" href="stutzen/index.html" aria-label="Open Floor Pedestals LCA Tool">
+      <div class="tool-icon">
+        <svg viewBox="0 0 24 24">
+          <line x1="12" y1="2" x2="12" y2="16"/>
+          <rect x="6" y="16" width="12" height="3" rx="1"/>
+          <rect x="3" y="19" width="18" height="2" rx="1"/>
+          <circle cx="12" cy="6" r="2"/>
+        </svg>
+      </div>
+      <div class="tool-info">
+        <div class="tool-name">Floor Pedestals</div>
+        <div class="tool-desc">Pedestal System Tool</div>
+      </div>
+      <div class="tool-arrow">
+        <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </div>
+    </a>
+
+    <a class="tool" href="competitor/competitor_index.html" aria-label="Open Competitor Result Viewer" style="display:none;">
+      <div class="tool-icon">
+        <svg viewBox="0 0 24 24">
+          <path d="M18 20V10M12 20V4M6 20v-6"/>
+        </svg>
+      </div>
+      <div class="tool-info">
+        <div class="tool-name">Competitor Result Viewer</div>
+        <div class="tool-desc">Competitor Result LCA Tool</div>
+      </div>
+      <div class="tool-arrow">
+        <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </div>
+    </a>
+
+  </div>
+
+  <a class="back-link" href="tool/tool.html">
+    <svg viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+    <span data-i18n="nav.back_to_workspace">Back to Workspace</span>
+  </a>
+
+</main>
+
+<!-- FOOTER -->
+<footer class="lindner-footer">
+  <span class="lindner-footer-tag" data-i18n="common.footer.brand_tag">Lindner · Nachhaltiges Bauen · v1.0 · 2026</span>
+  <span class="footer-status">
+    <span class="footer-status-dot"></span>
+    4 Tools Active
+  </span>
+</footer>
+
+<script>
+  // ====== HANDOFF DETECTION ======
+  (function() {
+    const handoffTime = sessionStorage.getItem('compass-handoff');
+    if (handoffTime) {
+      const elapsed = Date.now() - parseInt(handoffTime, 10);
+      if (elapsed < 2000) {
+        document.body.classList.add('fresh-handoff');
+      }
+      sessionStorage.removeItem('compass-handoff');
+    }
+  })();
+</script>
+<!-- ===== Localization Platform — shared UI wiring (Stage 3C). common + nav; German default, EN via switcher. ===== -->
+<script type="module">
+  import { boot } from "/platform/localization/boot.js";
+  import { DomBinder } from "/platform/localization/dom-binder.js";
+  boot().then(async ({ L10n }) => {
+    await Promise.all([L10n.loadNamespace("common"), L10n.loadNamespace("nav")]);
+    new DomBinder(L10n).bind();
+  });
+</script>
+
+<!-- ARIA — Sustainability Intelligence -->
+<div id="aria-mount"></div>
+<script src="aria/aria.js"></script>
+<script>
+  ARIA.init({
+    page: 'main',
+    contextProvider: () => ({
+      location: 'CO2 Compass landing page',
+      availableTools: [
+        'Raised & Hollow Floor Panels (Floor LCA Tool)',
+        'Metal Ceilings (Ceiling LCA Tool)',
+        'Partition Wall Systems (Wall LCA Tool)',
+        'Floor Pedestals (Pedestal System Tool)'
+      ],
+      userState: 'No product selected yet — user is on the tool catalog page',
+      hint: 'User can ask about which tool to pick, EPD basics, LCA terminology, or general sustainability questions.'
+    })
+  });
+</script>
 </body>
 </html>

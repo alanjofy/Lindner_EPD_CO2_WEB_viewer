@@ -1,0 +1,10 @@
+{
+  "system.pdf.engine_not_loaded": "PDF-Engine nicht geladen. Prüfen Sie, ob die pdf-engine-Skripte in index.html eingebunden sind.",
+  "system.pdf.library_not_loaded": "PDF-Bibliothek nicht geladen.",
+  "system.pdf.jspdf_not_loaded": "PDF-Bibliothek (jsPDF) nicht geladen. Prüfen Sie Ihre HTML-Einbindungen.",
+  "system.pdf.assets_not_loaded": "PDF-Assets-Modul nicht geladen. Prüfen Sie, ob pdf-assets.js eingebunden ist.",
+  "system.pdf.insight_not_loaded": "PDF-Insight-Modul nicht geladen. Prüfen Sie, ob pdf-insight.js eingebunden ist.",
+  "system.pdf.create_failed": "PDF konnte nicht erstellt werden:",
+  "system.csv.load_failed": "CSV-Dateien konnten nicht geladen werden. Wenn Sie index.html direkt geöffnet haben, führen Sie das Projekt mit Live Server aus.",
+  "system.watchlist.empty": "Ihre Merkliste ist leer."
+}

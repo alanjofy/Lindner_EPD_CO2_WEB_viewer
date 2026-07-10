@@ -1,0 +1,13 @@
+{
+  "common.header.back_to_compass": "Zurück zum CO₂ Kompass",
+  "common.header.back_to_workspace": "Zurück zum Arbeitsbereich",
+  "common.header.brand_tag": "Nachhaltiges Bauen",
+  "common.theme.toggle": "Farbthema umschalten",
+  "common.theme.light": "Hell",
+  "common.theme.dark": "Dunkel",
+  "common.footer.brand_tag": "Lindner · Nachhaltiges Bauen · v1.0 · 2026",
+  "common.actions.download_epd": "EPD herunterladen",
+  "common.actions.download_report": "LCA-Bericht herunterladen",
+  "common.actions.export_pdf": "Individuelles PDF exportieren",
+  "common.actions.competitor_analysis": "Wettbewerbsanalyse"
+}

@@ -1,0 +1,10 @@
+{
+  "system.pdf.engine_not_loaded": "PDF engine not loaded. Check that pdf-engine scripts are included in index.html.",
+  "system.pdf.library_not_loaded": "PDF library not loaded.",
+  "system.pdf.jspdf_not_loaded": "PDF library (jsPDF) not loaded. Check your HTML includes.",
+  "system.pdf.assets_not_loaded": "PDF assets module not loaded. Check pdf-assets.js is included.",
+  "system.pdf.insight_not_loaded": "PDF insight module not loaded. Check pdf-insight.js is included.",
+  "system.pdf.create_failed": "PDF could not be created:",
+  "system.csv.load_failed": "Failed to load CSV files. If you opened index.html directly, run the project with Live Server.",
+  "system.watchlist.empty": "Your watchlist is empty."
+}
