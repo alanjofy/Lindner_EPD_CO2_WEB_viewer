@@ -1,0 +1,13 @@
+{
+  "default": "de",
+  "supported": ["de", "en"],
+  "fallback": {
+    "de": ["de"],
+    "en": ["en", "de"]
+  },
+  "storageKey": "app.locale",
+  "namespaces": ["global"],
+  "basePath": "platform/localization/messages",
+  "detect": false,
+  "debug": false
+}
