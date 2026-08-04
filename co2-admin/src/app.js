@@ -52,6 +52,7 @@ const state = {
   typeFormMode: null, // null | "new" | { editingId }
   selectedTypeId: null,
   scenarios: [],
+  moduleDescriptions: [],
 };
 
 const dom = {};
@@ -110,6 +111,8 @@ function setRoute(routeId) {
     renderTypes();
   } else if (routeId === "scenarios") {
     renderScenarios();
+  } else if (routeId === "moduleDescriptions") {
+    renderModuleDescriptions();
   } else {
     renderStub(item ? item.label : routeId);
   }
@@ -479,6 +482,7 @@ function renderTypeTable() {
             <td>${escapeHtml(t.updated_by || "—")}, ${formatTimestamp(t.updated_at)}</td>
             <td style="white-space:nowrap;">
               <button type="button" class="app-btn" data-scenarios="${t.id}" style="cursor:pointer;">Scenarios</button>
+              <button type="button" class="app-btn" data-descriptions="${t.id}" style="cursor:pointer;">Descriptions</button>
               <button type="button" class="app-btn" data-edit="${t.id}" style="cursor:pointer;">Edit</button>
               <button type="button" class="app-btn" data-delete="${t.id}" style="cursor:pointer; color:var(--bad);">Delete</button>
             </td>
@@ -491,6 +495,12 @@ function renderTypeTable() {
     btn.addEventListener("click", () => {
       state.selectedTypeId = Number(btn.dataset.scenarios);
       setRoute("scenarios");
+    });
+  });
+  wrap.querySelectorAll("[data-descriptions]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.selectedTypeId = Number(btn.dataset.descriptions);
+      setRoute("moduleDescriptions");
     });
   });
   wrap.querySelectorAll("[data-edit]").forEach((btn) => {
@@ -720,6 +730,18 @@ function renderScenarioCards() {
           </label>
         `).join("")}
       </div>
+      <div style="display:grid; gap:10px; grid-template-columns:1fr 1fr;">
+        <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; text-transform:uppercase; color:var(--ink-soft); font-weight:700;">
+          Description (EN)
+          <textarea name="description_en" rows="2"
+            style="border:1px solid var(--rule); border-radius:6px; padding:7px 9px; font-size:13px; font-family:inherit; resize:vertical;">${escapeHtml(s.i18n.en.description || "")}</textarea>
+        </label>
+        <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; text-transform:uppercase; color:var(--ink-soft); font-weight:700;">
+          Description (DE)
+          <textarea name="description_de" rows="2"
+            style="border:1px solid var(--rule); border-radius:6px; padding:7px 9px; font-size:13px; font-family:inherit; resize:vertical;">${escapeHtml(s.i18n.de.description || "")}</textarea>
+        </label>
+      </div>
       <div class="scenario-error" style="color:var(--bad); font-size:12.5px;"></div>
     </form>
   `).join("");
@@ -747,6 +769,10 @@ async function onSaveScenario(scenarioId, card) {
   try {
     await postJson(`/api/scenarios/${scenarioId}/edit`, { name: form.get("name"), status: form.get("status") });
     await postJson(`/api/scenarios/${scenarioId}/impacts`, impacts);
+    await postJson(`/api/scenarios/${scenarioId}/description`, {
+      en: form.get("description_en") || null,
+      de: form.get("description_de") || null,
+    });
   } catch (err) {
     errorEl.textContent = err.message;
     console.error(err);
@@ -770,6 +796,151 @@ async function onDeleteScenario(id) {
   }
   state.scenarios = await authedFetch(`/api/scenarios?product_type_id=${state.selectedTypeId}`);
   renderScenarioCards();
+}
+
+/* =============== Module Descriptions (per Product Type) =================== */
+
+const MODULE_DESCRIPTION_FIELDS = ["general", "a1", "a2", "a3", "s1", "s2", "s3"];
+
+async function renderModuleDescriptions() {
+  const type = state.types.find((t) => t.id === state.selectedTypeId);
+  dom.content.innerHTML = `
+    <div class="panel">
+      <div class="panel-head" style="display:flex; align-items:center; justify-content:space-between;">
+        <span>Module Descriptions — <code>${escapeHtml(type ? type.slug : `#${state.selectedTypeId}`)}</code></span>
+        <button type="button" class="app-btn" id="backToTypesBtn2" style="cursor:pointer;">&larr; Product Types</button>
+      </div>
+      <div id="moduleDescAddWrap"></div>
+      <div id="moduleDescCards"><div class="empty-panel">Loading…</div></div>
+    </div>
+  `;
+  document.getElementById("backToTypesBtn2").addEventListener("click", () => setRoute("types"));
+
+  try {
+    state.moduleDescriptions = await authedFetch(`/api/module-descriptions?product_type_id=${state.selectedTypeId}`);
+  } catch (err) {
+    document.getElementById("moduleDescCards").innerHTML =
+      `<div class="empty-panel">Could not load module descriptions: ${escapeHtml(err.message)}</div>`;
+    console.error(err);
+    return;
+  }
+  renderModuleDescAdd();
+  renderModuleDescCards();
+}
+
+function renderModuleDescAdd() {
+  const wrap = document.getElementById("moduleDescAddWrap");
+  if (!wrap) return;
+  const used = state.moduleDescriptions.map((m) => m.module_code);
+  const free = EN15804_MODULES.filter((m) => !used.includes(m));
+  if (!free.length) {
+    wrap.innerHTML = "";
+    return;
+  }
+  wrap.innerHTML = `
+    <div style="padding:16px; display:flex; gap:8px; align-items:flex-end;">
+      <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; text-transform:uppercase; color:var(--ink-soft); font-weight:700;">
+        Add module
+        <select id="moduleDescAddSelect" style="border:1px solid var(--rule); border-radius:6px; padding:7px 9px; font-size:13px;">
+          ${free.map((m) => `<option value="${m}">${m}</option>`).join("")}
+        </select>
+      </label>
+      <button type="button" class="app-btn primary" id="moduleDescAddBtn" style="cursor:pointer;">+ Add</button>
+    </div>
+  `;
+  document.getElementById("moduleDescAddBtn").addEventListener("click", async () => {
+    const moduleCode = document.getElementById("moduleDescAddSelect").value;
+    try {
+      await postJson("/api/module-descriptions", { product_type_id: state.selectedTypeId, module_code: moduleCode });
+    } catch (err) {
+      window.alert(`Could not add: ${err.message}`);
+      return;
+    }
+    state.moduleDescriptions = await authedFetch(`/api/module-descriptions?product_type_id=${state.selectedTypeId}`);
+    renderModuleDescAdd();
+    renderModuleDescCards();
+  });
+}
+
+function renderModuleDescCards() {
+  const wrap = document.getElementById("moduleDescCards");
+  if (!wrap) return;
+  if (!state.moduleDescriptions.length) {
+    wrap.innerHTML = `<div class="empty-panel">No module descriptions yet for this product type.</div>`;
+    return;
+  }
+  wrap.innerHTML = state.moduleDescriptions.map((m) => `
+    <form class="module-desc-card" data-id="${m.id}" style="border-top:1px solid var(--rule); padding:16px; display:flex; flex-direction:column; gap:10px;">
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <b>${escapeHtml(m.module_code)}</b>
+        <div>
+          <button type="submit" class="app-btn primary" style="cursor:pointer;">Save</button>
+          <button type="button" class="app-btn" data-delete-desc="${m.id}" style="cursor:pointer; color:var(--bad);">Delete</button>
+        </div>
+      </div>
+      <div style="display:grid; gap:10px; grid-template-columns:1fr 1fr;">
+        ${["en", "de"].map((lang) => `
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <div style="font-size:11px; text-transform:uppercase; color:var(--ink-soft); font-weight:700;">${lang.toUpperCase()}</div>
+            ${MODULE_DESCRIPTION_FIELDS.map((f) => `
+              <label style="display:flex; flex-direction:column; gap:4px; font-size:10.5px; text-transform:uppercase; color:var(--ink-soft); font-weight:700;">
+                ${f}
+                <textarea name="${lang}_${f}" rows="2"
+                  style="border:1px solid var(--rule); border-radius:6px; padding:6px 7px; font-size:12.5px; font-family:inherit; resize:vertical;">${escapeHtml(m.i18n[lang][f] || "")}</textarea>
+              </label>
+            `).join("")}
+          </div>
+        `).join("")}
+      </div>
+      <div class="module-desc-error" style="color:var(--bad); font-size:12.5px;"></div>
+    </form>
+  `).join("");
+
+  wrap.querySelectorAll(".module-desc-card").forEach((card) => {
+    const id = Number(card.dataset.id);
+    card.addEventListener("submit", (e) => {
+      e.preventDefault();
+      onSaveModuleDescription(id, card);
+    });
+  });
+  wrap.querySelectorAll("[data-delete-desc]").forEach((btn) => {
+    btn.addEventListener("click", () => onDeleteModuleDescription(Number(btn.dataset.deleteDesc)));
+  });
+}
+
+async function onSaveModuleDescription(id, card) {
+  const errorEl = card.querySelector(".module-desc-error");
+  const form = new FormData(card);
+  const payload = { en: {}, de: {} };
+  ["en", "de"].forEach((lang) => {
+    MODULE_DESCRIPTION_FIELDS.forEach((f) => {
+      payload[lang][f] = form.get(`${lang}_${f}`) || null;
+    });
+  });
+  try {
+    await postJson(`/api/module-descriptions/${id}/content`, payload);
+  } catch (err) {
+    errorEl.textContent = err.message;
+    console.error(err);
+    return;
+  }
+  errorEl.textContent = "";
+}
+
+async function onDeleteModuleDescription(id) {
+  const entry = state.moduleDescriptions.find((m) => m.id === id);
+  const label = entry ? entry.module_code : `#${id}`;
+  if (!window.confirm(`Delete the "${label}" description? This cannot be undone.`)) return;
+  try {
+    await postJson(`/api/module-descriptions/${id}/delete`, {});
+  } catch (err) {
+    window.alert(`Could not delete: ${err.message}`);
+    console.error(err);
+    return;
+  }
+  state.moduleDescriptions = await authedFetch(`/api/module-descriptions?product_type_id=${state.selectedTypeId}`);
+  renderModuleDescAdd();
+  renderModuleDescCards();
 }
 
 /* =============================== helpers ================================ */

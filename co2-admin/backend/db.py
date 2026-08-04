@@ -485,7 +485,13 @@ def list_scenarios_with_impacts(product_type_id: int) -> list[dict]:
             rows = conn.execute(
                 "SELECT module_code, value FROM impact_records WHERE scenario_id = ?", (s["id"],)
             ).fetchall()
-            out.append({**dict(s), "impacts": {r["module_code"]: r["value"] for r in rows}})
+            i18n_rows = conn.execute(
+                "SELECT lang, description, status FROM scenario_i18n WHERE scenario_id = ?", (s["id"],)
+            ).fetchall()
+            i18n = {lang: {"description": None, "status": "missing"} for lang in VALID_LANG}
+            for r in i18n_rows:
+                i18n[r["lang"]] = {"description": r["description"], "status": r["status"]}
+            out.append({**dict(s), "impacts": {r["module_code"]: r["value"] for r in rows}, "i18n": i18n})
         return out
     finally:
         conn.close()
@@ -503,6 +509,8 @@ def create_scenario(product_type_id: int, position: int, name: str, status: str)
         except sqlite3.IntegrityError as e:
             if "UNIQUE" in str(e):
                 raise DuplicatePositionError(f"Position {position} is already used by another scenario on this product type.") from e
+            if "FOREIGN KEY" in str(e):
+                raise UnknownProductTypeError(f"Product type {product_type_id} does not exist.") from e
             raise
         conn.commit()
         return cur.lastrowid
@@ -532,6 +540,129 @@ def delete_scenario(scenario_id: int) -> bool:
     try:
         conn.execute("DELETE FROM impact_records WHERE scenario_id = ?", (scenario_id,))
         cur = conn.execute("DELETE FROM scenarios WHERE id = ?", (scenario_id,))
+        conn.commit()
+        return cur.rowcount > 0
+    finally:
+        conn.close()
+
+
+VALID_LANG = ("de", "en")
+VALID_I18N_STATUS = ("missing", "draft", "reviewed")
+
+
+def get_scenario_i18n(scenario_id: int) -> dict:
+    """{lang: {description, status}} - immer beide Sprachen im Ergebnis,
+    fehlende Zeilen als {"description": None, "status": "missing"}
+    (Default aus scenario_i18n.status), damit das UI nicht zwischen
+    'noch nie gespeichert' und 'leer gespeichert' unterscheiden muss."""
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            "SELECT lang, description, status FROM scenario_i18n WHERE scenario_id = ?",
+            (scenario_id,),
+        ).fetchall()
+        out = {lang: {"description": None, "status": "missing"} for lang in VALID_LANG}
+        for r in rows:
+            out[r["lang"]] = {"description": r["description"], "status": r["status"]}
+        return out
+    finally:
+        conn.close()
+
+
+def save_scenario_i18n(scenario_id: int, lang: str, description: str, status: str) -> None:
+    conn = get_connection()
+    try:
+        conn.execute(
+            """INSERT INTO scenario_i18n (scenario_id, lang, description, status)
+               VALUES (?, ?, ?, ?)
+               ON CONFLICT (scenario_id, lang) DO UPDATE SET description = excluded.description, status = excluded.status""",
+            (scenario_id, lang, description, status),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+MODULE_DESCRIPTION_FIELDS = ("general", "a1", "a2", "a3", "s1", "s2", "s3")
+
+
+def list_module_descriptions(product_type_id: int) -> list[dict]:
+    """Eine Zeile pro existierendem module_descriptions-Eintrag, mit i18n
+    fuer beide Sprachen eingebettet (analog zu list_scenarios_with_impacts)."""
+    conn = get_connection()
+    try:
+        mods = conn.execute(
+            """SELECT id, product_type_id, module_code FROM module_descriptions
+               WHERE product_type_id = ? ORDER BY id""",
+            (product_type_id,),
+        ).fetchall()
+        out = []
+        for m in mods:
+            rows = conn.execute(
+                "SELECT * FROM module_descriptions_i18n WHERE module_description_id = ?", (m["id"],)
+            ).fetchall()
+            i18n = {lang: {f: None for f in MODULE_DESCRIPTION_FIELDS} | {"status": "missing"} for lang in VALID_LANG}
+            for r in rows:
+                i18n[r["lang"]] = {f: r[f] for f in MODULE_DESCRIPTION_FIELDS} | {"status": r["status"]}
+            out.append({**dict(m), "i18n": i18n})
+        return out
+    finally:
+        conn.close()
+
+
+class DuplicateModuleDescriptionError(Exception):
+    """UNIQUE(product_type_id, module_code) verletzt."""
+
+
+class UnknownProductTypeError(Exception):
+    """product_type_id verweist auf keine bekannte Zeile in `product_types`."""
+
+
+def create_module_description(product_type_id: int, module_code: str) -> int:
+    conn = get_connection()
+    try:
+        try:
+            cur = conn.execute(
+                "INSERT INTO module_descriptions (product_type_id, module_code) VALUES (?, ?)",
+                (product_type_id, module_code),
+            )
+        except sqlite3.IntegrityError as e:
+            if "UNIQUE" in str(e):
+                raise DuplicateModuleDescriptionError(f"A description for module '{module_code}' already exists on this product type.") from e
+            if "FOREIGN KEY" in str(e):
+                raise UnknownProductTypeError(f"Product type {product_type_id} does not exist.") from e
+            raise
+        conn.commit()
+        return cur.lastrowid
+    finally:
+        conn.close()
+
+
+def save_module_description_i18n(module_description_id: int, lang: str, fields: dict, status: str) -> None:
+    columns = ", ".join(MODULE_DESCRIPTION_FIELDS)
+    placeholders = ", ".join("?" for _ in MODULE_DESCRIPTION_FIELDS)
+    updates = ", ".join(f"{f} = excluded.{f}" for f in MODULE_DESCRIPTION_FIELDS)
+    values = [fields.get(f) for f in MODULE_DESCRIPTION_FIELDS]
+    conn = get_connection()
+    try:
+        conn.execute(
+            f"""INSERT INTO module_descriptions_i18n (module_description_id, lang, {columns}, status)
+                VALUES (?, ?, {placeholders}, ?)
+                ON CONFLICT (module_description_id, lang) DO UPDATE SET {updates}, status = excluded.status""",
+            [module_description_id, lang, *values, status],
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def delete_module_description(module_description_id: int) -> bool:
+    conn = get_connection()
+    try:
+        conn.execute(
+            "DELETE FROM module_descriptions_i18n WHERE module_description_id = ?", (module_description_id,)
+        )
+        cur = conn.execute("DELETE FROM module_descriptions WHERE id = ?", (module_description_id,))
         conn.commit()
         return cur.rowcount > 0
     finally:

@@ -34,6 +34,9 @@ TYPE_DELETE_RE = re.compile(r"^/api/product-types/(\d+)/delete$")
 SCENARIO_EDIT_RE = re.compile(r"^/api/scenarios/(\d+)/edit$")
 SCENARIO_DELETE_RE = re.compile(r"^/api/scenarios/(\d+)/delete$")
 SCENARIO_IMPACTS_RE = re.compile(r"^/api/scenarios/(\d+)/impacts$")
+SCENARIO_DESCRIPTION_RE = re.compile(r"^/api/scenarios/(\d+)/description$")
+MODULE_DESC_CONTENT_RE = re.compile(r"^/api/module-descriptions/(\d+)/content$")
+MODULE_DESC_DELETE_RE = re.compile(r"^/api/module-descriptions/(\d+)/delete$")
 PUBLISH_RE = re.compile(r"^/api/modules/([\w-]+)/publish$")
 
 VALID_STATUS = ("draft", "published")
@@ -169,6 +172,14 @@ class Handler(BaseHTTPRequestHandler):
                     self._send_json(HTTPStatus.BAD_REQUEST, {"error": "product_type_id is required"})
                 else:
                     self._send_json(HTTPStatus.OK, db.list_scenarios_with_impacts(int(product_type_id)))
+        elif path == "/api/module-descriptions":
+            if self._require_auth():
+                query = parse_qs(urlsplit(self.path).query)
+                product_type_id = query.get("product_type_id", [None])[0]
+                if not product_type_id:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": "product_type_id is required"})
+                else:
+                    self._send_json(HTTPStatus.OK, db.list_module_descriptions(int(product_type_id)))
         else:
             self._send(HTTPStatus.NOT_FOUND, b"Nicht gefunden", "text/plain")
 
@@ -257,6 +268,29 @@ class Handler(BaseHTTPRequestHandler):
         if m:
             if self._require_admin_post():
                 self._handle_scenario_impacts(int(m.group(1)))
+            return
+
+        m = SCENARIO_DESCRIPTION_RE.match(path)
+        if m:
+            if self._require_admin_post():
+                self._handle_scenario_description(int(m.group(1)))
+            return
+
+        if path == "/api/module-descriptions":
+            if self._require_admin_post():
+                self._handle_module_description_create()
+            return
+
+        m = MODULE_DESC_CONTENT_RE.match(path)
+        if m:
+            if self._require_admin_post():
+                self._handle_module_description_content(int(m.group(1)))
+            return
+
+        m = MODULE_DESC_DELETE_RE.match(path)
+        if m:
+            if self._require_admin_post():
+                self._handle_module_description_delete(int(m.group(1)))
             return
 
         self._send(HTTPStatus.NOT_FOUND, b"Nicht gefunden", "text/plain")
@@ -426,7 +460,7 @@ class Handler(BaseHTTPRequestHandler):
                 name=data["name"].strip(),
                 status=data.get("status", "draft"),
             )
-        except db.DuplicatePositionError as e:
+        except (db.DuplicatePositionError, db.UnknownProductTypeError) as e:
             self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(e)})
             return
         self._send_json(HTTPStatus.CREATED, {"id": new_id})
@@ -471,6 +505,57 @@ class Handler(BaseHTTPRequestHandler):
                 return
         db.save_impact_records(scenario_id, cleaned)
         self._send_json(HTTPStatus.OK, {"saved": scenario_id})
+
+    def _handle_scenario_description(self, scenario_id: int):
+        data = self._read_json()
+        if data is None:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid JSON body"})
+            return
+        for lang in db.VALID_LANG:
+            if lang not in data:
+                continue
+            description = data[lang] or None
+            status = "draft" if description else "missing"
+            db.save_scenario_i18n(scenario_id, lang, description, status)
+        self._send_json(HTTPStatus.OK, {"saved": scenario_id})
+
+    def _handle_module_description_create(self):
+        data = self._read_json()
+        if data is None:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid JSON body"})
+            return
+        module_code = data.get("module_code")
+        if module_code not in db.EN15804_MODULES:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": f"module_code must be one of {db.EN15804_MODULES}"})
+            return
+        if not str(data.get("product_type_id", "")).strip():
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": "product_type_id is required"})
+            return
+        try:
+            new_id = db.create_module_description(int(data["product_type_id"]), module_code)
+        except (db.DuplicateModuleDescriptionError, db.UnknownProductTypeError) as e:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(e)})
+            return
+        self._send_json(HTTPStatus.CREATED, {"id": new_id})
+
+    def _handle_module_description_content(self, module_description_id: int):
+        data = self._read_json()
+        if data is None:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid JSON body"})
+            return
+        for lang in db.VALID_LANG:
+            if lang not in data or not isinstance(data[lang], dict):
+                continue
+            fields = data[lang]
+            status = "draft" if any(fields.get(f) for f in db.MODULE_DESCRIPTION_FIELDS) else "missing"
+            db.save_module_description_i18n(module_description_id, lang, fields, status)
+        self._send_json(HTTPStatus.OK, {"saved": module_description_id})
+
+    def _handle_module_description_delete(self, module_description_id: int):
+        if not db.delete_module_description(module_description_id):
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": "Module description not found"})
+            return
+        self._send_json(HTTPStatus.OK, {"deleted": module_description_id})
 
     def _validate_scenario_payload(self, data: dict, require_product_type: bool, require_position: bool) -> str | None:
         if require_product_type and not str(data.get("product_type_id", "")).strip():
