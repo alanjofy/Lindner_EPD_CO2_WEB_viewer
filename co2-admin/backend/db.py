@@ -54,6 +54,7 @@ CREATE TABLE IF NOT EXISTS product_types (
     slug            TEXT NOT NULL,
     declared_unit   TEXT NOT NULL,
     weight_value    NUMERIC,
+    weight_display  TEXT,
     weight_unit     TEXT,
     dimension_note  TEXT,
     layer_thickness NUMERIC,

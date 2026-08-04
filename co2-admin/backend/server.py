@@ -22,13 +22,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from . import auth, config, db
+from . import auth, config, db, publish
 
 ROOT = Path(__file__).parent.parent
 DIST_INDEX = ROOT / "dist" / "index.html"
 
 FAMILY_EDIT_RE = re.compile(r"^/api/product-families/(\d+)/edit$")
 FAMILY_DELETE_RE = re.compile(r"^/api/product-families/(\d+)/delete$")
+PUBLISH_RE = re.compile(r"^/api/modules/([\w-]+)/publish$")
 
 VALID_STATUS = ("draft", "published")
 
@@ -194,7 +195,23 @@ class Handler(BaseHTTPRequestHandler):
                 self._handle_family_delete(int(m.group(1)))
             return
 
+        m = PUBLISH_RE.match(path)
+        if m:
+            if self._require_admin_post():
+                self._handle_publish(m.group(1))
+            return
+
         self._send(HTTPStatus.NOT_FOUND, b"Nicht gefunden", "text/plain")
+
+    def _handle_publish(self, module_id: str):
+        try:
+            result = publish.publish_module(
+                module_id, auth.get_authenticated_user(self.headers.get("Authorization"))
+            )
+        except ValueError as e:
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": str(e)})
+            return
+        self._send_json(HTTPStatus.OK, result)
 
     def _handle_family_create(self):
         data = self._read_json()

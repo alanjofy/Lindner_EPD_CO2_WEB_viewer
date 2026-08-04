@@ -60,21 +60,26 @@ def read_csv_by_canonical(path: Path) -> list[dict]:
     return out
 
 
-def parse_gewicht(value: str) -> tuple[float | None, str | None, str | None]:
-    """"34.69 (1000x500)" -> (34.69, "kg", "1000x500")
-        "45.8 (kg/m2)"    -> (45.8, "kg/m2", None)
-        "5.07 (584x584)"  -> (5.07, "kg", "584x584")
+def parse_gewicht(value: str) -> tuple[float | None, str | None, str | None, str | None]:
+    """"34.69 (1000x500)" -> (34.69, "34.69", "kg", "1000x500")
+        "45.8 (kg/m2)"    -> (45.8, "45.8", "kg/m2", None)
+        "5.07 (584x584)"  -> (5.07, "5.07", "kg", "584x584")
+
+    Returns the raw numeric substring (weight_display) alongside the parsed
+    float (weight_value): float("35.70") == 35.7 loses the trailing zero,
+    which publish.py needs verbatim to reproduce the original CSV text.
     """
     m = re.match(r"^([\d.]+)\s*(?:\(([^)]*)\))?", value)
     if not m:
-        return None, None, None
-    num = float(m.group(1))
+        return None, None, None, None
+    raw = m.group(1)
+    num = float(raw)
     paren = (m.group(2) or "").strip()
     if not paren:
-        return num, "kg", None
+        return num, raw, "kg", None
     if re.search(r"[x×]", paren, re.IGNORECASE) and not re.search(r"kg|m2|m²", paren, re.IGNORECASE):
-        return num, "kg", paren  # dimensions, e.g. "1000x500"
-    return num, paren, None  # a real unit, e.g. "kg/m2"
+        return num, raw, "kg", paren  # dimensions, e.g. "1000x500"
+    return num, raw, paren, None  # a real unit, e.g. "kg/m2"
 
 
 def to_number(value: str) -> float | None:
@@ -145,7 +150,7 @@ def migrate():
                 stats["families"] += 1
             family_id = family_ids[family_slug]
 
-            weight_value, weight_unit, dimension_note = parse_gewicht(row.get("gewicht", ""))
+            weight_value, weight_display, weight_unit, dimension_note = parse_gewicht(row.get("gewicht", ""))
 
             image_asset_id = None
             image_name = row.get("image", "")
@@ -156,10 +161,10 @@ def migrate():
 
             cur = conn.execute(
                 """INSERT INTO product_types
-                   (family_id, slug, declared_unit, weight_value, weight_unit, dimension_note,
+                   (family_id, slug, declared_unit, weight_value, weight_display, weight_unit, dimension_note,
                     image_asset_id, status, updated_by, updated_at, published_at)
-                   VALUES (?, ?, 'kg', ?, ?, ?, ?, 'published', 'migration', ?, ?)""",
-                (family_id, type_slug, weight_value, weight_unit, dimension_note,
+                   VALUES (?, ?, 'kg', ?, ?, ?, ?, ?, 'published', 'migration', ?, ?)""",
+                (family_id, type_slug, weight_value, weight_display, weight_unit, dimension_note,
                  image_asset_id, db._now_iso(), db._now_iso()),
             )
             type_id = cur.lastrowid
