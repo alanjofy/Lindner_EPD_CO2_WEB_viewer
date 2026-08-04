@@ -1,0 +1,8 @@
+# Generated database - recreated automatically on server start (db.init_db()).
+# Not committed, same reasoning the platform audit already flagged for
+# Service Hub's app.db: a live SQLite file doesn't belong in version control.
+backend/data/*.db
+backend/data/media/
+
+__pycache__/
+*.pyc

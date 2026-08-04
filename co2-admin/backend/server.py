@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""
+HTTP-Server fuer co2-admin (CO2 Compass Administration System). Nur Python-
+Standardbibliothek (http.server). Milestone 1: Fundament nur - Schema,
+Auth, drei gelesene /api/*-Routen. Kein UI, keine CSV-Migration, kein
+Publishing.
+
+co2-admin ist ein eigenstaendiger Prozess, unabhaengig von Service Hub
+(services/backend/) - eigene Datenbank, eigener Port, eigene Config-
+Variablen (siehe config.py). Wiederverwendet wird nur das bereits
+gehaertete Auth/CSRF/Body-Limit-Muster aus Service Hub, nicht der Prozess
+oder die Datenbank selbst.
+
+Aufruf (aus co2-admin/):   python -m backend.server
+"""
+import json
+import sys
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit
+
+from . import auth, config, db
+
+# Gleicher Grund wie in Service Hub: nicht-interaktive Starts (Task
+# Scheduler) koennen ohne UTF-8-Konsole an print() mit UnicodeEncodeError
+# abstuerzen.
+if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
+
+# Identischer Wert/Zweck wie Service Hub's server.py: grosszuegig fuer jedes
+# JSON-Payload, das dieser Dienst verschickt, aber begrenzt genug, um einen
+# Client mit frei waehlbarem Content-Length nicht beliebig viel Speicher pro
+# Request puffern zu lassen. Noch keine POST-Route in Milestone 1 nutzt dies
+# aktiv - es ist Fundament fuer die Schreib-Routen kommender Milestones.
+MAX_BODY_SIZE = 1_000_000  # 1 MB
+
+
+class _RequestTooLarge(Exception):
+    """Von _read_body() ausgeloest bei fehlendem/kaputtem oder zu grossem Content-Length."""
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "CO2Admin/0.1"
+
+    # -- Hilfsfunktionen ------------------------------------------------
+    def _send(self, status: HTTPStatus, body: bytes, content_type: str, extra_headers=None):
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        for k, v in (extra_headers or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _send_json(self, status: HTTPStatus, data):
+        body = json.dumps(data, ensure_ascii=False).encode("utf-8")
+        self._send(status, body, "application/json; charset=utf-8")
+
+    def _read_body(self) -> bytes:
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+        except ValueError:
+            raise _RequestTooLarge
+        if length < 0 or length > MAX_BODY_SIZE:
+            raise _RequestTooLarge
+        return self.rfile.read(length) if length else b""
+
+    def _require_auth(self) -> bool:
+        # ADMIN_PASSWORD ist optional fuer den Prozessstart (siehe config.py) -
+        # ist sie nicht gesetzt, ist ausschliesslich die Admin-API betroffen
+        # (503); es gibt hier (noch) kein oeffentliches Frontend, das
+        # unabhaengig weiterlaufen muesste.
+        if not config.ADMIN_PASSWORD:
+            self._send(
+                HTTPStatus.SERVICE_UNAVAILABLE,
+                b"Admin-Interface ist nicht konfiguriert.",
+                "text/plain",
+            )
+            return False
+        if auth.check_auth_header(self.headers.get("Authorization")):
+            return True
+        self._send(
+            HTTPStatus.UNAUTHORIZED,
+            b"Auth required",
+            "text/plain",
+            {"WWW-Authenticate": 'Basic realm="CO2 Admin"'},
+        )
+        return False
+
+    def _require_admin_post(self) -> bool:
+        """Basic Auth UND Origin/Referer (CSRF-Schutz), identisch zu Service
+        Hub's gehaertetem server.py - siehe dort fuer die volle Begruendung
+        (exakter netloc-Abgleich statt startswith(), kein Bypass bei
+        fehlenden Headern). Noch ungenutzt in Milestone 1 (keine POST-
+        Route), aber bewusst jetzt schon vorhanden, damit kuenftige
+        Schreib-Routen dieselbe Pruefung von Anfang an erben.
+        """
+        if not self._require_auth():
+            return False
+        host = self.headers.get("Host", "")
+        origin = self.headers.get("Origin")
+        referer = self.headers.get("Referer")
+        source = origin or referer
+        if source is None or urlsplit(source).netloc != host:
+            self._send(HTTPStatus.FORBIDDEN, b"CSRF-Pruefung fehlgeschlagen (Origin/Referer stimmt nicht)", "text/plain")
+            return False
+        return True
+
+    # -- GET --------------------------------------------------------------
+    def do_GET(self):
+        path = urlsplit(self.path).path
+
+        if path == "/api/health":
+            if self._require_auth():
+                self._send_json(HTTPStatus.OK, {"status": "ok", "service": "co2-admin"})
+        elif path == "/api/modules":
+            if self._require_auth():
+                self._send_json(HTTPStatus.OK, db.list_modules())
+        elif path == "/api/product-families":
+            if self._require_auth():
+                self._send_json(HTTPStatus.OK, db.list_product_families())
+        else:
+            self._send(HTTPStatus.NOT_FOUND, b"Nicht gefunden", "text/plain")
+
+    # -- POST -------------------------------------------------------------
+    def do_POST(self):
+        try:
+            self._dispatch_post()
+        except _RequestTooLarge:
+            self._send(
+                HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
+                b"Anfrage zu gross oder Content-Length ungueltig",
+                "text/plain",
+            )
+
+    def _dispatch_post(self):
+        # Keine Schreib-Routen in Milestone 1 - _require_admin_post() steht
+        # bereit (s.o.), wird aber von nichts hier aufgerufen.
+        self._send(HTTPStatus.NOT_FOUND, b"Nicht gefunden", "text/plain")
+
+    def log_message(self, format, *args):
+        sys.stderr.write("%s - - [%s] %s\n" % (self.address_string(), self.log_date_time_string(), format % args))
+
+
+def main():
+    db.init_db()
+    server = ThreadingHTTPServer((config.HOST, config.PORT), Handler)
+    print(f"co2-admin listening on http://{config.HOST}:{config.PORT}")
+    print(f"  Health:  http://localhost:{config.PORT}/api/health (Basic Auth)")
+    print(f"  Modules: http://localhost:{config.PORT}/api/modules (Basic Auth)")
+    print(f"  Families: http://localhost:{config.PORT}/api/product-families (Basic Auth)")
+    if not config.ADMIN_PASSWORD:
+        print("  NOTE: CO2ADMIN_ADMIN_PASSWORD not set - admin API is disabled (503) until it is.")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()
