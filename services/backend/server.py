@@ -33,6 +33,16 @@ CODE_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 GROUP_KEY_RE = re.compile(r"^[A-Za-z]$")
 DEPT_KEY_RE = re.compile(r"^[a-z0-9-]+$")
 
+# Grosszuegig fuer jedes Formular/JSON-Payload, das diese App tatsaechlich
+# verschickt, aber begrenzt genug, um einen Client mit frei waehlbarem
+# Content-Length nicht beliebig viel Speicher pro Request puffern zu lassen
+# (betrifft v.a. das oeffentliche, unauthentifizierte /api/anfrage).
+MAX_BODY_SIZE = 1_000_000  # 1 MB
+
+
+class _RequestTooLarge(Exception):
+    """Von _read_body() ausgeloest bei fehlendem/kaputtem oder zu grossem Content-Length."""
+
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "LindnerWebApp/2.0"
@@ -55,7 +65,12 @@ class Handler(BaseHTTPRequestHandler):
         self._send(status, html.encode("utf-8"), "text/html; charset=utf-8")
 
     def _read_body(self) -> bytes:
-        length = int(self.headers.get("Content-Length", 0))
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+        except ValueError:
+            raise _RequestTooLarge
+        if length < 0 or length > MAX_BODY_SIZE:
+            raise _RequestTooLarge
         return self.rfile.read(length) if length else b""
 
     def _require_auth(self) -> bool:
@@ -172,6 +187,16 @@ class Handler(BaseHTTPRequestHandler):
 
     # -- POST -------------------------------------------------------------
     def do_POST(self):
+        try:
+            self._dispatch_post()
+        except _RequestTooLarge:
+            self._send(
+                HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
+                b"Anfrage zu gross oder Content-Length ungueltig",
+                "text/plain",
+            )
+
+    def _dispatch_post(self):
         path = self.path.split("?", 1)[0]
 
         if path == "/api/anfrage":
