@@ -17,9 +17,13 @@ import json
 import sys
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from . import auth, config, db
+
+ROOT = Path(__file__).parent.parent
+DIST_INDEX = ROOT / "dist" / "index.html"
 
 # Gleicher Grund wie in Service Hub: nicht-interaktive Starts (Task
 # Scheduler) koennen ohne UTF-8-Konsole an print() mit UnicodeEncodeError
@@ -111,7 +115,13 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urlsplit(self.path).path
 
-        if path == "/api/health":
+        if path in ("/", "/index.html"):
+            # Anders als Service Hub: co2-admin hat keine oeffentliche
+            # Oberflaeche ueberhaupt - die ganze App ist Admin, also ist
+            # auch die Startseite selbst auth-gated, nicht nur die API.
+            if self._require_auth():
+                self._serve_index()
+        elif path == "/api/health":
             if self._require_auth():
                 self._send_json(HTTPStatus.OK, {"status": "ok", "service": "co2-admin"})
         elif path == "/api/modules":
@@ -122,6 +132,16 @@ class Handler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, db.list_product_families())
         else:
             self._send(HTTPStatus.NOT_FOUND, b"Nicht gefunden", "text/plain")
+
+    def _serve_index(self):
+        if not DIST_INDEX.exists():
+            self._send(
+                HTTPStatus.NOT_FOUND,
+                b"dist/index.html fehlt - erst 'python build.py' ausfuehren",
+                "text/plain",
+            )
+            return
+        self._send(HTTPStatus.OK, DIST_INDEX.read_bytes(), "text/html; charset=utf-8")
 
     # -- POST -------------------------------------------------------------
     def do_POST(self):
@@ -147,6 +167,7 @@ def main():
     db.init_db()
     server = ThreadingHTTPServer((config.HOST, config.PORT), Handler)
     print(f"co2-admin listening on http://{config.HOST}:{config.PORT}")
+    print(f"  UI:      http://localhost:{config.PORT}/ (Basic Auth, needs 'python build.py' first)")
     print(f"  Health:  http://localhost:{config.PORT}/api/health (Basic Auth)")
     print(f"  Modules: http://localhost:{config.PORT}/api/modules (Basic Auth)")
     print(f"  Families: http://localhost:{config.PORT}/api/product-families (Basic Auth)")
