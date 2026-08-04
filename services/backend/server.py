@@ -89,11 +89,13 @@ class Handler(BaseHTTPRequestHandler):
         if not self._require_auth():
             return False
         host = self.headers.get("Host", "")
-        expected = (f"http://{host}", f"https://{host}")
         origin = self.headers.get("Origin")
         referer = self.headers.get("Referer")
         source = origin or referer
-        if source is not None and not source.startswith(expected):
+        # Exact netloc match, not startswith(): a prefix check would accept
+        # e.g. Origin "http://<host>.evil.io". Missing both headers is also
+        # rejected now, not silently allowed.
+        if source is None or urlsplit(source).netloc != host:
             self._send(HTTPStatus.FORBIDDEN, b"CSRF-Pruefung fehlgeschlagen (Origin/Referer stimmt nicht)", "text/plain")
             return False
         return True
