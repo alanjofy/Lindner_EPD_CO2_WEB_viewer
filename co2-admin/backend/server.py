@@ -40,6 +40,15 @@ TYPE_IMAGE_RE = re.compile(r"^/api/product-types/(\d+)/image$")
 FAMILY_IMAGE_RE = re.compile(r"^/api/product-families/(\d+)/image$")
 TYPE_EPD_RE = re.compile(r"^/api/product-types/(\d+)/epd$")
 TYPE_EPD_UNLINK_RE = re.compile(r"^/api/product-types/(\d+)/epd/(\d+)/unlink$")
+PREVIEW_STAGE_RE = re.compile(r"^/api/modules/([\w-]+)/preview$")
+PREVIEW_SERVE_RE = re.compile(r"^/preview/([\w-]+)/(.*)$")
+
+_PREVIEW_MIME = {
+    ".html": "text/html; charset=utf-8", ".js": "application/javascript",
+    ".css": "text/css", ".csv": "text/csv", ".png": "image/png",
+    ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".pdf": "application/pdf",
+}
+_GENERATED_CSV_NAMES = ("products.csv", "filename.csv", "scenario_info.csv", "module_info.csv")
 MODULE_DESC_CONTENT_RE = re.compile(r"^/api/module-descriptions/(\d+)/content$")
 MODULE_DESC_DELETE_RE = re.compile(r"^/api/module-descriptions/(\d+)/delete$")
 PUBLISH_RE = re.compile(r"^/api/modules/([\w-]+)/publish$")
@@ -193,6 +202,10 @@ class Handler(BaseHTTPRequestHandler):
             if self._require_auth():
                 type_id = int(TYPE_EPD_RE.match(path).group(1))
                 self._send_json(HTTPStatus.OK, db.list_epds_for_type(type_id))
+        elif PREVIEW_SERVE_RE.match(path):
+            if self._require_auth():
+                m = PREVIEW_SERVE_RE.match(path)
+                self._serve_preview(m.group(1), m.group(2))
         else:
             self._send(HTTPStatus.NOT_FOUND, b"Nicht gefunden", "text/plain")
 
@@ -205,6 +218,40 @@ class Handler(BaseHTTPRequestHandler):
             )
             return
         self._send(HTTPStatus.OK, DIST_INDEX.read_bytes(), "text/html; charset=utf-8")
+
+    def _serve_preview(self, module_id: str, subpath: str):
+        """Serviert das echte, unveraenderte clean-room/index.html + script.js
+        + Assets unter /preview/<module_id>/ - nur die 4 generierten CSVs
+        werden aus dem Staging-Verzeichnis (publish.stage_module) statt aus
+        den echten Dateien bedient, alles andere ist ein reiner Passthrough.
+        Damit sieht der Admin exakt die echte Frontend-Logik gegen die
+        noch-nicht-veroeffentlichten Daten, nicht eine Nachbildung davon."""
+        if not subpath:
+            subpath = "index.html"
+
+        module = db.get_module(module_id)
+        if not module:
+            self._send(HTTPStatus.NOT_FOUND, b"Unknown module", "text/plain")
+            return
+
+        if subpath in _GENERATED_CSV_NAMES:
+            base = publish.PREVIEW_ROOT / module_id
+        else:
+            base = publish.ROOT / module["output_path"]
+
+        candidate = (base / subpath).resolve()
+        try:
+            candidate.relative_to(base.resolve())
+        except ValueError:
+            self._send(HTTPStatus.FORBIDDEN, b"Invalid path", "text/plain")
+            return
+        if not candidate.is_file():
+            hint = b" - run POST /api/modules/<id>/preview first" if subpath in _GENERATED_CSV_NAMES else b""
+            self._send(HTTPStatus.NOT_FOUND, b"Not found" + hint, "text/plain")
+            return
+
+        content_type = _PREVIEW_MIME.get(candidate.suffix.lower(), "application/octet-stream")
+        self._send(HTTPStatus.OK, candidate.read_bytes(), content_type)
 
     # -- POST -------------------------------------------------------------
     def do_POST(self):
@@ -241,6 +288,12 @@ class Handler(BaseHTTPRequestHandler):
         if m:
             if self._require_admin_post():
                 self._handle_publish(m.group(1))
+            return
+
+        m = PREVIEW_STAGE_RE.match(path)
+        if m:
+            if self._require_admin_post():
+                self._handle_preview_stage(m.group(1))
             return
 
         if path == "/api/product-types":
@@ -331,6 +384,14 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         self._send(HTTPStatus.NOT_FOUND, b"Nicht gefunden", "text/plain")
+
+    def _handle_preview_stage(self, module_id: str):
+        try:
+            publish.stage_module(module_id)
+        except ValueError as e:
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": str(e)})
+            return
+        self._send_json(HTTPStatus.OK, {"preview_url": f"/preview/{module_id}/index.html"})
 
     def _handle_publish(self, module_id: str):
         blocking = [f for f in validate.validate_module(module_id) if f["severity"] == "error"]

@@ -1110,16 +1110,31 @@ async function renderValidation() {
         <span>Validation — ${escapeHtml(moduleId || "")}</span>
         <div>
           <button type="button" class="app-btn" id="recheckBtn" style="cursor:pointer;">Re-check</button>
+          <button type="button" class="app-btn" id="previewBtn" style="cursor:pointer;">Preview</button>
           <button type="button" class="app-btn primary" id="publishBtn" style="cursor:pointer;">Publish</button>
         </div>
       </div>
       <div id="validationResult"><div class="empty-panel">Checking…</div></div>
+      <div id="previewResult"></div>
       <div id="publishResult"></div>
     </div>
   `;
   document.getElementById("recheckBtn").addEventListener("click", runValidation);
+  document.getElementById("previewBtn").addEventListener("click", () => runPreview(moduleId));
   document.getElementById("publishBtn").addEventListener("click", () => runPublish(moduleId));
   await runValidation();
+}
+
+async function runPreview(moduleId) {
+  const resultEl = document.getElementById("previewResult");
+  resultEl.innerHTML = `<div class="empty-panel" style="margin:16px;">Staging preview…</div>`;
+  try {
+    const result = await postJson(`/api/modules/${encodeURIComponent(moduleId)}/preview`, {});
+    resultEl.innerHTML = `<div class="empty-panel" style="margin:16px;">Staged. <a href="${escapeAttr(result.preview_url)}" target="_blank" rel="noopener">Open preview in new tab</a> — this runs the real, unmodified frontend against the not-yet-published data.</div>`;
+  } catch (err) {
+    resultEl.innerHTML = `<div class="empty-panel" style="margin:16px; color:var(--bad);">Preview failed: ${escapeHtml(err.message)}</div>`;
+    console.error(err);
+  }
 }
 
 async function runValidation() {

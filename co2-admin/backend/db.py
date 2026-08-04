@@ -223,6 +223,19 @@ def init_db():
         conn.close()
 
 
+def get_module(module_id: str) -> dict | None:
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            """SELECT id, name, output_path, epd_subfolder, image_convention, data_source_type
+               FROM modules WHERE id = ?""",
+            (module_id,),
+        ).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
 def list_modules() -> list[dict]:
     conn = get_connection()
     try:

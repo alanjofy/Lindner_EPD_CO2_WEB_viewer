@@ -16,6 +16,7 @@ from . import db, gewicht
 
 ROOT = Path(__file__).parent.parent.parent  # repo root
 CLEAN_ROOM = ROOT / "clean-room"
+PREVIEW_ROOT = Path(__file__).parent / "data" / "preview"
 
 EN15804_MODULES = ["A1-A3", "A4", "A5", "C1", "C2", "C3", "C4", "D"]
 SCENARIO2_COLUMN = {  # EN15804-Modul -> Spaltenname fuer Scenario-2-Wert
@@ -166,23 +167,43 @@ def build_module_data(module_id: str) -> dict:
         conn.close()
 
 
-def publish_module(module_id: str, published_by: str) -> dict:
-    module = None
+def _get_module(module_id: str):
     conn = db.get_connection()
     try:
-        module = conn.execute("SELECT * FROM modules WHERE id = ?", (module_id,)).fetchone()
+        return conn.execute("SELECT * FROM modules WHERE id = ?", (module_id,)).fetchone()
     finally:
         conn.close()
+
+
+def _write_csv_files(data: dict, out_dir: Path) -> None:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    _write_csv_atomic(out_dir / "products.csv", PRODUCTS_HEADER, data["products"])
+    _write_csv_atomic(out_dir / "filename.csv", FILENAME_HEADER, data["filename"])
+    _write_csv_atomic(out_dir / "scenario_info.csv", SCENARIO_INFO_HEADER, data["scenario_info"])
+    _write_csv_atomic(out_dir / "module_info.csv", MODULE_INFO_HEADER, data["module_info"])
+
+
+def stage_module(module_id: str) -> Path:
+    """Schreibt die generierten CSVs in ein Staging-Verzeichnis statt in die
+    echten clean-room/*.csv - fuer die Preview-Route (Pass H). Beruehrt
+    weder die echten Dateien noch die revisions-Tabelle: Staging ist kein
+    Publish-Ereignis."""
+    if not _get_module(module_id):
+        raise ValueError(f"Unknown module: {module_id}")
+    data = build_module_data(module_id)
+    out_dir = PREVIEW_ROOT / module_id
+    _write_csv_files(data, out_dir)
+    return out_dir
+
+
+def publish_module(module_id: str, published_by: str) -> dict:
+    module = _get_module(module_id)
     if not module:
         raise ValueError(f"Unknown module: {module_id}")
 
     data = build_module_data(module_id)
     out_dir = ROOT / module["output_path"]
-
-    _write_csv_atomic(out_dir / "products.csv", PRODUCTS_HEADER, data["products"])
-    _write_csv_atomic(out_dir / "filename.csv", FILENAME_HEADER, data["filename"])
-    _write_csv_atomic(out_dir / "scenario_info.csv", SCENARIO_INFO_HEADER, data["scenario_info"])
-    _write_csv_atomic(out_dir / "module_info.csv", MODULE_INFO_HEADER, data["module_info"])
+    _write_csv_files(data, out_dir)
 
     summary = (
         f"{len(data['products'])} product type(s), "
