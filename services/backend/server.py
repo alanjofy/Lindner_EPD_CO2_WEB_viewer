@@ -85,6 +85,13 @@ class Handler(BaseHTTPRequestHandler):
         Basic-Auth-Header werden vom Browser automatisch bei jedem Request an
         denselben Origin mitgeschickt - ohne diesen Zusatz-Check koennte eine
         fremde Seite per verstecktem Formular Leistungen loeschen/aendern.
+
+        Annahme: der Host-Header ist der von aussen sichtbare Host (siehe
+        ARCHITECTURE.md - Clients verbinden direkt, kein Reverse Proxy im
+        Deployment-Modell). Kaeme spaeter ein Proxy dazu, der Host umschreibt
+        ohne X-Forwarded-Host zu setzen (und diese Pruefung entsprechend
+        anzupassen), waere die Folge ein False Positive (legitime Requests
+        werden abgelehnt), keine neue Luecke - der Check faellt sicher zu.
         """
         if not self._require_auth():
             return False
