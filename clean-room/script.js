@@ -504,9 +504,22 @@ function findFilenameRecord() {
 }
 
 function getAvailableScenarios() {
+  // Data-driven, matching the "Scenario 1"/"Scenario 2" column pattern already
+  // used by boden/wall/other/competitor. Falls back to the original hardcoded
+  // "Recycling"/"Reuse" labels when a record has no Scenario 1/2 column value,
+  // so every product already in Clean Room today (which has no such columns)
+  // behaves exactly as before.
+  //
+  // Scenario 2 is intentionally left empty in products.csv for the Glass
+  // partition walls family (Multiclean CLVT/CPH/LVT 437): the imported EPD
+  // data models exactly one end-of-life scenario ("100% landfilling"). If a
+  // second scenario's data becomes available later, populating the
+  // "Scenario 2" column (plus the matching .1/"/1"-suffixed impact columns)
+  // is enough - no code change needed here.
+  const record = findSelectedProductRecord();
   return [
-    { id: 1, name: "Recycling", emoji: "🔄" },
-    { id: 2, name: "Reuse", emoji: "♻️" }
+    { id: 1, name: (record && field(record, "Scenario 1")) || "Recycling", emoji: "🔄" },
+    { id: 2, name: (record && field(record, "Scenario 2")) || "Reuse", emoji: "♻️" }
   ];
 }
 
