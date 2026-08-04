@@ -22,7 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from . import auth, config, db, gewicht, publish
+from . import auth, config, db, gewicht, publish, validate
 
 ROOT = Path(__file__).parent.parent
 DIST_INDEX = ROOT / "dist" / "index.html"
@@ -35,6 +35,7 @@ SCENARIO_EDIT_RE = re.compile(r"^/api/scenarios/(\d+)/edit$")
 SCENARIO_DELETE_RE = re.compile(r"^/api/scenarios/(\d+)/delete$")
 SCENARIO_IMPACTS_RE = re.compile(r"^/api/scenarios/(\d+)/impacts$")
 SCENARIO_DESCRIPTION_RE = re.compile(r"^/api/scenarios/(\d+)/description$")
+VALIDATE_RE = re.compile(r"^/api/modules/([\w-]+)/validate$")
 MODULE_DESC_CONTENT_RE = re.compile(r"^/api/module-descriptions/(\d+)/content$")
 MODULE_DESC_DELETE_RE = re.compile(r"^/api/module-descriptions/(\d+)/delete$")
 PUBLISH_RE = re.compile(r"^/api/modules/([\w-]+)/publish$")
@@ -180,6 +181,10 @@ class Handler(BaseHTTPRequestHandler):
                     self._send_json(HTTPStatus.BAD_REQUEST, {"error": "product_type_id is required"})
                 else:
                     self._send_json(HTTPStatus.OK, db.list_module_descriptions(int(product_type_id)))
+        elif VALIDATE_RE.match(path):
+            if self._require_auth():
+                module_id = VALIDATE_RE.match(path).group(1)
+                self._send_json(HTTPStatus.OK, validate.validate_module(module_id))
         else:
             self._send(HTTPStatus.NOT_FOUND, b"Nicht gefunden", "text/plain")
 
@@ -296,6 +301,10 @@ class Handler(BaseHTTPRequestHandler):
         self._send(HTTPStatus.NOT_FOUND, b"Nicht gefunden", "text/plain")
 
     def _handle_publish(self, module_id: str):
+        blocking = [f for f in validate.validate_module(module_id) if f["severity"] == "error"]
+        if blocking:
+            self._send_json(HTTPStatus.CONFLICT, {"error": "Validation failed", "findings": blocking})
+            return
         try:
             result = publish.publish_module(
                 module_id, auth.get_authenticated_user(self.headers.get("Authorization"))

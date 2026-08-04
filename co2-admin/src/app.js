@@ -27,7 +27,7 @@ const NAV = [
     { id: "competitor", label: "Competitor Data" },
   ]},
   { group: "System", items: [
-    { id: "validation", label: "Validation" },
+    { id: "validation", label: "Validation & Publish", real: true },
     { id: "publishing", label: "Publishing" },
     { id: "versions", label: "Version History" },
   ]},
@@ -70,6 +70,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderModuleSwitch();
     if (state.route === "families") renderFamilies();
     if (state.route === "types") { state.selectedFamilyId = null; renderTypes(); }
+    if (state.route === "validation") renderValidation();
   });
 
   loadModules(); // populates the module switcher and the Dashboard's module table
@@ -113,6 +114,8 @@ function setRoute(routeId) {
     renderScenarios();
   } else if (routeId === "moduleDescriptions") {
     renderModuleDescriptions();
+  } else if (routeId === "validation") {
+    renderValidation();
   } else {
     renderStub(item ? item.label : routeId);
   }
@@ -941,6 +944,77 @@ async function onDeleteModuleDescription(id) {
   state.moduleDescriptions = await authedFetch(`/api/module-descriptions?product_type_id=${state.selectedTypeId}`);
   renderModuleDescAdd();
   renderModuleDescCards();
+}
+
+/* ========================= Validation & Publish ============================ */
+
+async function renderValidation() {
+  const moduleId = state.selectedModuleId;
+  dom.content.innerHTML = `
+    <div class="panel">
+      <div class="panel-head" style="display:flex; align-items:center; justify-content:space-between;">
+        <span>Validation — ${escapeHtml(moduleId || "")}</span>
+        <div>
+          <button type="button" class="app-btn" id="recheckBtn" style="cursor:pointer;">Re-check</button>
+          <button type="button" class="app-btn primary" id="publishBtn" style="cursor:pointer;">Publish</button>
+        </div>
+      </div>
+      <div id="validationResult"><div class="empty-panel">Checking…</div></div>
+      <div id="publishResult"></div>
+    </div>
+  `;
+  document.getElementById("recheckBtn").addEventListener("click", runValidation);
+  document.getElementById("publishBtn").addEventListener("click", () => runPublish(moduleId));
+  await runValidation();
+}
+
+async function runValidation() {
+  const resultEl = document.getElementById("validationResult");
+  resultEl.innerHTML = `<div class="empty-panel">Checking…</div>`;
+  let findings;
+  try {
+    findings = await authedFetch(`/api/modules/${encodeURIComponent(state.selectedModuleId)}/validate`);
+  } catch (err) {
+    resultEl.innerHTML = `<div class="empty-panel">Could not validate: ${escapeHtml(err.message)}</div>`;
+    console.error(err);
+    return;
+  }
+  renderValidationFindings(resultEl, findings);
+}
+
+function renderValidationFindings(el, findings) {
+  if (!findings.length) {
+    el.innerHTML = `<div class="empty-panel">No issues found.</div>`;
+    return;
+  }
+  const severityClass = { error: "bad", warning: "modeled", info: "declared" };
+  el.innerHTML = `
+    <table class="module-table">
+      <thead><tr><th>Severity</th><th>Code</th><th>Message</th></tr></thead>
+      <tbody>
+        ${findings.map((f) => `
+          <tr>
+            <td><span class="pill ${severityClass[f.severity] || ""}">${escapeHtml(f.severity)}</span></td>
+            <td><code>${escapeHtml(f.code)}</code></td>
+            <td>${escapeHtml(f.message)}</td>
+          </tr>
+        `).join("")}
+      </tbody>
+    </table>
+  `;
+}
+
+async function runPublish(moduleId) {
+  const resultEl = document.getElementById("publishResult");
+  resultEl.innerHTML = `<div class="empty-panel" style="margin:16px;">Publishing…</div>`;
+  try {
+    const result = await postJson(`/api/modules/${encodeURIComponent(moduleId)}/publish`, {});
+    resultEl.innerHTML = `<div class="empty-panel" style="margin:16px; color:var(--ok, #1a7f37);">Published: ${escapeHtml(result.summary)}</div>`;
+  } catch (err) {
+    resultEl.innerHTML = `<div class="empty-panel" style="margin:16px; color:var(--bad);">Publish failed: ${escapeHtml(err.message)}</div>`;
+    console.error(err);
+  }
+  await runValidation();
 }
 
 /* =============================== helpers ================================ */
