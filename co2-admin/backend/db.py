@@ -234,13 +234,108 @@ def list_modules() -> list[dict]:
         conn.close()
 
 
-def list_product_families() -> list[dict]:
+class DuplicateFamilyError(Exception):
+    """UNIQUE(module_id, slug) verletzt - derselbe Fehlerklasse, die die
+    Spelling-Mismatch-Bugs verursacht hat, die diese Woche von Hand in
+    Clean Room gefixt wurden. Hier schlaegt sie jetzt beim Schreiben fehl,
+    nicht erst beim Rendern."""
+
+
+class FamilyHasProductTypesError(Exception):
+    """Delete verweigert, solange die Family noch Product Types hat -
+    keine verwaisten Types, siehe Product-Design-Dokument."""
+
+
+class UnknownModuleError(Exception):
+    """module_id verweist auf keine bekannte Zeile in `modules` (FOREIGN KEY
+    verletzt)."""
+
+
+def list_product_families(module_id: str | None = None) -> list[dict]:
     conn = get_connection()
     try:
-        rows = conn.execute(
-            """SELECT id, module_id, slug, display_name, status, updated_at
-               FROM product_families ORDER BY module_id, slug"""
-        ).fetchall()
+        if module_id:
+            rows = conn.execute(
+                """SELECT id, module_id, slug, display_name, status, updated_by, updated_at
+                   FROM product_families WHERE module_id = ? ORDER BY slug""",
+                (module_id,),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                """SELECT id, module_id, slug, display_name, status, updated_by, updated_at
+                   FROM product_families ORDER BY module_id, slug"""
+            ).fetchall()
         return [dict(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def get_product_family(family_id: int) -> dict | None:
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            """SELECT id, module_id, slug, display_name, status, updated_by, updated_at
+               FROM product_families WHERE id = ?""",
+            (family_id,),
+        ).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
+def create_product_family(module_id: str, slug: str, display_name: str, status: str, updated_by: str) -> int:
+    conn = get_connection()
+    try:
+        try:
+            cur = conn.execute(
+                """INSERT INTO product_families (module_id, slug, display_name, status, updated_by, updated_at)
+                   VALUES (?, ?, ?, ?, ?, ?)""",
+                (module_id, slug, display_name, status, updated_by, _now_iso()),
+            )
+        except sqlite3.IntegrityError as e:
+            if "UNIQUE" in str(e):
+                raise DuplicateFamilyError(f"A family named '{slug}' already exists in this module.") from e
+            if "FOREIGN KEY" in str(e):
+                raise UnknownModuleError(f"'{module_id}' is not a known module.") from e
+            raise
+        conn.commit()
+        return cur.lastrowid
+    finally:
+        conn.close()
+
+
+def update_product_family(family_id: int, slug: str, display_name: str, status: str, updated_by: str) -> bool:
+    conn = get_connection()
+    try:
+        try:
+            cur = conn.execute(
+                """UPDATE product_families
+                   SET slug = ?, display_name = ?, status = ?, updated_by = ?, updated_at = ?
+                   WHERE id = ?""",
+                (slug, display_name, status, updated_by, _now_iso(), family_id),
+            )
+        except sqlite3.IntegrityError as e:
+            if "UNIQUE" in str(e):
+                raise DuplicateFamilyError(f"A family named '{slug}' already exists in this module.") from e
+            raise
+        conn.commit()
+        return cur.rowcount > 0
+    finally:
+        conn.close()
+
+
+def delete_product_family(family_id: int) -> bool:
+    conn = get_connection()
+    try:
+        (count,) = conn.execute(
+            "SELECT COUNT(*) FROM product_types WHERE family_id = ?", (family_id,)
+        ).fetchone()
+        if count > 0:
+            raise FamilyHasProductTypesError(
+                f"Cannot delete: {count} product type(s) still belong to this family."
+            )
+        cur = conn.execute("DELETE FROM product_families WHERE id = ?", (family_id,))
+        conn.commit()
+        return cur.rowcount > 0
     finally:
         conn.close()

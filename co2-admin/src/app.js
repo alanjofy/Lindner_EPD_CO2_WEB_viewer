@@ -1,6 +1,6 @@
-/* co2-admin — shell only. Routing placeholders for every module beyond
-   Dashboard; Dashboard is the one real view, wired to /api/health and
-   /api/modules only. No editing, no migration, no publishing yet.
+/* co2-admin — Dashboard (read-only) and Product Families (full CRUD).
+   Every other nav item beyond these two is still a routing placeholder.
+   No CSV migration, no publishing, no Product Types yet.
 
    Auth: relies entirely on the browser's native Basic Auth prompt
    (triggered by the first 401 with WWW-Authenticate) — same pattern
@@ -11,7 +11,7 @@ const NAV = [
     { id: "dashboard", label: "Dashboard", real: true },
   ]},
   { group: "Catalog", items: [
-    { id: "families", label: "Product Families" },
+    { id: "families", label: "Product Families", real: true },
     { id: "types", label: "Product Types" },
   ]},
   { group: "Content", items: [
@@ -33,10 +33,19 @@ const NAV = [
   ]},
 ];
 
+// Clean Room is this project's pilot module (smallest dataset, already
+// hand-verified) — the default selection, not a hardcoded restriction:
+// the module switcher and every module-scoped API call below are fully
+// general, nothing is special-cased to this one id.
+const DEFAULT_MODULE_ID = "clean-room";
+
 const state = {
   route: "dashboard",
   modules: [],
+  selectedModuleId: DEFAULT_MODULE_ID,
   health: null,
+  families: [],
+  familyFormMode: null, // null | "new" | { editingId }
 };
 
 const dom = {};
@@ -50,8 +59,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   renderNav();
   dom.moduleSelect.addEventListener("change", () => {
-    const m = state.modules.find((x) => x.id === dom.moduleSelect.value);
-    dom.moduleSwitchLabel.textContent = m ? m.name : "All modules";
+    state.selectedModuleId = dom.moduleSelect.value;
+    renderModuleSwitch();
+    if (state.route === "families") renderFamilies();
   });
 
   loadModules(); // populates the module switcher and the Dashboard's module table
@@ -77,6 +87,7 @@ function renderNav() {
 
 function setRoute(routeId) {
   state.route = routeId;
+  state.familyFormMode = null;
   dom.sideNav.querySelectorAll("[data-route]").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.route === routeId);
   });
@@ -85,6 +96,8 @@ function setRoute(routeId) {
 
   if (routeId === "dashboard") {
     renderDashboard();
+  } else if (routeId === "families") {
+    renderFamilies();
   } else {
     renderStub(item ? item.label : routeId);
   }
@@ -99,13 +112,29 @@ function renderStub(label) {
   `;
 }
 
-async function authedFetch(path) {
+async function authedFetch(path, options) {
   // No custom Authorization header is set here: the browser attaches the
   // credentials it already cached from the native Basic Auth prompt to
   // every same-origin request automatically once challenged once.
-  const res = await fetch(path);
-  if (!res.ok) throw new Error(`${path} -> ${res.status}`);
-  return res.json();
+  const res = await fetch(path, options);
+  let body = null;
+  const text = await res.text();
+  if (text) {
+    try { body = JSON.parse(text); } catch { body = null; }
+  }
+  if (!res.ok) {
+    const message = (body && body.error) || `${path} -> ${res.status}`;
+    throw new Error(message);
+  }
+  return body;
+}
+
+function postJson(path, payload) {
+  return authedFetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
 }
 
 async function loadModules() {
@@ -117,6 +146,7 @@ async function loadModules() {
   }
   renderModuleSwitch();
   if (state.route === "dashboard") renderDashboard();
+  if (state.route === "families") renderFamilies();
 }
 
 function renderModuleSwitch() {
@@ -125,13 +155,17 @@ function renderModuleSwitch() {
     dom.moduleSelect.innerHTML = "";
     return;
   }
-  dom.moduleSwitchLabel.textContent = state.modules.length
-    ? state.modules[0].name
-    : "No modules configured";
+  if (!state.modules.find((m) => m.id === state.selectedModuleId) && state.modules.length) {
+    state.selectedModuleId = state.modules[0].id;
+  }
+  const selected = state.modules.find((m) => m.id === state.selectedModuleId);
+  dom.moduleSwitchLabel.textContent = selected ? selected.name : "No modules configured";
   dom.moduleSelect.innerHTML = state.modules
-    .map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.name)}</option>`)
+    .map((m) => `<option value="${escapeHtml(m.id)}" ${m.id === state.selectedModuleId ? "selected" : ""}>${escapeHtml(m.name)}</option>`)
     .join("");
 }
+
+/* ============================== Dashboard ============================== */
 
 async function renderDashboard() {
   dom.content.innerHTML = `<div class="stat-row" id="statRow"></div><div class="panel" id="modulePanel"></div>`;
@@ -192,8 +226,172 @@ async function renderDashboard() {
   `;
 }
 
+/* ========================== Product Families ============================ */
+
+async function renderFamilies() {
+  const moduleId = state.selectedModuleId;
+  dom.content.innerHTML = `
+    <div class="panel" id="familyFormPanel" style="display:none;"></div>
+    <div class="panel">
+      <div class="panel-head" style="display:flex; align-items:center; justify-content:space-between;">
+        <span>Product Families — ${escapeHtml(moduleId || "")}</span>
+        <button type="button" class="app-btn primary" id="newFamilyBtn" style="cursor:pointer;">+ New Family</button>
+      </div>
+      <div id="familyTableWrap"><div class="empty-panel">Loading…</div></div>
+    </div>
+  `;
+  document.getElementById("newFamilyBtn").addEventListener("click", () => {
+    state.familyFormMode = "new";
+    renderFamilyForm();
+  });
+
+  try {
+    state.families = await authedFetch(`/api/product-families?module_id=${encodeURIComponent(moduleId)}`);
+  } catch (err) {
+    document.getElementById("familyTableWrap").innerHTML =
+      `<div class="empty-panel">Could not load families: ${escapeHtml(err.message)}</div>`;
+    console.error(err);
+    return;
+  }
+  renderFamilyTable();
+}
+
+function renderFamilyTable() {
+  const wrap = document.getElementById("familyTableWrap");
+  if (!wrap) return;
+  if (!state.families.length) {
+    wrap.innerHTML = `<div class="empty-panel">No product families yet for this module. Use "New Family" to add one.</div>`;
+    return;
+  }
+  wrap.innerHTML = `
+    <table class="module-table">
+      <thead><tr><th>Slug</th><th>Display Name</th><th>Status</th><th>Updated</th><th></th></tr></thead>
+      <tbody>
+        ${state.families.map((f) => `
+          <tr>
+            <td><code>${escapeHtml(f.slug)}</code></td>
+            <td>${escapeHtml(f.display_name)}</td>
+            <td><span class="pill ${f.status === "published" ? "declared" : "modeled"}">${escapeHtml(f.status)}</span></td>
+            <td>${escapeHtml(f.updated_by || "—")}, ${formatTimestamp(f.updated_at)}</td>
+            <td style="white-space:nowrap;">
+              <button type="button" class="app-btn" data-edit="${f.id}" style="cursor:pointer;">Edit</button>
+              <button type="button" class="app-btn" data-delete="${f.id}" style="cursor:pointer; color:var(--bad);">Delete</button>
+            </td>
+          </tr>
+        `).join("")}
+      </tbody>
+    </table>
+  `;
+  wrap.querySelectorAll("[data-edit]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.familyFormMode = { editingId: Number(btn.dataset.edit) };
+      renderFamilyForm();
+    });
+  });
+  wrap.querySelectorAll("[data-delete]").forEach((btn) => {
+    btn.addEventListener("click", () => onDeleteFamily(Number(btn.dataset.delete)));
+  });
+}
+
+function renderFamilyForm() {
+  const panel = document.getElementById("familyFormPanel");
+  if (!panel || !state.familyFormMode) {
+    if (panel) panel.style.display = "none";
+    return;
+  }
+  const editing = typeof state.familyFormMode === "object";
+  const existing = editing ? state.families.find((f) => f.id === state.familyFormMode.editingId) : null;
+
+  panel.style.display = "block";
+  panel.innerHTML = `
+    <div class="panel-head">${editing ? "Edit Family" : "New Family"}</div>
+    <form id="familyForm" style="padding:16px; display:grid; gap:12px; grid-template-columns:1fr 1fr;">
+      <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; text-transform:uppercase; color:var(--ink-soft); font-weight:700;">
+        Slug
+        <input name="slug" required value="${escapeAttr(existing ? existing.slug : "")}"
+          style="border:1px solid var(--rule); border-radius:6px; padding:7px 9px; font-size:13px;">
+      </label>
+      <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; text-transform:uppercase; color:var(--ink-soft); font-weight:700;">
+        Display Name
+        <input name="display_name" required value="${escapeAttr(existing ? existing.display_name : "")}"
+          style="border:1px solid var(--rule); border-radius:6px; padding:7px 9px; font-size:13px;">
+      </label>
+      <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; text-transform:uppercase; color:var(--ink-soft); font-weight:700;">
+        Status
+        <select name="status" style="border:1px solid var(--rule); border-radius:6px; padding:7px 9px; font-size:13px;">
+          <option value="draft" ${(!existing || existing.status === "draft") ? "selected" : ""}>Draft</option>
+          <option value="published" ${(existing && existing.status === "published") ? "selected" : ""}>Published</option>
+        </select>
+      </label>
+      <div style="display:flex; align-items:flex-end; gap:8px;">
+        <button type="submit" class="app-btn primary" style="cursor:pointer;">${editing ? "Save" : "Create"}</button>
+        <button type="button" class="app-btn" id="cancelFamilyForm" style="cursor:pointer;">Cancel</button>
+      </div>
+      <div id="familyFormError" style="grid-column:1 / -1; color:var(--bad); font-size:12.5px;"></div>
+    </form>
+  `;
+  document.getElementById("cancelFamilyForm").addEventListener("click", () => {
+    state.familyFormMode = null;
+    renderFamilyForm();
+  });
+  document.getElementById("familyForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const form = new FormData(e.target);
+    const payload = {
+      slug: form.get("slug"),
+      display_name: form.get("display_name"),
+      status: form.get("status"),
+    };
+    if (!editing) payload.module_id = state.selectedModuleId;
+    onSaveFamily(editing ? state.familyFormMode.editingId : null, payload);
+  });
+}
+
+async function onSaveFamily(editingId, payload) {
+  const errorEl = document.getElementById("familyFormError");
+  try {
+    if (editingId) {
+      await postJson(`/api/product-families/${editingId}/edit`, payload);
+    } else {
+      await postJson("/api/product-families", payload);
+    }
+  } catch (err) {
+    if (errorEl) errorEl.textContent = err.message;
+    console.error(err);
+    return;
+  }
+  state.familyFormMode = null;
+  await renderFamilies();
+}
+
+async function onDeleteFamily(id) {
+  const family = state.families.find((f) => f.id === id);
+  const label = family ? family.display_name : `#${id}`;
+  if (!window.confirm(`Delete "${label}"? This cannot be undone.`)) return;
+  try {
+    await postJson(`/api/product-families/${id}/delete`, {});
+  } catch (err) {
+    window.alert(`Could not delete: ${err.message}`);
+    console.error(err);
+    return;
+  }
+  await renderFamilies();
+}
+
+/* =============================== helpers ================================ */
+
+function formatTimestamp(iso) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString();
+}
+
 function escapeHtml(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, (c) => (
     { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
   ));
+}
+
+function escapeAttr(value) {
+  return escapeHtml(value);
 }

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """
 HTTP-Server fuer co2-admin (CO2 Compass Administration System). Nur Python-
-Standardbibliothek (http.server). Milestone 1: Fundament nur - Schema,
-Auth, drei gelesene /api/*-Routen. Kein UI, keine CSV-Migration, kein
-Publishing.
+Standardbibliothek (http.server). Product Families CRUD (Clean Room):
+volles Create/Read/Update/Delete fuer product_families, persistiert in
+admin.db. Weiterhin keine CSV-Migration, kein Publishing, keine Product
+Types.
 
 co2-admin ist ein eigenstaendiger Prozess, unabhaengig von Service Hub
 (services/backend/) - eigene Datenbank, eigener Port, eigene Config-
@@ -14,16 +15,22 @@ oder die Datenbank selbst.
 Aufruf (aus co2-admin/):   python -m backend.server
 """
 import json
+import re
 import sys
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from . import auth, config, db
 
 ROOT = Path(__file__).parent.parent
 DIST_INDEX = ROOT / "dist" / "index.html"
+
+FAMILY_EDIT_RE = re.compile(r"^/api/product-families/(\d+)/edit$")
+FAMILY_DELETE_RE = re.compile(r"^/api/product-families/(\d+)/delete$")
+
+VALID_STATUS = ("draft", "published")
 
 # Gleicher Grund wie in Service Hub: nicht-interaktive Starts (Task
 # Scheduler) koennen ohne UTF-8-Konsole an print() mit UnicodeEncodeError
@@ -69,6 +76,17 @@ class Handler(BaseHTTPRequestHandler):
         if length < 0 or length > MAX_BODY_SIZE:
             raise _RequestTooLarge
         return self.rfile.read(length) if length else b""
+
+    def _read_json(self) -> dict | None:
+        """Liest und parsed den Body als JSON. None bei ungueltigem JSON -
+        der Aufrufer sendet dann 400, statt dass hier eine Exception
+        durchschlaegt."""
+        raw = self._read_body()
+        try:
+            data = json.loads(raw.decode("utf-8")) if raw else {}
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return None
+        return data if isinstance(data, dict) else None
 
     def _require_auth(self) -> bool:
         # ADMIN_PASSWORD ist optional fuer den Prozessstart (siehe config.py) -
@@ -129,7 +147,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, db.list_modules())
         elif path == "/api/product-families":
             if self._require_auth():
-                self._send_json(HTTPStatus.OK, db.list_product_families())
+                query = parse_qs(urlsplit(self.path).query)
+                module_id = query.get("module_id", [None])[0]
+                self._send_json(HTTPStatus.OK, db.list_product_families(module_id))
         else:
             self._send(HTTPStatus.NOT_FOUND, b"Nicht gefunden", "text/plain")
 
@@ -155,9 +175,99 @@ class Handler(BaseHTTPRequestHandler):
             )
 
     def _dispatch_post(self):
-        # Keine Schreib-Routen in Milestone 1 - _require_admin_post() steht
-        # bereit (s.o.), wird aber von nichts hier aufgerufen.
+        path = urlsplit(self.path).path
+
+        if path == "/api/product-families":
+            if self._require_admin_post():
+                self._handle_family_create()
+            return
+
+        m = FAMILY_EDIT_RE.match(path)
+        if m:
+            if self._require_admin_post():
+                self._handle_family_edit(int(m.group(1)))
+            return
+
+        m = FAMILY_DELETE_RE.match(path)
+        if m:
+            if self._require_admin_post():
+                self._handle_family_delete(int(m.group(1)))
+            return
+
         self._send(HTTPStatus.NOT_FOUND, b"Nicht gefunden", "text/plain")
+
+    def _handle_family_create(self):
+        data = self._read_json()
+        if data is None:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid JSON body"})
+            return
+        error = self._validate_family_payload(data, require_module=True)
+        if error:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": error})
+            return
+        try:
+            new_id = db.create_product_family(
+                module_id=data["module_id"].strip(),
+                slug=data["slug"].strip(),
+                display_name=data["display_name"].strip(),
+                status=data.get("status", "draft"),
+                updated_by=auth.get_authenticated_user(self.headers.get("Authorization")),
+            )
+        except db.DuplicateFamilyError as e:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(e)})
+            return
+        except db.UnknownModuleError as e:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(e)})
+            return
+        self._send_json(HTTPStatus.CREATED, db.get_product_family(new_id))
+
+    def _handle_family_edit(self, family_id: int):
+        if db.get_product_family(family_id) is None:
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": "Family not found"})
+            return
+        data = self._read_json()
+        if data is None:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid JSON body"})
+            return
+        error = self._validate_family_payload(data, require_module=False)
+        if error:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": error})
+            return
+        try:
+            db.update_product_family(
+                family_id=family_id,
+                slug=data["slug"].strip(),
+                display_name=data["display_name"].strip(),
+                status=data.get("status", "draft"),
+                updated_by=auth.get_authenticated_user(self.headers.get("Authorization")),
+            )
+        except db.DuplicateFamilyError as e:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(e)})
+            return
+        self._send_json(HTTPStatus.OK, db.get_product_family(family_id))
+
+    def _handle_family_delete(self, family_id: int):
+        if db.get_product_family(family_id) is None:
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": "Family not found"})
+            return
+        try:
+            db.delete_product_family(family_id)
+        except db.FamilyHasProductTypesError as e:
+            self._send_json(HTTPStatus.CONFLICT, {"error": str(e)})
+            return
+        self._send_json(HTTPStatus.OK, {"deleted": family_id})
+
+    def _validate_family_payload(self, data: dict, require_module: bool) -> str | None:
+        if require_module and not str(data.get("module_id", "")).strip():
+            return "module_id is required"
+        if not str(data.get("slug", "")).strip():
+            return "slug is required"
+        if not str(data.get("display_name", "")).strip():
+            return "display_name is required"
+        status = data.get("status", "draft")
+        if status not in VALID_STATUS:
+            return f"status must be one of {VALID_STATUS}"
+        return None
 
     def log_message(self, format, *args):
         sys.stderr.write("%s - - [%s] %s\n" % (self.address_string(), self.log_date_time_string(), format % args))
