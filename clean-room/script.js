@@ -647,7 +647,11 @@ function renderProductOverview(record) {
   dom.issueDateValue.textContent = "20.08.2025";
   dom.validToValue.textContent = "19.08.2030";
 
-  const imageName = `${family}.png`;
+  // Per-record "image" column, same mechanism as the Partition Wall module
+  // (field(record, "image") -> buildPath(...)). Falls back to the original
+  // "<family>.png" convention when a record has no "image" value, so the two
+  // existing Clean Room families (which have no such column) are unaffected.
+  const imageName = field(record, "image") || `${family}.png`;
   const imagePath = imageName ? buildPath(imageName) : "";
 
   dom.productImage.style.display = "none";
