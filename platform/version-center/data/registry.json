@@ -10,8 +10,8 @@
     "name": "CO₂ Compass",
     "iconGlyph": "compass",
     "launchUrl": "/compass-loading.html",
-    "hasAdmin": false,
-    "healthCheckUrl": null
+    "hasAdmin": true,
+    "healthCheckUrl": "http://localhost:8090/api/health"
   },
   "re-tool": {
     "name": "RE Tool",
