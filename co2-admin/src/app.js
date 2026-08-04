@@ -114,6 +114,8 @@ function setRoute(routeId) {
     renderScenarios();
   } else if (routeId === "moduleDescriptions") {
     renderModuleDescriptions();
+  } else if (routeId === "typeMedia") {
+    renderTypeMedia();
   } else if (routeId === "validation") {
     renderValidation();
   } else {
@@ -342,6 +344,11 @@ function renderFamilyForm() {
           <option value="published" ${(existing && existing.status === "published") ? "selected" : ""}>Published</option>
         </select>
       </label>
+      <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; text-transform:uppercase; color:var(--ink-soft); font-weight:700;">
+        Image filename ${editing ? "" : "(set after creating)"}
+        <input name="image_filename" ${editing ? "" : "disabled"} placeholder="e.g. multicleanlvt437.png"
+          style="border:1px solid var(--rule); border-radius:6px; padding:7px 9px; font-size:13px;">
+      </label>
       <div style="display:flex; align-items:flex-end; gap:8px;">
         <button type="submit" class="app-btn primary" style="cursor:pointer;">${editing ? "Save" : "Create"}</button>
         <button type="button" class="app-btn" id="cancelFamilyForm" style="cursor:pointer;">Cancel</button>
@@ -362,15 +369,18 @@ function renderFamilyForm() {
       status: form.get("status"),
     };
     if (!editing) payload.module_id = state.selectedModuleId;
-    onSaveFamily(editing ? state.familyFormMode.editingId : null, payload);
+    onSaveFamily(editing ? state.familyFormMode.editingId : null, payload, form.get("image_filename"));
   });
 }
 
-async function onSaveFamily(editingId, payload) {
+async function onSaveFamily(editingId, payload, imageFilename) {
   const errorEl = document.getElementById("familyFormError");
   try {
     if (editingId) {
       await postJson(`/api/product-families/${editingId}/edit`, payload);
+      if (imageFilename && imageFilename.trim()) {
+        await postJson(`/api/product-families/${editingId}/image`, { filename: imageFilename.trim() });
+      }
     } else {
       await postJson("/api/product-families", payload);
     }
@@ -486,6 +496,7 @@ function renderTypeTable() {
             <td style="white-space:nowrap;">
               <button type="button" class="app-btn" data-scenarios="${t.id}" style="cursor:pointer;">Scenarios</button>
               <button type="button" class="app-btn" data-descriptions="${t.id}" style="cursor:pointer;">Descriptions</button>
+              <button type="button" class="app-btn" data-media="${t.id}" style="cursor:pointer;">Media</button>
               <button type="button" class="app-btn" data-edit="${t.id}" style="cursor:pointer;">Edit</button>
               <button type="button" class="app-btn" data-delete="${t.id}" style="cursor:pointer; color:var(--bad);">Delete</button>
             </td>
@@ -504,6 +515,12 @@ function renderTypeTable() {
     btn.addEventListener("click", () => {
       state.selectedTypeId = Number(btn.dataset.descriptions);
       setRoute("moduleDescriptions");
+    });
+  });
+  wrap.querySelectorAll("[data-media]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.selectedTypeId = Number(btn.dataset.media);
+      setRoute("typeMedia");
     });
   });
   wrap.querySelectorAll("[data-edit]").forEach((btn) => {
@@ -944,6 +961,143 @@ async function onDeleteModuleDescription(id) {
   state.moduleDescriptions = await authedFetch(`/api/module-descriptions?product_type_id=${state.selectedTypeId}`);
   renderModuleDescAdd();
   renderModuleDescCards();
+}
+
+/* ==================== Media & EPD (per Product Type) ====================== */
+
+async function renderTypeMedia() {
+  const type = state.types.find((t) => t.id === state.selectedTypeId);
+  dom.content.innerHTML = `
+    <div class="panel">
+      <div class="panel-head" style="display:flex; align-items:center; justify-content:space-between;">
+        <span>Media &amp; EPD — <code>${escapeHtml(type ? type.slug : `#${state.selectedTypeId}`)}</code></span>
+        <button type="button" class="app-btn" id="backToTypesBtn3" style="cursor:pointer;">&larr; Product Types</button>
+      </div>
+      <div style="padding:16px; border-bottom:1px solid var(--rule);">
+        <div style="font-size:11px; text-transform:uppercase; color:var(--ink-soft); font-weight:700; margin-bottom:6px;">Current image</div>
+        <div id="typeImageCurrent" style="margin-bottom:10px;">—</div>
+        <form id="typeImageForm" style="display:flex; gap:8px; align-items:flex-end;">
+          <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; text-transform:uppercase; color:var(--ink-soft); font-weight:700;">
+            Image filename (must already exist in the module folder)
+            <input name="filename" placeholder="e.g. multicleanlvt437.png" style="border:1px solid var(--rule); border-radius:6px; padding:7px 9px; font-size:13px; min-width:280px;">
+          </label>
+          <button type="submit" class="app-btn primary" style="cursor:pointer;">Set Image</button>
+        </form>
+        <div id="typeImageError" style="color:var(--bad); font-size:12.5px; margin-top:6px;"></div>
+      </div>
+      <div style="padding:16px; display:flex; align-items:center; justify-content:space-between;">
+        <div style="font-size:11px; text-transform:uppercase; color:var(--ink-soft); font-weight:700;">Linked EPD documents</div>
+      </div>
+      <div id="typeEpdTableWrap"><div class="empty-panel">Loading…</div></div>
+      <div style="padding:16px; border-top:1px solid var(--rule);">
+        <form id="typeEpdForm" style="display:grid; gap:10px; grid-template-columns:1fr 1fr;">
+          <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; text-transform:uppercase; color:var(--ink-soft); font-weight:700;">
+            PDF filename (in the module's EPD subfolder)
+            <input name="filename" required placeholder="e.g. lca-nb-b-163-....pdf" style="border:1px solid var(--rule); border-radius:6px; padding:7px 9px; font-size:13px;">
+          </label>
+          <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; text-transform:uppercase; color:var(--ink-soft); font-weight:700;">
+            EPD number
+            <input name="epd_number" style="border:1px solid var(--rule); border-radius:6px; padding:7px 9px; font-size:13px;">
+          </label>
+          <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; text-transform:uppercase; color:var(--ink-soft); font-weight:700;">
+            Issuing program
+            <input name="issuing_program" style="border:1px solid var(--rule); border-radius:6px; padding:7px 9px; font-size:13px;">
+          </label>
+          <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; text-transform:uppercase; color:var(--ink-soft); font-weight:700;">
+            Issue date
+            <input name="issue_date" type="date" style="border:1px solid var(--rule); border-radius:6px; padding:7px 9px; font-size:13px;">
+          </label>
+          <div style="display:flex; align-items:flex-end;">
+            <button type="submit" class="app-btn primary" style="cursor:pointer;">+ Link EPD</button>
+          </div>
+          <div id="typeEpdError" style="grid-column:1 / -1; color:var(--bad); font-size:12.5px;"></div>
+        </form>
+      </div>
+    </div>
+  `;
+  document.getElementById("backToTypesBtn3").addEventListener("click", () => setRoute("types"));
+
+  document.getElementById("typeImageCurrent").textContent = type && type.image_asset_id
+    ? `Asset #${type.image_asset_id}` : "No image set.";
+
+  document.getElementById("typeImageForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const filename = new FormData(e.target).get("filename");
+    const errorEl = document.getElementById("typeImageError");
+    try {
+      const updated = await postJson(`/api/product-types/${state.selectedTypeId}/image`, { filename });
+      const idx = state.types.findIndex((t) => t.id === state.selectedTypeId);
+      if (idx >= 0) state.types[idx] = updated;
+      document.getElementById("typeImageCurrent").textContent = `Asset #${updated.image_asset_id} (${escapeHtml(filename)})`;
+      errorEl.textContent = "";
+    } catch (err) {
+      errorEl.textContent = err.message;
+    }
+  });
+
+  document.getElementById("typeEpdForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = new FormData(e.target);
+    const errorEl = document.getElementById("typeEpdError");
+    try {
+      await postJson(`/api/product-types/${state.selectedTypeId}/epd`, {
+        filename: form.get("filename"),
+        epd_number: form.get("epd_number"),
+        issuing_program: form.get("issuing_program"),
+        issue_date: form.get("issue_date"),
+      });
+    } catch (err) {
+      errorEl.textContent = err.message;
+      return;
+    }
+    errorEl.textContent = "";
+    e.target.reset();
+    await loadTypeEpds();
+  });
+
+  await loadTypeEpds();
+}
+
+async function loadTypeEpds() {
+  const wrap = document.getElementById("typeEpdTableWrap");
+  let epds;
+  try {
+    epds = await authedFetch(`/api/product-types/${state.selectedTypeId}/epd`);
+  } catch (err) {
+    wrap.innerHTML = `<div class="empty-panel">Could not load EPDs: ${escapeHtml(err.message)}</div>`;
+    return;
+  }
+  if (!epds.length) {
+    wrap.innerHTML = `<div class="empty-panel">No EPD documents linked yet.</div>`;
+    return;
+  }
+  wrap.innerHTML = `
+    <table class="module-table">
+      <thead><tr><th>EPD Number</th><th>Program</th><th>Issued</th><th>File</th><th></th></tr></thead>
+      <tbody>
+        ${epds.map((e) => `
+          <tr>
+            <td>${escapeHtml(e.epd_number || "—")}</td>
+            <td>${escapeHtml(e.issuing_program || "—")}</td>
+            <td>${escapeHtml(e.issue_date || "—")}</td>
+            <td><code>${escapeHtml(e.filename)}</code></td>
+            <td><button type="button" class="app-btn" data-unlink-epd="${e.id}" style="cursor:pointer; color:var(--bad);">Unlink</button></td>
+          </tr>
+        `).join("")}
+      </tbody>
+    </table>
+  `;
+  wrap.querySelectorAll("[data-unlink-epd]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      try {
+        await postJson(`/api/product-types/${state.selectedTypeId}/epd/${btn.dataset.unlinkEpd}/unlink`, {});
+      } catch (err) {
+        window.alert(`Could not unlink: ${err.message}`);
+        return;
+      }
+      await loadTypeEpds();
+    });
+  });
 }
 
 /* ========================= Validation & Publish ============================ */

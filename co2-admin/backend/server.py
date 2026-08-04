@@ -22,7 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from . import auth, config, db, gewicht, publish, validate
+from . import auth, config, db, gewicht, media, publish, validate
 
 ROOT = Path(__file__).parent.parent
 DIST_INDEX = ROOT / "dist" / "index.html"
@@ -36,6 +36,10 @@ SCENARIO_DELETE_RE = re.compile(r"^/api/scenarios/(\d+)/delete$")
 SCENARIO_IMPACTS_RE = re.compile(r"^/api/scenarios/(\d+)/impacts$")
 SCENARIO_DESCRIPTION_RE = re.compile(r"^/api/scenarios/(\d+)/description$")
 VALIDATE_RE = re.compile(r"^/api/modules/([\w-]+)/validate$")
+TYPE_IMAGE_RE = re.compile(r"^/api/product-types/(\d+)/image$")
+FAMILY_IMAGE_RE = re.compile(r"^/api/product-families/(\d+)/image$")
+TYPE_EPD_RE = re.compile(r"^/api/product-types/(\d+)/epd$")
+TYPE_EPD_UNLINK_RE = re.compile(r"^/api/product-types/(\d+)/epd/(\d+)/unlink$")
 MODULE_DESC_CONTENT_RE = re.compile(r"^/api/module-descriptions/(\d+)/content$")
 MODULE_DESC_DELETE_RE = re.compile(r"^/api/module-descriptions/(\d+)/delete$")
 PUBLISH_RE = re.compile(r"^/api/modules/([\w-]+)/publish$")
@@ -185,6 +189,10 @@ class Handler(BaseHTTPRequestHandler):
             if self._require_auth():
                 module_id = VALIDATE_RE.match(path).group(1)
                 self._send_json(HTTPStatus.OK, validate.validate_module(module_id))
+        elif TYPE_EPD_RE.match(path):
+            if self._require_auth():
+                type_id = int(TYPE_EPD_RE.match(path).group(1))
+                self._send_json(HTTPStatus.OK, db.list_epds_for_type(type_id))
         else:
             self._send(HTTPStatus.NOT_FOUND, b"Nicht gefunden", "text/plain")
 
@@ -296,6 +304,30 @@ class Handler(BaseHTTPRequestHandler):
         if m:
             if self._require_admin_post():
                 self._handle_module_description_delete(int(m.group(1)))
+            return
+
+        m = TYPE_IMAGE_RE.match(path)
+        if m:
+            if self._require_admin_post():
+                self._handle_type_image(int(m.group(1)))
+            return
+
+        m = FAMILY_IMAGE_RE.match(path)
+        if m:
+            if self._require_admin_post():
+                self._handle_family_image(int(m.group(1)))
+            return
+
+        m = TYPE_EPD_RE.match(path)
+        if m:
+            if self._require_admin_post():
+                self._handle_type_epd_create(int(m.group(1)))
+            return
+
+        m = TYPE_EPD_UNLINK_RE.match(path)
+        if m:
+            if self._require_admin_post():
+                self._handle_type_epd_unlink(int(m.group(1)), int(m.group(2)))
             return
 
         self._send(HTTPStatus.NOT_FOUND, b"Nicht gefunden", "text/plain")
@@ -565,6 +597,77 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.NOT_FOUND, {"error": "Module description not found"})
             return
         self._send_json(HTTPStatus.OK, {"deleted": module_description_id})
+
+    def _handle_type_image(self, type_id: int):
+        data = self._read_json()
+        if data is None or not str(data.get("filename", "")).strip():
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": "filename is required"})
+            return
+        module_id = db.get_type_module_id(type_id)
+        if module_id is None:
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": "Product type not found"})
+            return
+        try:
+            asset_id = self._register_media(module_id, "product-image", data["filename"].strip())
+        except (media.FileNotOnDiskError, media.UnknownModuleError) as e:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(e)})
+            return
+        db.set_type_image(type_id, asset_id, auth.get_authenticated_user(self.headers.get("Authorization")))
+        self._send_json(HTTPStatus.OK, db.get_product_type(type_id))
+
+    def _handle_family_image(self, family_id: int):
+        data = self._read_json()
+        if data is None or not str(data.get("filename", "")).strip():
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": "filename is required"})
+            return
+        module_id = db.get_family_module_id(family_id)
+        if module_id is None:
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": "Family not found"})
+            return
+        try:
+            asset_id = self._register_media(module_id, "family-image", data["filename"].strip())
+        except (media.FileNotOnDiskError, media.UnknownModuleError) as e:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(e)})
+            return
+        db.set_family_image(family_id, asset_id, auth.get_authenticated_user(self.headers.get("Authorization")))
+        self._send_json(HTTPStatus.OK, db.get_product_family(family_id))
+
+    def _handle_type_epd_create(self, type_id: int):
+        data = self._read_json()
+        if data is None or not str(data.get("filename", "")).strip():
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": "filename is required"})
+            return
+        module_id = db.get_type_module_id(type_id)
+        if module_id is None:
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": "Product type not found"})
+            return
+        try:
+            asset_id = self._register_media(module_id, "epd-pdf", data["filename"].strip())
+        except (media.FileNotOnDiskError, media.UnknownModuleError) as e:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(e)})
+            return
+        updated_by = auth.get_authenticated_user(self.headers.get("Authorization"))
+        epd_id = db.create_epd_document(
+            asset_id, data.get("epd_number") or None, data.get("issuing_program") or None,
+            data.get("issue_date") or None, data.get("valid_to_date") or None, updated_by,
+        )
+        db.link_epd(epd_id, type_id)
+        self._send_json(HTTPStatus.CREATED, {"epd_document_id": epd_id})
+
+    def _handle_type_epd_unlink(self, type_id: int, epd_id: int):
+        db.unlink_epd(epd_id, type_id)
+        self._send_json(HTTPStatus.OK, {"unlinked": epd_id})
+
+    def _register_media(self, module_id: str, kind: str, filename: str) -> int:
+        conn = db.get_connection()
+        try:
+            asset_id = media.register(
+                conn, module_id, kind, filename, auth.get_authenticated_user(self.headers.get("Authorization"))
+            )
+            conn.commit()
+            return asset_id
+        finally:
+            conn.close()
 
     def _validate_scenario_payload(self, data: dict, require_product_type: bool, require_position: bool) -> str | None:
         if require_product_type and not str(data.get("product_type_id", "")).strip():

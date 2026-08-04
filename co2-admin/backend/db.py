@@ -257,13 +257,13 @@ def list_product_families(module_id: str | None = None) -> list[dict]:
     try:
         if module_id:
             rows = conn.execute(
-                """SELECT id, module_id, slug, display_name, status, updated_by, updated_at
+                """SELECT id, module_id, slug, display_name, image_asset_id, status, updated_by, updated_at
                    FROM product_families WHERE module_id = ? ORDER BY slug""",
                 (module_id,),
             ).fetchall()
         else:
             rows = conn.execute(
-                """SELECT id, module_id, slug, display_name, status, updated_by, updated_at
+                """SELECT id, module_id, slug, display_name, image_asset_id, status, updated_by, updated_at
                    FROM product_families ORDER BY module_id, slug"""
             ).fetchall()
         return [dict(r) for r in rows]
@@ -275,7 +275,7 @@ def get_product_family(family_id: int) -> dict | None:
     conn = get_connection()
     try:
         row = conn.execute(
-            """SELECT id, module_id, slug, display_name, status, updated_by, updated_at
+            """SELECT id, module_id, slug, display_name, image_asset_id, status, updated_by, updated_at
                FROM product_families WHERE id = ?""",
             (family_id,),
         ).fetchone()
@@ -665,6 +665,111 @@ def delete_module_description(module_description_id: int) -> bool:
         cur = conn.execute("DELETE FROM module_descriptions WHERE id = ?", (module_description_id,))
         conn.commit()
         return cur.rowcount > 0
+    finally:
+        conn.close()
+
+
+def get_type_module_id(type_id: int) -> str | None:
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            """SELECT pf.module_id FROM product_types pt
+               JOIN product_families pf ON pf.id = pt.family_id
+               WHERE pt.id = ?""",
+            (type_id,),
+        ).fetchone()
+        return row["module_id"] if row else None
+    finally:
+        conn.close()
+
+
+def get_family_module_id(family_id: int) -> str | None:
+    conn = get_connection()
+    try:
+        row = conn.execute("SELECT module_id FROM product_families WHERE id = ?", (family_id,)).fetchone()
+        return row["module_id"] if row else None
+    finally:
+        conn.close()
+
+
+def set_type_image(type_id: int, image_asset_id: int, updated_by: str) -> None:
+    conn = get_connection()
+    try:
+        conn.execute(
+            "UPDATE product_types SET image_asset_id = ?, updated_by = ?, updated_at = ? WHERE id = ?",
+            (image_asset_id, updated_by, _now_iso(), type_id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def set_family_image(family_id: int, image_asset_id: int, updated_by: str) -> None:
+    conn = get_connection()
+    try:
+        conn.execute(
+            "UPDATE product_families SET image_asset_id = ?, updated_by = ?, updated_at = ? WHERE id = ?",
+            (image_asset_id, updated_by, _now_iso(), family_id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def create_epd_document(
+    media_asset_id: int, epd_number, issuing_program, issue_date, valid_to_date, updated_by: str
+) -> int:
+    conn = get_connection()
+    try:
+        cur = conn.execute(
+            """INSERT INTO epd_documents
+               (epd_number, issuing_program, issue_date, valid_to_date, status, media_asset_id, updated_by, updated_at)
+               VALUES (?, ?, ?, ?, 'uploaded', ?, ?, ?)""",
+            (epd_number, issuing_program, issue_date, valid_to_date, media_asset_id, updated_by, _now_iso()),
+        )
+        conn.commit()
+        return cur.lastrowid
+    finally:
+        conn.close()
+
+
+def link_epd(epd_document_id: int, product_type_id: int) -> None:
+    conn = get_connection()
+    try:
+        conn.execute(
+            "INSERT OR IGNORE INTO epd_product_links (epd_document_id, product_type_id) VALUES (?, ?)",
+            (epd_document_id, product_type_id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def unlink_epd(epd_document_id: int, product_type_id: int) -> None:
+    conn = get_connection()
+    try:
+        conn.execute(
+            "DELETE FROM epd_product_links WHERE epd_document_id = ? AND product_type_id = ?",
+            (epd_document_id, product_type_id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def list_epds_for_type(type_id: int) -> list[dict]:
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            """SELECT ed.id, ed.epd_number, ed.issuing_program, ed.issue_date, ed.valid_to_date, ed.status,
+                      ma.filename
+               FROM epd_product_links epl
+               JOIN epd_documents ed ON ed.id = epl.epd_document_id
+               JOIN media_assets ma ON ma.id = ed.media_asset_id
+               WHERE epl.product_type_id = ?""",
+            (type_id,),
+        ).fetchall()
+        return [dict(r) for r in rows]
     finally:
         conn.close()
 

@@ -13,12 +13,11 @@ Idempotent: verweigert den Lauf, wenn bereits Clean-Room-Families existieren
 Service Hub.
 """
 import csv
-import hashlib
 import re
 import sys
 from pathlib import Path
 
-from . import db, gewicht
+from . import db, gewicht, media
 
 ROOT = Path(__file__).parent.parent.parent  # repo root
 CLEAN_ROOM = ROOT / "clean-room"
@@ -71,25 +70,16 @@ def to_number(value: str) -> float | None:
 
 
 def register_media(conn, kind: str, filename: str, module_id: str = MODULE_ID) -> int | None:
-    """Registriert eine bereits vorhandene Datei unter clean-room/ als
-    media_assets-Zeile, statt sie zu kopieren - Migration verweist auf die
-    reale, bereits live Datei, verschiebt nichts.
-
-    Nimmt die Connection des Aufrufers entgegen statt eine eigene zu oeffnen -
-    eine zweite Connection waehrend migrate()'s offener Transaktion fuehrt zu
-    'database is locked' (SQLite: ein Schreiber gleichzeitig)."""
-    path = CLEAN_ROOM / filename if kind != "epd-pdf" else CLEAN_ROOM / "lca-specific" / filename
-    if not path.exists():
+    """Duenner Wrapper um media.register(): Migration warnt und ueberspringt
+    fehlende Dateien statt abzubrechen (Batch-Import ueber viele Zeilen),
+    media.register() selbst wirft FileNotOnDiskError fuer die CRUD-Route,
+    wo ein einzelner Request fehlschlagen soll statt still zu ueberspringen."""
+    try:
+        return media.register(conn, module_id, kind, filename, "migration")
+    except media.FileNotOnDiskError:
+        path = media.resolve_path(conn, module_id, kind, filename)
         print(f"  WARNUNG: Datei fehlt, ueberspringe Registrierung: {path}")
         return None
-    checksum = hashlib.sha256(path.read_bytes()).hexdigest()
-    cur = conn.execute(
-        """INSERT INTO media_assets (filename, checksum, mime_type, kind, module_id, storage_path, uploaded_by, uploaded_at)
-           VALUES (?, ?, ?, ?, ?, ?, 'migration', ?)""",
-        (filename, checksum, "application/pdf" if kind == "epd-pdf" else "image/png",
-         kind, module_id, str(path), db._now_iso()),
-    )
-    return cur.lastrowid
 
 
 def migrate():
