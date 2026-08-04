@@ -503,12 +503,30 @@ function findFilenameRecord() {
   );
 }
 
+function scenarioHasData(record, scenarioId) {
+  // A scenario "exists" for a record when at least one of its impact modules
+  // has a real value under that scenario's columns (unsuffixed for id 1,
+  // .1/"/1"-suffixed for id 2). Checking actual data - not just whether a
+  // "Scenario N" label happens to be filled in - is what lets legacy Clean
+  // Room products (no Scenario columns at all, but real numbers in every
+  // .1/"/1" column) keep showing both scenarios, while new products that
+  // only ever populate scenario 1's columns correctly show just one.
+  if (!record) return false;
+  return ["A1-A3", "A4", "A5", "C1", "C2", "C3", "C4", "D"].some(
+    (base) => getScenarioModuleValue(record, base, scenarioId) !== null
+  );
+}
+
 function getAvailableScenarios() {
   // Data-driven, matching the "Scenario 1"/"Scenario 2" column pattern already
-  // used by boden/wall/other/competitor. Falls back to the original hardcoded
-  // "Recycling"/"Reuse" labels when a record has no Scenario 1/2 column value,
-  // so every product already in Clean Room today (which has no such columns)
-  // behaves exactly as before.
+  // used by boden/wall/other/competitor: label comes from the CSV when
+  // present, falling back to the original hardcoded "Recycling"/"Reuse"
+  // strings otherwise. Only scenarios with real underlying data (see
+  // scenarioHasData above) are returned, exactly like the other modules'
+  // .filter(Boolean) - so every product already in Clean Room today (which
+  // has real numbers for both scenarios) still shows both, and a product
+  // with data for only one scenario shows only one: no button, legend entry,
+  // graph series or summary card for the missing one.
   //
   // Scenario 2 is intentionally left empty in products.csv for the Glass
   // partition walls family (Multiclean CLVT/CPH/LVT 437): the imported EPD
@@ -520,7 +538,7 @@ function getAvailableScenarios() {
   return [
     { id: 1, name: (record && field(record, "Scenario 1")) || "Recycling", emoji: "🔄" },
     { id: 2, name: (record && field(record, "Scenario 2")) || "Reuse", emoji: "♻️" }
-  ];
+  ].filter((scenario) => scenarioHasData(record, scenario.id));
 }
 
 function getScenarioModuleValue(record, base, scenarioId) {
