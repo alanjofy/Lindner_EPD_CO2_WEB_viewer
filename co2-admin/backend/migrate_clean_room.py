@@ -18,7 +18,7 @@ import re
 import sys
 from pathlib import Path
 
-from . import db
+from . import db, gewicht
 
 ROOT = Path(__file__).parent.parent.parent  # repo root
 CLEAN_ROOM = ROOT / "clean-room"
@@ -58,28 +58,6 @@ def read_csv_by_canonical(path: Path) -> list[dict]:
             record[h] = row[i].strip() if i < len(row) else ""
         out.append(record)
     return out
-
-
-def parse_gewicht(value: str) -> tuple[float | None, str | None, str | None, str | None]:
-    """"34.69 (1000x500)" -> (34.69, "34.69", "kg", "1000x500")
-        "45.8 (kg/m2)"    -> (45.8, "45.8", "kg/m2", None)
-        "5.07 (584x584)"  -> (5.07, "5.07", "kg", "584x584")
-
-    Returns the raw numeric substring (weight_display) alongside the parsed
-    float (weight_value): float("35.70") == 35.7 loses the trailing zero,
-    which publish.py needs verbatim to reproduce the original CSV text.
-    """
-    m = re.match(r"^([\d.]+)\s*(?:\(([^)]*)\))?", value)
-    if not m:
-        return None, None, None, None
-    raw = m.group(1)
-    num = float(raw)
-    paren = (m.group(2) or "").strip()
-    if not paren:
-        return num, raw, "kg", None
-    if re.search(r"[x×]", paren, re.IGNORECASE) and not re.search(r"kg|m2|m²", paren, re.IGNORECASE):
-        return num, raw, "kg", paren  # dimensions, e.g. "1000x500"
-    return num, raw, paren, None  # a real unit, e.g. "kg/m2"
 
 
 def to_number(value: str) -> float | None:
@@ -150,7 +128,7 @@ def migrate():
                 stats["families"] += 1
             family_id = family_ids[family_slug]
 
-            weight_value, weight_display, weight_unit, dimension_note = parse_gewicht(row.get("gewicht", ""))
+            weight_value, weight_display, weight_unit, dimension_note = gewicht.parse(row.get("gewicht", ""))
 
             image_asset_id = None
             image_name = row.get("image", "")

@@ -340,3 +340,123 @@ def delete_product_family(family_id: int) -> bool:
         return cur.rowcount > 0
     finally:
         conn.close()
+
+
+class DuplicateTypeError(Exception):
+    """UNIQUE(family_id, slug) verletzt."""
+
+
+class TypeHasScenariosError(Exception):
+    """Delete verweigert, solange der Product Type noch Scenarios (und damit
+    Impact Records) hat - dieselbe Kein-Waisenkinder-Regel wie bei Families."""
+
+
+class UnknownFamilyError(Exception):
+    """family_id verweist auf keine bekannte Zeile in `product_families`."""
+
+
+_PRODUCT_TYPE_COLUMNS = (
+    "id, family_id, slug, declared_unit, weight_value, weight_display, weight_unit, "
+    "dimension_note, layer_thickness, density, image_asset_id, status, updated_by, "
+    "updated_at, published_at"
+)
+
+
+def list_product_types(family_id: int | None = None) -> list[dict]:
+    conn = get_connection()
+    try:
+        if family_id:
+            rows = conn.execute(
+                f"SELECT {_PRODUCT_TYPE_COLUMNS} FROM product_types WHERE family_id = ? ORDER BY slug",
+                (family_id,),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                f"SELECT {_PRODUCT_TYPE_COLUMNS} FROM product_types ORDER BY family_id, slug"
+            ).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def get_product_type(type_id: int) -> dict | None:
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            f"SELECT {_PRODUCT_TYPE_COLUMNS} FROM product_types WHERE id = ?", (type_id,)
+        ).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
+def create_product_type(
+    family_id: int, slug: str, declared_unit: str,
+    weight_value, weight_display, weight_unit, dimension_note,
+    layer_thickness, density, status: str, updated_by: str,
+) -> int:
+    conn = get_connection()
+    try:
+        try:
+            cur = conn.execute(
+                """INSERT INTO product_types
+                   (family_id, slug, declared_unit, weight_value, weight_display, weight_unit,
+                    dimension_note, layer_thickness, density, status, updated_by, updated_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (family_id, slug, declared_unit, weight_value, weight_display, weight_unit,
+                 dimension_note, layer_thickness, density, status, updated_by, _now_iso()),
+            )
+        except sqlite3.IntegrityError as e:
+            if "UNIQUE" in str(e):
+                raise DuplicateTypeError(f"A product type named '{slug}' already exists in this family.") from e
+            if "FOREIGN KEY" in str(e):
+                raise UnknownFamilyError(f"Family {family_id} does not exist.") from e
+            raise
+        conn.commit()
+        return cur.lastrowid
+    finally:
+        conn.close()
+
+
+def update_product_type(
+    type_id: int, slug: str, declared_unit: str,
+    weight_value, weight_display, weight_unit, dimension_note,
+    layer_thickness, density, status: str, updated_by: str,
+) -> bool:
+    conn = get_connection()
+    try:
+        try:
+            cur = conn.execute(
+                """UPDATE product_types
+                   SET slug = ?, declared_unit = ?, weight_value = ?, weight_display = ?,
+                       weight_unit = ?, dimension_note = ?, layer_thickness = ?, density = ?,
+                       status = ?, updated_by = ?, updated_at = ?
+                   WHERE id = ?""",
+                (slug, declared_unit, weight_value, weight_display, weight_unit, dimension_note,
+                 layer_thickness, density, status, updated_by, _now_iso(), type_id),
+            )
+        except sqlite3.IntegrityError as e:
+            if "UNIQUE" in str(e):
+                raise DuplicateTypeError(f"A product type named '{slug}' already exists in this family.") from e
+            raise
+        conn.commit()
+        return cur.rowcount > 0
+    finally:
+        conn.close()
+
+
+def delete_product_type(type_id: int) -> bool:
+    conn = get_connection()
+    try:
+        (count,) = conn.execute(
+            "SELECT COUNT(*) FROM scenarios WHERE product_type_id = ?", (type_id,)
+        ).fetchone()
+        if count > 0:
+            raise TypeHasScenariosError(
+                f"Cannot delete: {count} scenario(s) still belong to this product type."
+            )
+        cur = conn.execute("DELETE FROM product_types WHERE id = ?", (type_id,))
+        conn.commit()
+        return cur.rowcount > 0
+    finally:
+        conn.close()

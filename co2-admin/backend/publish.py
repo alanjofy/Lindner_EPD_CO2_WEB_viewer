@@ -12,7 +12,7 @@ import csv
 import os
 from pathlib import Path
 
-from . import db
+from . import db, gewicht
 
 ROOT = Path(__file__).parent.parent.parent  # repo root
 CLEAN_ROOM = ROOT / "clean-room"
@@ -49,27 +49,6 @@ def _fmt_number(value) -> str:
     return repr(value) if isinstance(value, float) else str(value)
 
 
-def _format_gewicht(weight_value, weight_display, weight_unit, dimension_note) -> str:
-    if weight_value is None:
-        return ""
-    # weight_display preserves the original CSV text (e.g. "35.70") that
-    # float(weight_value) would otherwise round to "35.7" - see
-    # migrate_clean_room.py's parse_gewicht(). Falls back to numeric
-    # formatting for rows created directly through future CRUD, which have
-    # no original string to preserve.
-    num = weight_display if weight_display else _fmt_number(weight_value)
-    if dimension_note:
-        return f"{num} ({dimension_note})"
-    if weight_unit and weight_unit != "kg":
-        return f"{num} ({weight_unit})"
-    if weight_unit == "kg" and dimension_note is None and weight_unit is not None:
-        # "kg" alone was the parse_gewicht()-Fallback fuer eine Zahl ohne
-        # jede Klammer im Original (z.B. keine Vorkommnisse heute, aber
-        # correctness fuer zukuenftige Eintraege) - kein Klammerzusatz.
-        return num
-    return num
-
-
 def _write_csv_atomic(path: Path, header: list[str], rows: list[list[str]]):
     tmp = path.with_suffix(path.suffix + ".tmp")
     with tmp.open("w", encoding="utf-8", newline="") as f:
@@ -102,7 +81,7 @@ def build_module_data(module_id: str) -> dict:
             ).fetchall()
 
             for pt in types:
-                gewicht = _format_gewicht(pt["weight_value"], pt["weight_display"], pt["weight_unit"], pt["dimension_note"])
+                gewicht_text = gewicht.format(pt["weight_value"], pt["weight_display"], pt["weight_unit"], pt["dimension_note"])
 
                 scenarios = conn.execute(
                     """SELECT * FROM scenarios
@@ -132,7 +111,7 @@ def build_module_data(module_id: str) -> dict:
                     image_name = row["filename"] if row else ""
 
                 products_rows.append(
-                    [fam["slug"], pt["slug"], gewicht]
+                    [fam["slug"], pt["slug"], gewicht_text]
                     + [_fmt_number(s1_impacts.get(m)) for m in EN15804_MODULES]
                     + [_fmt_number(s2_impacts.get(m)) for m in EN15804_MODULES]
                     + [
@@ -150,7 +129,7 @@ def build_module_data(module_id: str) -> dict:
                        WHERE epl.product_type_id = ? LIMIT 1""",
                     (pt["id"],),
                 ).fetchone()
-                filename_rows.append([fam["slug"], pt["slug"], gewicht, epd_row["filename"] if epd_row else ""])
+                filename_rows.append([fam["slug"], pt["slug"], gewicht_text, epd_row["filename"] if epd_row else ""])
 
                 for s in scenarios:
                     i18n = conn.execute(

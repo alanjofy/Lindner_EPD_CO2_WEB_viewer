@@ -12,7 +12,7 @@ const NAV = [
   ]},
   { group: "Catalog", items: [
     { id: "families", label: "Product Families", real: true },
-    { id: "types", label: "Product Types" },
+    { id: "types", label: "Product Types", real: true },
   ]},
   { group: "Content", items: [
     { id: "descriptions", label: "Descriptions" },
@@ -46,6 +46,10 @@ const state = {
   health: null,
   families: [],
   familyFormMode: null, // null | "new" | { editingId }
+  typeFamilies: [], // families of the selected module, for the Types page's family picker
+  selectedFamilyId: null,
+  types: [],
+  typeFormMode: null, // null | "new" | { editingId }
 };
 
 const dom = {};
@@ -62,6 +66,7 @@ document.addEventListener("DOMContentLoaded", () => {
     state.selectedModuleId = dom.moduleSelect.value;
     renderModuleSwitch();
     if (state.route === "families") renderFamilies();
+    if (state.route === "types") { state.selectedFamilyId = null; renderTypes(); }
   });
 
   loadModules(); // populates the module switcher and the Dashboard's module table
@@ -88,6 +93,7 @@ function renderNav() {
 function setRoute(routeId) {
   state.route = routeId;
   state.familyFormMode = null;
+  state.typeFormMode = null;
   dom.sideNav.querySelectorAll("[data-route]").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.route === routeId);
   });
@@ -98,6 +104,8 @@ function setRoute(routeId) {
     renderDashboard();
   } else if (routeId === "families") {
     renderFamilies();
+  } else if (routeId === "types") {
+    renderTypes();
   } else {
     renderStub(item ? item.label : routeId);
   }
@@ -147,6 +155,7 @@ async function loadModules() {
   renderModuleSwitch();
   if (state.route === "dashboard") renderDashboard();
   if (state.route === "families") renderFamilies();
+  if (state.route === "types") renderTypes();
 }
 
 function renderModuleSwitch() {
@@ -376,6 +385,213 @@ async function onDeleteFamily(id) {
     return;
   }
   await renderFamilies();
+}
+
+/* =========================== Product Types =============================== */
+
+async function renderTypes() {
+  const moduleId = state.selectedModuleId;
+  dom.content.innerHTML = `
+    <div class="panel">
+      <div class="panel-head">Family</div>
+      <div style="padding:16px;"><select id="typeFamilySelect" style="border:1px solid var(--rule); border-radius:6px; padding:7px 9px; font-size:13px; min-width:260px;"></select></div>
+    </div>
+    <div class="panel" id="typeFormPanel" style="display:none;"></div>
+    <div class="panel" id="typeListPanel" style="display:none;">
+      <div class="panel-head" style="display:flex; align-items:center; justify-content:space-between;">
+        <span id="typeListTitle">Product Types</span>
+        <button type="button" class="app-btn primary" id="newTypeBtn" style="cursor:pointer;">+ New Product Type</button>
+      </div>
+      <div id="typeTableWrap"><div class="empty-panel">Loading…</div></div>
+    </div>
+  `;
+
+  try {
+    state.typeFamilies = await authedFetch(`/api/product-families?module_id=${encodeURIComponent(moduleId)}`);
+  } catch (err) {
+    dom.content.innerHTML = `<div class="panel"><div class="empty-panel">Could not load families: ${escapeHtml(err.message)}</div></div>`;
+    console.error(err);
+    return;
+  }
+
+  const familySelect = document.getElementById("typeFamilySelect");
+  if (!state.typeFamilies.length) {
+    familySelect.innerHTML = `<option value="">No families in this module yet</option>`;
+    document.getElementById("typeListPanel").style.display = "none";
+    return;
+  }
+  if (!state.typeFamilies.find((f) => f.id === state.selectedFamilyId)) {
+    state.selectedFamilyId = state.typeFamilies[0].id;
+  }
+  familySelect.innerHTML = state.typeFamilies
+    .map((f) => `<option value="${f.id}" ${f.id === state.selectedFamilyId ? "selected" : ""}>${escapeHtml(f.display_name)}</option>`)
+    .join("");
+  familySelect.addEventListener("change", () => {
+    state.selectedFamilyId = Number(familySelect.value);
+    state.typeFormMode = null;
+    loadTypesForFamily();
+  });
+
+  document.getElementById("typeListPanel").style.display = "block";
+  document.getElementById("newTypeBtn").addEventListener("click", () => {
+    state.typeFormMode = "new";
+    renderTypeForm();
+  });
+
+  await loadTypesForFamily();
+}
+
+async function loadTypesForFamily() {
+  const family = state.typeFamilies.find((f) => f.id === state.selectedFamilyId);
+  document.getElementById("typeListTitle").textContent =
+    `Product Types — ${family ? family.display_name : ""}`;
+  try {
+    state.types = await authedFetch(`/api/product-types?family_id=${state.selectedFamilyId}`);
+  } catch (err) {
+    document.getElementById("typeTableWrap").innerHTML =
+      `<div class="empty-panel">Could not load product types: ${escapeHtml(err.message)}</div>`;
+    console.error(err);
+    return;
+  }
+  renderTypeTable();
+}
+
+function renderTypeTable() {
+  const wrap = document.getElementById("typeTableWrap");
+  if (!wrap) return;
+  if (!state.types.length) {
+    wrap.innerHTML = `<div class="empty-panel">No product types yet for this family. Use "New Product Type" to add one.</div>`;
+    return;
+  }
+  wrap.innerHTML = `
+    <table class="module-table">
+      <thead><tr><th>Slug</th><th>Weight</th><th>Status</th><th>Updated</th><th></th></tr></thead>
+      <tbody>
+        ${state.types.map((t) => `
+          <tr>
+            <td><code>${escapeHtml(t.slug)}</code></td>
+            <td>${escapeHtml(formatWeight(t))}</td>
+            <td><span class="pill ${t.status === "published" ? "declared" : "modeled"}">${escapeHtml(t.status)}</span></td>
+            <td>${escapeHtml(t.updated_by || "—")}, ${formatTimestamp(t.updated_at)}</td>
+            <td style="white-space:nowrap;">
+              <button type="button" class="app-btn" data-edit="${t.id}" style="cursor:pointer;">Edit</button>
+              <button type="button" class="app-btn" data-delete="${t.id}" style="cursor:pointer; color:var(--bad);">Delete</button>
+            </td>
+          </tr>
+        `).join("")}
+      </tbody>
+    </table>
+  `;
+  wrap.querySelectorAll("[data-edit]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.typeFormMode = { editingId: Number(btn.dataset.edit) };
+      renderTypeForm();
+    });
+  });
+  wrap.querySelectorAll("[data-delete]").forEach((btn) => {
+    btn.addEventListener("click", () => onDeleteType(Number(btn.dataset.delete)));
+  });
+}
+
+function formatWeight(t) {
+  if (t.weight_value == null) return "—";
+  const num = t.weight_display || String(t.weight_value);
+  if (t.dimension_note) return `${num} (${t.dimension_note})`;
+  if (t.weight_unit && t.weight_unit !== "kg") return `${num} (${t.weight_unit})`;
+  return num;
+}
+
+function weightText(t) {
+  if (!t || t.weight_value == null) return "";
+  const num = t.weight_display || String(t.weight_value);
+  const paren = t.dimension_note || (t.weight_unit && t.weight_unit !== "kg" ? t.weight_unit : "");
+  return paren ? `${num} (${paren})` : num;
+}
+
+function renderTypeForm() {
+  const panel = document.getElementById("typeFormPanel");
+  if (!panel || !state.typeFormMode) {
+    if (panel) panel.style.display = "none";
+    return;
+  }
+  const editing = typeof state.typeFormMode === "object";
+  const existing = editing ? state.types.find((t) => t.id === state.typeFormMode.editingId) : null;
+
+  panel.style.display = "block";
+  panel.innerHTML = `
+    <div class="panel-head">${editing ? "Edit Product Type" : "New Product Type"}</div>
+    <form id="typeForm" style="padding:16px; display:grid; gap:12px; grid-template-columns:1fr 1fr;">
+      <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; text-transform:uppercase; color:var(--ink-soft); font-weight:700;">
+        Slug
+        <input name="slug" required value="${escapeAttr(existing ? existing.slug : "")}"
+          style="border:1px solid var(--rule); border-radius:6px; padding:7px 9px; font-size:13px;">
+      </label>
+      <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; text-transform:uppercase; color:var(--ink-soft); font-weight:700;">
+        Weight (as in Gewicht column, e.g. "34.69 (1000x500)")
+        <input name="weight_text" value="${escapeAttr(weightText(existing))}" placeholder="34.69 (1000x500)"
+          style="border:1px solid var(--rule); border-radius:6px; padding:7px 9px; font-size:13px;">
+      </label>
+      <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; text-transform:uppercase; color:var(--ink-soft); font-weight:700;">
+        Status
+        <select name="status" style="border:1px solid var(--rule); border-radius:6px; padding:7px 9px; font-size:13px;">
+          <option value="draft" ${(!existing || existing.status === "draft") ? "selected" : ""}>Draft</option>
+          <option value="published" ${(existing && existing.status === "published") ? "selected" : ""}>Published</option>
+        </select>
+      </label>
+      <div style="display:flex; align-items:flex-end; gap:8px;">
+        <button type="submit" class="app-btn primary" style="cursor:pointer;">${editing ? "Save" : "Create"}</button>
+        <button type="button" class="app-btn" id="cancelTypeForm" style="cursor:pointer;">Cancel</button>
+      </div>
+      <div id="typeFormError" style="grid-column:1 / -1; color:var(--bad); font-size:12.5px;"></div>
+    </form>
+  `;
+  document.getElementById("cancelTypeForm").addEventListener("click", () => {
+    state.typeFormMode = null;
+    renderTypeForm();
+  });
+  document.getElementById("typeForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const form = new FormData(e.target);
+    const payload = {
+      slug: form.get("slug"),
+      weight_text: form.get("weight_text"),
+      status: form.get("status"),
+    };
+    if (!editing) payload.family_id = state.selectedFamilyId;
+    onSaveType(editing ? state.typeFormMode.editingId : null, payload);
+  });
+}
+
+async function onSaveType(editingId, payload) {
+  const errorEl = document.getElementById("typeFormError");
+  try {
+    if (editingId) {
+      await postJson(`/api/product-types/${editingId}/edit`, payload);
+    } else {
+      await postJson("/api/product-types", payload);
+    }
+  } catch (err) {
+    if (errorEl) errorEl.textContent = err.message;
+    console.error(err);
+    return;
+  }
+  state.typeFormMode = null;
+  await loadTypesForFamily();
+  renderTypeForm();
+}
+
+async function onDeleteType(id) {
+  const type = state.types.find((t) => t.id === id);
+  const label = type ? type.slug : `#${id}`;
+  if (!window.confirm(`Delete "${label}"? This cannot be undone.`)) return;
+  try {
+    await postJson(`/api/product-types/${id}/delete`, {});
+  } catch (err) {
+    window.alert(`Could not delete: ${err.message}`);
+    console.error(err);
+    return;
+  }
+  await loadTypesForFamily();
 }
 
 /* =============================== helpers ================================ */

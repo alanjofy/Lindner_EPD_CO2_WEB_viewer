@@ -22,13 +22,15 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from . import auth, config, db, publish
+from . import auth, config, db, gewicht, publish
 
 ROOT = Path(__file__).parent.parent
 DIST_INDEX = ROOT / "dist" / "index.html"
 
 FAMILY_EDIT_RE = re.compile(r"^/api/product-families/(\d+)/edit$")
 FAMILY_DELETE_RE = re.compile(r"^/api/product-families/(\d+)/delete$")
+TYPE_EDIT_RE = re.compile(r"^/api/product-types/(\d+)/edit$")
+TYPE_DELETE_RE = re.compile(r"^/api/product-types/(\d+)/delete$")
 PUBLISH_RE = re.compile(r"^/api/modules/([\w-]+)/publish$")
 
 VALID_STATUS = ("draft", "published")
@@ -151,6 +153,11 @@ class Handler(BaseHTTPRequestHandler):
                 query = parse_qs(urlsplit(self.path).query)
                 module_id = query.get("module_id", [None])[0]
                 self._send_json(HTTPStatus.OK, db.list_product_families(module_id))
+        elif path == "/api/product-types":
+            if self._require_auth():
+                query = parse_qs(urlsplit(self.path).query)
+                family_id = query.get("family_id", [None])[0]
+                self._send_json(HTTPStatus.OK, db.list_product_types(int(family_id) if family_id else None))
         else:
             self._send(HTTPStatus.NOT_FOUND, b"Nicht gefunden", "text/plain")
 
@@ -199,6 +206,23 @@ class Handler(BaseHTTPRequestHandler):
         if m:
             if self._require_admin_post():
                 self._handle_publish(m.group(1))
+            return
+
+        if path == "/api/product-types":
+            if self._require_admin_post():
+                self._handle_type_create()
+            return
+
+        m = TYPE_EDIT_RE.match(path)
+        if m:
+            if self._require_admin_post():
+                self._handle_type_edit(int(m.group(1)))
+            return
+
+        m = TYPE_DELETE_RE.match(path)
+        if m:
+            if self._require_admin_post():
+                self._handle_type_delete(int(m.group(1)))
             return
 
         self._send(HTTPStatus.NOT_FOUND, b"Nicht gefunden", "text/plain")
@@ -274,6 +298,84 @@ class Handler(BaseHTTPRequestHandler):
             return
         self._send_json(HTTPStatus.OK, {"deleted": family_id})
 
+    def _handle_type_create(self):
+        data = self._read_json()
+        if data is None:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid JSON body"})
+            return
+        error = self._validate_type_payload(data, require_family=True)
+        if error:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": error})
+            return
+        weight_value, weight_display, weight_unit, dimension_note = gewicht.parse(data.get("weight_text", ""))
+        try:
+            new_id = db.create_product_type(
+                family_id=int(data["family_id"]),
+                slug=data["slug"].strip(),
+                declared_unit=data.get("declared_unit", "kg").strip() or "kg",
+                weight_value=weight_value, weight_display=weight_display,
+                weight_unit=weight_unit, dimension_note=dimension_note,
+                layer_thickness=data.get("layer_thickness") or None,
+                density=data.get("density") or None,
+                status=data.get("status", "draft"),
+                updated_by=auth.get_authenticated_user(self.headers.get("Authorization")),
+            )
+        except (db.DuplicateTypeError, db.UnknownFamilyError) as e:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(e)})
+            return
+        self._send_json(HTTPStatus.CREATED, db.get_product_type(new_id))
+
+    def _handle_type_edit(self, type_id: int):
+        if db.get_product_type(type_id) is None:
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": "Product type not found"})
+            return
+        data = self._read_json()
+        if data is None:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid JSON body"})
+            return
+        error = self._validate_type_payload(data, require_family=False)
+        if error:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": error})
+            return
+        weight_value, weight_display, weight_unit, dimension_note = gewicht.parse(data.get("weight_text", ""))
+        try:
+            db.update_product_type(
+                type_id=type_id,
+                slug=data["slug"].strip(),
+                declared_unit=data.get("declared_unit", "kg").strip() or "kg",
+                weight_value=weight_value, weight_display=weight_display,
+                weight_unit=weight_unit, dimension_note=dimension_note,
+                layer_thickness=data.get("layer_thickness") or None,
+                density=data.get("density") or None,
+                status=data.get("status", "draft"),
+                updated_by=auth.get_authenticated_user(self.headers.get("Authorization")),
+            )
+        except db.DuplicateTypeError as e:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(e)})
+            return
+        self._send_json(HTTPStatus.OK, db.get_product_type(type_id))
+
+    def _handle_type_delete(self, type_id: int):
+        if db.get_product_type(type_id) is None:
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": "Product type not found"})
+            return
+        try:
+            db.delete_product_type(type_id)
+        except db.TypeHasScenariosError as e:
+            self._send_json(HTTPStatus.CONFLICT, {"error": str(e)})
+            return
+        self._send_json(HTTPStatus.OK, {"deleted": type_id})
+
+    def _validate_type_payload(self, data: dict, require_family: bool) -> str | None:
+        if require_family and not str(data.get("family_id", "")).strip():
+            return "family_id is required"
+        if not str(data.get("slug", "")).strip():
+            return "slug is required"
+        status = data.get("status", "draft")
+        if status not in VALID_STATUS:
+            return f"status must be one of {VALID_STATUS}"
+        return None
+
     def _validate_family_payload(self, data: dict, require_module: bool) -> str | None:
         if require_module and not str(data.get("module_id", "")).strip():
             return "module_id is required"
@@ -298,6 +400,7 @@ def main():
     print(f"  Health:  http://localhost:{config.PORT}/api/health (Basic Auth)")
     print(f"  Modules: http://localhost:{config.PORT}/api/modules (Basic Auth)")
     print(f"  Families: http://localhost:{config.PORT}/api/product-families (Basic Auth)")
+    print(f"  Types:    http://localhost:{config.PORT}/api/product-types (Basic Auth)")
     if not config.ADMIN_PASSWORD:
         print("  NOTE: CO2ADMIN_ADMIN_PASSWORD not set - admin API is disabled (503) until it is.")
     try:
