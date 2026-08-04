@@ -31,6 +31,9 @@ FAMILY_EDIT_RE = re.compile(r"^/api/product-families/(\d+)/edit$")
 FAMILY_DELETE_RE = re.compile(r"^/api/product-families/(\d+)/delete$")
 TYPE_EDIT_RE = re.compile(r"^/api/product-types/(\d+)/edit$")
 TYPE_DELETE_RE = re.compile(r"^/api/product-types/(\d+)/delete$")
+SCENARIO_EDIT_RE = re.compile(r"^/api/scenarios/(\d+)/edit$")
+SCENARIO_DELETE_RE = re.compile(r"^/api/scenarios/(\d+)/delete$")
+SCENARIO_IMPACTS_RE = re.compile(r"^/api/scenarios/(\d+)/impacts$")
 PUBLISH_RE = re.compile(r"^/api/modules/([\w-]+)/publish$")
 
 VALID_STATUS = ("draft", "published")
@@ -158,6 +161,14 @@ class Handler(BaseHTTPRequestHandler):
                 query = parse_qs(urlsplit(self.path).query)
                 family_id = query.get("family_id", [None])[0]
                 self._send_json(HTTPStatus.OK, db.list_product_types(int(family_id) if family_id else None))
+        elif path == "/api/scenarios":
+            if self._require_auth():
+                query = parse_qs(urlsplit(self.path).query)
+                product_type_id = query.get("product_type_id", [None])[0]
+                if not product_type_id:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": "product_type_id is required"})
+                else:
+                    self._send_json(HTTPStatus.OK, db.list_scenarios_with_impacts(int(product_type_id)))
         else:
             self._send(HTTPStatus.NOT_FOUND, b"Nicht gefunden", "text/plain")
 
@@ -223,6 +234,29 @@ class Handler(BaseHTTPRequestHandler):
         if m:
             if self._require_admin_post():
                 self._handle_type_delete(int(m.group(1)))
+            return
+
+        if path == "/api/scenarios":
+            if self._require_admin_post():
+                self._handle_scenario_create()
+            return
+
+        m = SCENARIO_EDIT_RE.match(path)
+        if m:
+            if self._require_admin_post():
+                self._handle_scenario_edit(int(m.group(1)))
+            return
+
+        m = SCENARIO_DELETE_RE.match(path)
+        if m:
+            if self._require_admin_post():
+                self._handle_scenario_delete(int(m.group(1)))
+            return
+
+        m = SCENARIO_IMPACTS_RE.match(path)
+        if m:
+            if self._require_admin_post():
+                self._handle_scenario_impacts(int(m.group(1)))
             return
 
         self._send(HTTPStatus.NOT_FOUND, b"Nicht gefunden", "text/plain")
@@ -371,6 +405,82 @@ class Handler(BaseHTTPRequestHandler):
             return "family_id is required"
         if not str(data.get("slug", "")).strip():
             return "slug is required"
+        status = data.get("status", "draft")
+        if status not in VALID_STATUS:
+            return f"status must be one of {VALID_STATUS}"
+        return None
+
+    def _handle_scenario_create(self):
+        data = self._read_json()
+        if data is None:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid JSON body"})
+            return
+        error = self._validate_scenario_payload(data, require_product_type=True, require_position=True)
+        if error:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": error})
+            return
+        try:
+            new_id = db.create_scenario(
+                product_type_id=int(data["product_type_id"]),
+                position=int(data["position"]),
+                name=data["name"].strip(),
+                status=data.get("status", "draft"),
+            )
+        except db.DuplicatePositionError as e:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(e)})
+            return
+        self._send_json(HTTPStatus.CREATED, {"id": new_id})
+
+    def _handle_scenario_edit(self, scenario_id: int):
+        data = self._read_json()
+        if data is None:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid JSON body"})
+            return
+        error = self._validate_scenario_payload(data, require_product_type=False, require_position=False)
+        if error:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": error})
+            return
+        if not db.update_scenario(scenario_id, data["name"].strip(), data.get("status", "draft")):
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": "Scenario not found"})
+            return
+        self._send_json(HTTPStatus.OK, {"updated": scenario_id})
+
+    def _handle_scenario_delete(self, scenario_id: int):
+        if not db.delete_scenario(scenario_id):
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": "Scenario not found"})
+            return
+        self._send_json(HTTPStatus.OK, {"deleted": scenario_id})
+
+    def _handle_scenario_impacts(self, scenario_id: int):
+        data = self._read_json()
+        if data is None:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid JSON body"})
+            return
+        cleaned = {}
+        for module_code in db.EN15804_MODULES:
+            if module_code not in data:
+                continue
+            raw = data[module_code]
+            if raw is None or raw == "":
+                cleaned[module_code] = None
+                continue
+            try:
+                cleaned[module_code] = float(raw)
+            except (TypeError, ValueError):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": f"{module_code}: not a number"})
+                return
+        db.save_impact_records(scenario_id, cleaned)
+        self._send_json(HTTPStatus.OK, {"saved": scenario_id})
+
+    def _validate_scenario_payload(self, data: dict, require_product_type: bool, require_position: bool) -> str | None:
+        if require_product_type and not str(data.get("product_type_id", "")).strip():
+            return "product_type_id is required"
+        if require_position:
+            position = data.get("position")
+            if position not in (1, 2, 3):
+                return "position must be 1, 2, or 3"
+        if not str(data.get("name", "")).strip():
+            return "name is required"
         status = data.get("status", "draft")
         if status not in VALID_STATUS:
             return f"status must be one of {VALID_STATUS}"

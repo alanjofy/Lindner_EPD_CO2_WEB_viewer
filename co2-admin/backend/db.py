@@ -460,3 +460,105 @@ def delete_product_type(type_id: int) -> bool:
         return cur.rowcount > 0
     finally:
         conn.close()
+
+
+class DuplicatePositionError(Exception):
+    """UNIQUE(product_type_id, position) verletzt - Position 1/2/3 ist pro
+    Product Type bereits belegt."""
+
+
+EN15804_MODULES = ("A1-A3", "A4", "A5", "C1", "C2", "C3", "C4", "D")
+
+
+def list_scenarios_with_impacts(product_type_id: int) -> list[dict]:
+    """Scenarios eines Product Types, jedes mit seinem impacts-Dict
+    (module_code -> value, nur belegte Module) fuer das Grid im Admin-UI."""
+    conn = get_connection()
+    try:
+        scenarios = conn.execute(
+            """SELECT id, product_type_id, position, name, status
+               FROM scenarios WHERE product_type_id = ? ORDER BY position""",
+            (product_type_id,),
+        ).fetchall()
+        out = []
+        for s in scenarios:
+            rows = conn.execute(
+                "SELECT module_code, value FROM impact_records WHERE scenario_id = ?", (s["id"],)
+            ).fetchall()
+            out.append({**dict(s), "impacts": {r["module_code"]: r["value"] for r in rows}})
+        return out
+    finally:
+        conn.close()
+
+
+def create_scenario(product_type_id: int, position: int, name: str, status: str) -> int:
+    conn = get_connection()
+    try:
+        try:
+            cur = conn.execute(
+                """INSERT INTO scenarios (product_type_id, position, name, status)
+                   VALUES (?, ?, ?, ?)""",
+                (product_type_id, position, name, status),
+            )
+        except sqlite3.IntegrityError as e:
+            if "UNIQUE" in str(e):
+                raise DuplicatePositionError(f"Position {position} is already used by another scenario on this product type.") from e
+            raise
+        conn.commit()
+        return cur.lastrowid
+    finally:
+        conn.close()
+
+
+def update_scenario(scenario_id: int, name: str, status: str) -> bool:
+    conn = get_connection()
+    try:
+        cur = conn.execute(
+            "UPDATE scenarios SET name = ?, status = ? WHERE id = ?",
+            (name, status, scenario_id),
+        )
+        conn.commit()
+        return cur.rowcount > 0
+    finally:
+        conn.close()
+
+
+def delete_scenario(scenario_id: int) -> bool:
+    """Loescht auch die zugehoerigen impact_records: sie haben keine
+    eigenstaendige Bedeutung ausserhalb ihres Scenarios (anders als
+    Product Types unter einer Family, die bewusst als Waisen-Guard
+    blockiert werden) - ohne das wuerde FOREIGN KEY das DELETE ablehnen."""
+    conn = get_connection()
+    try:
+        conn.execute("DELETE FROM impact_records WHERE scenario_id = ?", (scenario_id,))
+        cur = conn.execute("DELETE FROM scenarios WHERE id = ?", (scenario_id,))
+        conn.commit()
+        return cur.rowcount > 0
+    finally:
+        conn.close()
+
+
+def save_impact_records(scenario_id: int, values: dict) -> None:
+    """values: {module_code: number|None}. None (leeres Feld im UI) loescht
+    die Zeile statt sie mit NULL zu schreiben - impact_records.value ist
+    NOT NULL, ein fehlender Wert bedeutet 'nicht deklariert', nicht 0."""
+    conn = get_connection()
+    try:
+        for module_code, value in values.items():
+            if module_code not in EN15804_MODULES:
+                continue
+            if value is None:
+                conn.execute(
+                    "DELETE FROM impact_records WHERE scenario_id = ? AND module_code = ?",
+                    (scenario_id, module_code),
+                )
+            else:
+                conn.execute(
+                    """INSERT INTO impact_records (scenario_id, module_code, value)
+                       VALUES (?, ?, ?)
+                       ON CONFLICT (scenario_id, module_code) DO UPDATE SET value = excluded.value""",
+                    (scenario_id, module_code, value),
+                )
+        conn.commit()
+    finally:
+        conn.close()

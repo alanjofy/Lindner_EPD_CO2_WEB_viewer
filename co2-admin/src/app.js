@@ -50,6 +50,8 @@ const state = {
   selectedFamilyId: null,
   types: [],
   typeFormMode: null, // null | "new" | { editingId }
+  selectedTypeId: null,
+  scenarios: [],
 };
 
 const dom = {};
@@ -106,6 +108,8 @@ function setRoute(routeId) {
     renderFamilies();
   } else if (routeId === "types") {
     renderTypes();
+  } else if (routeId === "scenarios") {
+    renderScenarios();
   } else {
     renderStub(item ? item.label : routeId);
   }
@@ -474,6 +478,7 @@ function renderTypeTable() {
             <td><span class="pill ${t.status === "published" ? "declared" : "modeled"}">${escapeHtml(t.status)}</span></td>
             <td>${escapeHtml(t.updated_by || "—")}, ${formatTimestamp(t.updated_at)}</td>
             <td style="white-space:nowrap;">
+              <button type="button" class="app-btn" data-scenarios="${t.id}" style="cursor:pointer;">Scenarios</button>
               <button type="button" class="app-btn" data-edit="${t.id}" style="cursor:pointer;">Edit</button>
               <button type="button" class="app-btn" data-delete="${t.id}" style="cursor:pointer; color:var(--bad);">Delete</button>
             </td>
@@ -482,6 +487,12 @@ function renderTypeTable() {
       </tbody>
     </table>
   `;
+  wrap.querySelectorAll("[data-scenarios]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.selectedTypeId = Number(btn.dataset.scenarios);
+      setRoute("scenarios");
+    });
+  });
   wrap.querySelectorAll("[data-edit]").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.typeFormMode = { editingId: Number(btn.dataset.edit) };
@@ -592,6 +603,173 @@ async function onDeleteType(id) {
     return;
   }
   await loadTypesForFamily();
+}
+
+/* ==================== Scenarios & Impacts (per Product Type) ============= */
+
+const EN15804_MODULES = ["A1-A3", "A4", "A5", "C1", "C2", "C3", "C4", "D"];
+
+async function renderScenarios() {
+  const type = state.types.find((t) => t.id === state.selectedTypeId);
+  dom.content.innerHTML = `
+    <div class="panel">
+      <div class="panel-head" style="display:flex; align-items:center; justify-content:space-between;">
+        <span>Scenarios &amp; Impacts — <code>${escapeHtml(type ? type.slug : `#${state.selectedTypeId}`)}</code></span>
+        <div>
+          <button type="button" class="app-btn" id="backToTypesBtn" style="cursor:pointer;">&larr; Product Types</button>
+          <button type="button" class="app-btn primary" id="newScenarioBtn" style="cursor:pointer;">+ New Scenario</button>
+        </div>
+      </div>
+      <div id="scenarioFormWrap"></div>
+      <div id="scenarioCards"><div class="empty-panel">Loading…</div></div>
+    </div>
+  `;
+  document.getElementById("backToTypesBtn").addEventListener("click", () => setRoute("types"));
+  document.getElementById("newScenarioBtn").addEventListener("click", () => renderNewScenarioForm());
+
+  try {
+    state.scenarios = await authedFetch(`/api/scenarios?product_type_id=${state.selectedTypeId}`);
+  } catch (err) {
+    document.getElementById("scenarioCards").innerHTML =
+      `<div class="empty-panel">Could not load scenarios: ${escapeHtml(err.message)}</div>`;
+    console.error(err);
+    return;
+  }
+  renderScenarioCards();
+}
+
+function renderNewScenarioForm() {
+  const wrap = document.getElementById("scenarioFormWrap");
+  if (!wrap) return;
+  const usedPositions = state.scenarios.map((s) => s.position);
+  const free = [1, 2, 3].filter((p) => !usedPositions.includes(p));
+  if (!free.length) {
+    wrap.innerHTML = `<div class="empty-panel" style="margin:0 16px 16px;">All 3 scenario positions are already used for this product type.</div>`;
+    return;
+  }
+  wrap.innerHTML = `
+    <form id="newScenarioForm" style="padding:0 16px 16px; display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
+      <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; text-transform:uppercase; color:var(--ink-soft); font-weight:700;">
+        Position
+        <select name="position" style="border:1px solid var(--rule); border-radius:6px; padding:7px 9px; font-size:13px;">
+          ${free.map((p) => `<option value="${p}">${p}</option>`).join("")}
+        </select>
+      </label>
+      <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; text-transform:uppercase; color:var(--ink-soft); font-weight:700;">
+        Name
+        <input name="name" required placeholder="e.g. Recycling" style="border:1px solid var(--rule); border-radius:6px; padding:7px 9px; font-size:13px;">
+      </label>
+      <button type="submit" class="app-btn primary" style="cursor:pointer;">Create</button>
+      <button type="button" class="app-btn" id="cancelNewScenario" style="cursor:pointer;">Cancel</button>
+      <div id="newScenarioError" style="width:100%; color:var(--bad); font-size:12.5px;"></div>
+    </form>
+  `;
+  document.getElementById("cancelNewScenario").addEventListener("click", () => { wrap.innerHTML = ""; });
+  document.getElementById("newScenarioForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = new FormData(e.target);
+    const errorEl = document.getElementById("newScenarioError");
+    try {
+      await postJson("/api/scenarios", {
+        product_type_id: state.selectedTypeId,
+        position: Number(form.get("position")),
+        name: form.get("name"),
+        status: "draft",
+      });
+    } catch (err) {
+      errorEl.textContent = err.message;
+      return;
+    }
+    wrap.innerHTML = "";
+    state.scenarios = await authedFetch(`/api/scenarios?product_type_id=${state.selectedTypeId}`);
+    renderScenarioCards();
+  });
+}
+
+function renderScenarioCards() {
+  const wrap = document.getElementById("scenarioCards");
+  if (!wrap) return;
+  if (!state.scenarios.length) {
+    wrap.innerHTML = `<div class="empty-panel">No scenarios yet for this product type. Use "New Scenario" to add one.</div>`;
+    return;
+  }
+  wrap.innerHTML = state.scenarios.map((s) => `
+    <form class="scenario-card" data-scenario-id="${s.id}" style="border-top:1px solid var(--rule); padding:16px; display:flex; flex-direction:column; gap:10px;">
+      <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
+        <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; text-transform:uppercase; color:var(--ink-soft); font-weight:700;">
+          Position ${s.position}
+          <input name="name" required value="${escapeAttr(s.name)}"
+            style="border:1px solid var(--rule); border-radius:6px; padding:7px 9px; font-size:13px; min-width:180px;">
+        </label>
+        <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; text-transform:uppercase; color:var(--ink-soft); font-weight:700;">
+          Status
+          <select name="status" style="border:1px solid var(--rule); border-radius:6px; padding:7px 9px; font-size:13px;">
+            <option value="draft" ${s.status === "draft" ? "selected" : ""}>Draft</option>
+            <option value="published" ${s.status === "published" ? "selected" : ""}>Published</option>
+          </select>
+        </label>
+        <button type="submit" class="app-btn primary" style="cursor:pointer;">Save</button>
+        <button type="button" class="app-btn" data-delete-scenario="${s.id}" style="cursor:pointer; color:var(--bad);">Delete</button>
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(8, 1fr); gap:8px;">
+        ${EN15804_MODULES.map((m) => `
+          <label style="display:flex; flex-direction:column; gap:4px; font-size:10.5px; text-transform:uppercase; color:var(--ink-soft); font-weight:700;">
+            ${m}
+            <input name="impact_${m}" type="number" step="any" value="${s.impacts[m] != null ? s.impacts[m] : ""}"
+              style="border:1px solid var(--rule); border-radius:6px; padding:6px 7px; font-size:13px;">
+          </label>
+        `).join("")}
+      </div>
+      <div class="scenario-error" style="color:var(--bad); font-size:12.5px;"></div>
+    </form>
+  `).join("");
+
+  wrap.querySelectorAll(".scenario-card").forEach((card) => {
+    const scenarioId = Number(card.dataset.scenarioId);
+    card.addEventListener("submit", (e) => {
+      e.preventDefault();
+      onSaveScenario(scenarioId, card);
+    });
+  });
+  wrap.querySelectorAll("[data-delete-scenario]").forEach((btn) => {
+    btn.addEventListener("click", () => onDeleteScenario(Number(btn.dataset.deleteScenario)));
+  });
+}
+
+async function onSaveScenario(scenarioId, card) {
+  const errorEl = card.querySelector(".scenario-error");
+  const form = new FormData(card);
+  const impacts = {};
+  EN15804_MODULES.forEach((m) => {
+    const raw = form.get(`impact_${m}`);
+    impacts[m] = raw === "" || raw === null ? null : Number(raw);
+  });
+  try {
+    await postJson(`/api/scenarios/${scenarioId}/edit`, { name: form.get("name"), status: form.get("status") });
+    await postJson(`/api/scenarios/${scenarioId}/impacts`, impacts);
+  } catch (err) {
+    errorEl.textContent = err.message;
+    console.error(err);
+    return;
+  }
+  errorEl.textContent = "";
+  state.scenarios = await authedFetch(`/api/scenarios?product_type_id=${state.selectedTypeId}`);
+  renderScenarioCards();
+}
+
+async function onDeleteScenario(id) {
+  const scenario = state.scenarios.find((s) => s.id === id);
+  const label = scenario ? scenario.name : `#${id}`;
+  if (!window.confirm(`Delete scenario "${label}" and all its impact values? This cannot be undone.`)) return;
+  try {
+    await postJson(`/api/scenarios/${id}/delete`, {});
+  } catch (err) {
+    window.alert(`Could not delete: ${err.message}`);
+    console.error(err);
+    return;
+  }
+  state.scenarios = await authedFetch(`/api/scenarios?product_type_id=${state.selectedTypeId}`);
+  renderScenarioCards();
 }
 
 /* =============================== helpers ================================ */
