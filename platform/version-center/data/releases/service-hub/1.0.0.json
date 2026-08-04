@@ -1,0 +1,51 @@
+{
+  "version": "1.0.0",
+  "releaseDate": "2026-07-14",
+  "buildDate": "2026-07-14",
+  "status": "production-ready",
+  "description": {
+    "en": "The catalog and inquiry system for Lindner's sustainability-consulting services. Visitors browse offerings by competency field, add items to a cart, and submit a request; staff maintain the catalog and review requests through a Basic-Auth admin interface.",
+    "de": "Das Katalog- und Anfragesystem für Lindners Nachhaltigkeitsberatungsleistungen. Besucher durchsuchen Angebote nach Kompetenzfeld, legen Leistungen in den Warenkorb und senden eine Anfrage; Mitarbeitende pflegen den Katalog und prüfen Anfragen über eine Basic-Auth-Admin-Oberfläche."
+  },
+  "majorFeatures": [
+    { "en": "Public REST API serving the localized service catalog", "de": "Öffentliche REST-API für den lokalisierten Leistungskatalog" },
+    { "en": "Cart-based inquiry submission with email notification", "de": "Warenkorb-basierte Anfrageübermittlung mit E-Mail-Benachrichtigung" },
+    { "en": "Full admin CRUD for services, groups and departments", "de": "Vollständiges Admin-CRUD für Leistungen, Gruppen und Abteilungen" },
+    { "en": "CSRF-protected admin write operations", "de": "CSRF-geschützte Admin-Schreibvorgänge" }
+  ],
+  "architectureSummary": {
+    "en": "Python standard-library-only HTTP server (ThreadingHTTPServer), no framework. SQLite database with tables for services, per-language translations, groups, departments and inquiries. Frontend is a separately built static bundle.",
+    "de": "HTTP-Server ausschließlich auf Basis der Python-Standardbibliothek (ThreadingHTTPServer), kein Framework. SQLite-Datenbank mit Tabellen für Leistungen, sprachspezifische Übersetzungen, Gruppen, Abteilungen und Anfragen. Frontend ist ein separat gebautes, statisches Bundle."
+  },
+  "userFeatures": [
+    { "en": "Browse the service catalog by competency group in DE or EN", "de": "Leistungskatalog nach Kompetenzgruppe auf Deutsch oder Englisch durchsuchen" },
+    { "en": "Add services to a cart and submit an inquiry", "de": "Leistungen in den Warenkorb legen und eine Anfrage senden" },
+    { "en": "Prerequisite services are called out automatically", "de": "Voraussetzende Leistungen werden automatisch angezeigt" }
+  ],
+  "adminFeatures": [
+    { "en": "Create, edit, delete and reorder catalog entries", "de": "Katalogeinträge erstellen, bearbeiten, löschen und neu anordnen" },
+    { "en": "\"Copy DE → EN\" translation seeding with draft status tracking", "de": "\"DE → EN kopieren\" zum Vorbefüllen von Übersetzungen mit Entwurfsstatus" },
+    { "en": "Edit group and department labels", "de": "Gruppen- und Abteilungsbezeichnungen bearbeiten" },
+    { "en": "Review submitted inquiries with mail-sent status", "de": "Eingegangene Anfragen mit Zustellstatus einsehen" }
+  ],
+  "technicalHighlights": [
+    { "en": "Admin write routes require both HTTP Basic Auth and an Origin/Referer CSRF check", "de": "Admin-Schreibrouten erfordern sowohl HTTP-Basic-Auth als auch eine Origin/Referer-CSRF-Prüfung" },
+    { "en": "Admin interface fails closed (503) until ADMIN_PASSWORD is explicitly configured", "de": "Die Admin-Oberfläche ist standardmäßig gesperrt (503), bis ADMIN_PASSWORD explizit gesetzt wird" },
+    { "en": "Inquiry is always persisted to the database first; email delivery failure never blocks the write", "de": "Die Anfrage wird stets zuerst in der Datenbank gespeichert; ein Fehler beim E-Mail-Versand blockiert das Schreiben nicht" }
+  ],
+  "whatsNew": [
+    { "en": "Defensive UTF-8 console-encoding fix for non-interactive Windows starts (Task Scheduler)", "de": "Defensive UTF-8-Konsolenkodierungs-Korrektur für nicht-interaktive Windows-Starts (Aufgabenplanung)" }
+  ],
+  "knownLimitations": [
+    { "en": "Not yet committed to version control in this repository", "de": "Noch nicht in dieses Repository eingecheckt" },
+    { "en": "No admin action to resolve or delete an inquiry once submitted — review only", "de": "Keine Admin-Aktion zum Abschließen oder Löschen einer Anfrage — nur Ansicht" },
+    { "en": "Logon-triggered autostart task is a development convenience only; production deployment is handled separately", "de": "Der anmeldeausgelöste Autostart-Task dient nur der Entwicklung; das Produktions-Deployment erfolgt separat" }
+  ],
+  "plannedNextRelease": {
+    "targetVersion": "1.1.0",
+    "summary": {
+      "en": "Commit to version control, add a minimal inquiry-status action.",
+      "de": "In die Versionsverwaltung einchecken, eine minimale Status-Aktion für Anfragen ergänzen."
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "products.floor.name": "Doppel- und Hohlbodenplatten",
+  "products.floor.desc": "Boden-LCA-Tool",
+  "products.ceiling.name": "Metalldecken",
+  "products.ceiling.desc": "Decken-LCA-Tool",
+  "products.wall.name": "Trennwandsysteme",
+  "products.wall.desc": "Trennwand-LCA-Tool",
+  "products.pedestal.name": "Bodenstützen",
+  "products.pedestal.desc": "Stützensystem-Tool",
+  "products.competitor.name": "Wettbewerber-Ergebnisanzeige",
+  "products.competitor.desc": "Wettbewerber-LCA-Tool"
+}

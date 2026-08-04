@@ -1,0 +1,16 @@
+{
+  "name": "validation",
+  "version": "1.0.0",
+  "description": "Baseline validator for the EPD/CO₂ viewer. **Never modifies application files.** It only reads project files and writes reports into `tools/validation/report/`.",
+  "main": "check-console.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "playwright": "^1.62.0"
+  }
+}

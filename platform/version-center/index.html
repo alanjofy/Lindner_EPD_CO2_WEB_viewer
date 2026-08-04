@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Version Center — NB Platform · Lindner</title>
+<meta name="description" content="NB Platform version, release history, roadmap and live status for CO₂ Compass, RE Tool and Service Hub.">
+<link rel="icon" href="../../tool/lindner-logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../lindner-theme.css">
+<link rel="stylesheet" href="version-center.css">
+</head>
+<body>
+
+<div class="lindner-bg"></div>
+<div class="lindner-grain"></div>
+
+<header class="lindner-header">
+  <a class="lindner-header-logo" href="../../tool/tool.html" aria-label="Back to Workspace" data-i18n-attr="aria-label:common.header.back_to_workspace">
+    <img src="../../tool/lindner-logo.png" alt="Lindner">
+  </a>
+  <span class="lindner-header-tag">
+    <span data-i18n="workspace.brand_tag">Nachhaltiges Bauen</span> · <span data-i18n="versioncenter.header.tag">Version Center</span>
+  </span>
+</header>
+
+<main class="vc-page">
+  <div class="vc-intro">
+    <p class="vc-eyebrow" data-i18n="workspace.brand_tag">Nachhaltiges Bauen</p>
+    <h1 data-i18n="versioncenter.header.tag">Version Center</h1>
+  </div>
+
+  <div id="vcRoot"></div>
+</main>
+
+<footer class="lindner-footer">
+  <span class="lindner-footer-tag" data-i18n="common.footer.brand_tag">Lindner · Nachhaltiges Bauen · v1.0 · 2026</span>
+</footer>
+
+<script type="module">
+  import { boot } from "/platform/localization/boot.js";
+  import { DomBinder } from "/platform/localization/dom-binder.js";
+  import { VersionCenter } from "./version-center.js";
+
+  boot().then(async ({ L10n }) => {
+    await Promise.all([
+      L10n.loadNamespace("common"),
+      L10n.loadNamespace("branding"),
+      L10n.loadNamespace("workspace"),
+      L10n.loadNamespace("versioncenter"),
+    ]);
+    new DomBinder(L10n).bind();
+
+    const vc = new VersionCenter(L10n, document.getElementById("vcRoot"));
+    await vc.init();
+  });
+</script>
+</body>
+</html>

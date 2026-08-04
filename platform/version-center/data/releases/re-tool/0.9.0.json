@@ -1,0 +1,46 @@
+{
+  "version": "0.9.0",
+  "releaseDate": "2026-07-14",
+  "buildDate": "2026-07-14",
+  "status": "beta",
+  "description": {
+    "en": "RE Tool (\"Re-Strategies on Building Level\") is a circular-economy impact modeler. Build a Building → Floor → Room hierarchy, populate rooms with real Lindner components in 3D, and evaluate reuse/repair/refurbish/repurpose/recycle/redistribute scenarios against each one.",
+    "de": "RE Tool (\"Re-Strategien auf Gebäudeebene\") ist ein Modellierungswerkzeug für Kreislaufwirtschaft-Wirkungen. Eine Gebäude → Etage → Raum-Hierarchie aufbauen, Räume in 3D mit echten Lindner-Komponenten füllen und Wiederverwendungs-/Reparatur-/Sanierungs-/Umnutzungs-/Recycling-/Redistributions-Szenarien je Komponente bewerten."
+  },
+  "majorFeatures": [
+    { "en": "Three.js-based 3D room and building viewer", "de": "3D-Raum- und Gebäudeansicht auf Basis von Three.js" },
+    { "en": "Component catalog with per-product-type geometry and materials", "de": "Komponentenkatalog mit Geometrie und Materialien je Produkttyp" },
+    { "en": "Room-level and building-level CO₂ rollup with drilldown", "de": "CO₂-Aggregation auf Raum- und Gebäudeebene mit Drilldown" },
+    { "en": "Guided onboarding tour with EN/DE toggle", "de": "Geführte Einführungstour mit DE/EN-Umschaltung" }
+  ],
+  "architectureSummary": {
+    "en": "Static HTML/CSS/JS, ES modules, no build step, no backend calls — the only fetch() loads local CSV data. Three.js via CDN import map; geometry/materials isolated in productBuilder.js.",
+    "de": "Statisches HTML/CSS/JS, ES-Module, kein Build-Schritt, keine Backend-Aufrufe — der einzige fetch() lädt lokale CSV-Daten. Three.js über CDN-Import-Map; Geometrie/Materialien isoliert in productBuilder.js."
+  },
+  "userFeatures": [
+    { "en": "Model a room or an entire building using real Lindner products", "de": "Einen Raum oder ein ganzes Gebäude mit echten Lindner-Produkten modellieren" },
+    { "en": "See CO₂ savings per component for every R-strategy scenario", "de": "CO₂-Einsparungen je Komponente für jedes R-Strategie-Szenario einsehen" },
+    { "en": "Save a project and reload it later, or export/import as JSON", "de": "Ein Projekt speichern und später laden oder als JSON exportieren/importieren" },
+    { "en": "Built-in guided walkthrough for first-time use", "de": "Integrierte geführte Einführung für die erste Nutzung" }
+  ],
+  "adminFeatures": null,
+  "technicalHighlights": [
+    { "en": "3D click-to-select is deliberately disabled in favor of menu-driven selection, to avoid accidental hide/show", "de": "3D-Klickauswahl ist bewusst deaktiviert zugunsten menügesteuerter Auswahl, um versehentliches Ein-/Ausblenden zu vermeiden" },
+    { "en": "Autosave to localStorage plus explicit JSON export/import", "de": "Automatisches Speichern in localStorage sowie explizit JSON-Export/-Import" }
+  ],
+  "whatsNew": [
+    { "en": "Dedicated \"retool\" localization namespace wired through the shared platform i18n layer", "de": "Eigener \"retool\"-Lokalisierungs-Namespace über die gemeinsame Plattform-i18n-Schicht angebunden" }
+  ],
+  "knownLimitations": [
+    { "en": "Not yet committed to version control in this repository", "de": "Noch nicht in dieses Repository eingecheckt" },
+    { "en": "Two dead backup files (app_backup.js, proBul_back.js) ship alongside the live source", "de": "Zwei nicht mehr genutzte Backup-Dateien (app_backup.js, proBul_back.js) liegen neben dem aktiven Quellcode" },
+    { "en": "A code comment references a PDF export concern that has no corresponding implementation", "de": "Ein Code-Kommentar verweist auf einen PDF-Export-Aspekt ohne entsprechende Implementierung" }
+  ],
+  "plannedNextRelease": {
+    "targetVersion": "1.0.0",
+    "summary": {
+      "en": "Commit to version control, remove the dead backup files, resolve the dangling PDF reference.",
+      "de": "In die Versionsverwaltung einchecken, die toten Backup-Dateien entfernen, den offenen PDF-Verweis klären."
+    }
+  }
+}

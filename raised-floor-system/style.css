@@ -1,0 +1,104 @@
+/* ════════════════════════════════════════════════════════════════════
+   RAISED FLOOR SYSTEM — Boden's UI, plus one optional "Include Pedestal"
+   add-on inside the same config panel (no separate card, no redesign).
+   Everything else (result tiles, charts, welcome panel, scenario cards)
+   reuses boden/style.css unchanged.
+   ════════════════════════════════════════════════════════════════════ */
+
+.pedestal-addon {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(213, 228, 230, 0.14);
+}
+
+.pedestal-addon-toggle {
+  margin-bottom: 0;
+}
+
+/* Grid row-collapse trick needs exactly one grid item to squeeze — all
+   pedestal-addon content is wrapped in .pedestal-addon-inner so the outer
+   element has a single child, not three (three direct children would leave
+   auto-sized implicit rows that don't collapse). */
+.pedestal-addon-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.2s ease, opacity 0.15s ease;
+}
+
+.pedestal-addon-body.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.pedestal-addon-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pedestal-addon-body.is-open .pedestal-addon-inner {
+  margin-top: 14px;
+}
+
+.rfs-pedestal-note {
+  margin-top: 10px;
+  font-size: 12.5px;
+  opacity: 0.72;
+  line-height: 1.5;
+}
+
+#pedestalCascade.disabled-section {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* ── Include Pedestals toggle switch ───────────────────────────────── */
+.rfs-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font: 600 13px/1 "Montserrat", sans-serif;
+  user-select: none;
+}
+
+.rfs-toggle input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.rfs-toggle-track {
+  position: relative;
+  width: 38px;
+  height: 20px;
+  border-radius: 999px;
+  background: rgba(120, 130, 145, 0.35);
+  transition: background 0.15s ease;
+  flex-shrink: 0;
+}
+
+.rfs-toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s ease;
+}
+
+.rfs-toggle input:checked + .rfs-toggle-track {
+  background: #E40428;
+}
+
+.rfs-toggle input:checked + .rfs-toggle-track .rfs-toggle-thumb {
+  transform: translateX(18px);
+}
+
+.rfs-toggle input:focus-visible + .rfs-toggle-track {
+  outline: 2px solid #23B9D6;
+  outline-offset: 2px;
+}

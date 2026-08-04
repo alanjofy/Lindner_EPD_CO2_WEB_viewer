@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Re-Strategies on Building Level</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+  <!-- ===== SPLASH SCREEN ===== -->
+  <div id="splashScreen">
+    <div class="splash-stage" id="splashStage">
+      <svg class="splash-logo" id="splashLogo" viewBox="0 0 500 560">
+        <defs>
+          <path id="topArc"   d="M 90 250 A 160 160 0 0 1 410 250" fill="none"/>
+          <path id="rightArc" d="M 410 250 A 160 160 0 0 1 250 410" fill="none"/>
+          <path id="leftArc"  d="M 250 410 A 160 160 0 0 1 90 250" fill="none"/>
+          <radialGradient id="gRing" cx="250" cy="250" r="175" gradientUnits="userSpaceOnUse">
+  <stop offset="0%" stop-color="#46555f"/><stop offset="74%" stop-color="#46555f"/>
+  <stop offset="80%" stop-color="#8a9ba6"/><stop offset="89%" stop-color="#6f818d"/>
+  <stop offset="96%" stop-color="#48565f"/><stop offset="100%" stop-color="#37434b"/>
+</radialGradient>
+          <radialGradient id="gRingLight" cx="200" cy="190" r="220" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="rgba(255,255,255,0.30)"/>
+            <stop offset="45%" stop-color="rgba(255,255,255,0.06)"/>
+            <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+          </radialGradient>
+          <linearGradient id="gRoof" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#aebfc9"/><stop offset="100%" stop-color="#8395a1"/>
+          </linearGradient>
+          <linearGradient id="gFront" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#5d7180"/><stop offset="100%" stop-color="#475863"/>
+          </linearGradient>
+          <linearGradient id="gSide" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#33414a"/><stop offset="100%" stop-color="#222c33"/>
+          </linearGradient>
+          <radialGradient id="gShadow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="rgba(0,0,0,0.45)"/><stop offset="100%" stop-color="rgba(0,0,0,0)"/>
+          </radialGradient>
+        </defs>
+
+        <!-- 3D RING -->
+        <g class="ring-group">
+          <g class="ring-fill">
+            <g>
+              <path d="M 75 250 A 175 175 0 0 1 425 250 L 395 250 A 145 145 0 0 0 105 250 Z" fill="url(#gRing)"/>
+              <path d="M 425 250 A 175 175 0 0 1 250 425 L 250 395 A 145 145 0 0 0 395 250 Z" fill="url(#gRing)"/>
+              <path d="M 250 425 A 175 175 0 0 1 75 250 L 105 250 A 145 145 0 0 0 250 395 Z" fill="url(#gRing)"/>
+            </g>
+            <g>
+              <path d="M 75 250 A 175 175 0 0 1 425 250 L 395 250 A 145 145 0 0 0 105 250 Z" fill="url(#gRingLight)"/>
+              <path d="M 425 250 A 175 175 0 0 1 250 425 L 250 395 A 145 145 0 0 0 395 250 Z" fill="url(#gRingLight)"/>
+              <path d="M 250 425 A 175 175 0 0 1 75 250 L 105 250 A 145 145 0 0 0 250 395 Z" fill="url(#gRingLight)"/>
+            </g>
+            <circle cx="250" cy="250" r="175" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1"/>
+            <circle cx="250" cy="250" r="174" fill="none" stroke="rgba(0,0,0,0.35)" stroke-width="1.5"/>
+            <circle cx="250" cy="250" r="145" fill="none" stroke="rgba(0,0,0,0.45)" stroke-width="2"/>
+            <circle cx="250" cy="250" r="147" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="1"/>
+            <g stroke="rgba(0,0,0,0.35)" stroke-width="1.5">
+              <line x1="75" y1="250" x2="105" y2="250"/>
+              <line x1="425" y1="250" x2="395" y2="250"/>
+              <line x1="250" y1="425" x2="250" y2="395"/>
+            </g>
+            <text class="seg-text"><textPath href="#topArc" startOffset="50%" text-anchor="middle">Pre-Use-Design/Herstellung</textPath></text>
+            <text class="seg-text"><textPath href="#rightArc" startOffset="50%" text-anchor="middle">Use-Nutzung</textPath></text>
+            <text class="seg-text"><textPath href="#leftArc" startOffset="50%" text-anchor="middle">Post-Use-Lebensende</textPath></text>
+          </g>
+          <circle class="trace-glow" cx="250" cy="250" r="160" pathLength="1005" transform="rotate(-90 250 250)"/>
+          <circle class="trace" cx="250" cy="250" r="160" pathLength="1005" transform="rotate(-90 250 250)"/>
+        </g>
+
+        <!-- 3D BUILDING (new image-based) -->
+        <g class="building">
+          <image href="building.png" x="15" y="45" width="470" height="450"
+                 preserveAspectRatio="xMidYMid meet"/>
+        </g>
+
+        <!-- BRAND TEXT -->
+        <g class="brand">
+          <text class="brand-title" x="250" y="485">RE Tool</text>
+          <text class="brand-sub" x="250" y="512" data-i18n="retool.brand_sub">by Nachhaltiges Bauen</text>
+        </g>
+      </svg>
+      <canvas id="splashParticles"></canvas>
+    </div>
+  </div>
+
+  <!-- ===== HELP / GUIDED TOUR ===== -->
+  <button id="helpBtn" title="Guided help" data-i18n-attr="title:retool.help_title">
+    <span class="help-icon">?</span>
+    <span class="help-label" data-i18n="retool.help">Help</span>
+  </button>
+
+  <div id="tourOverlay" class="tour-hidden">
+    <div id="tourSpotlight"></div>
+    <div id="tourTooltip">
+      <div id="tourArrow" class="tour-arrow arrow-left"></div>
+      <div class="tour-progress-track"><div id="tourProgress" class="tour-progress-bar"></div></div>
+      <div class="tour-lang-toggle">
+        <button data-lang="en" class="active">EN</button>
+        <button data-lang="de">DE</button>
+      </div>
+      <div class="tour-step-count" id="tourStepCount"></div>
+      <div class="tour-title" id="tourTitle"></div>
+      <div class="tour-body" id="tourBody"></div>
+      <div class="tour-actions">
+        <button id="tourSkip" class="tour-btn tour-btn-ghost">Skip</button>
+        <div class="tour-nav-right">
+          <button id="tourPrev" class="tour-btn tour-btn-ghost">← Back</button>
+          <button id="tourNext" class="tour-btn tour-btn-primary">Next →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-glow glow-1"></div>
+  <div class="bg-glow glow-2"></div>
+
+  <div id="appRoot" class="app">
+    <aside id="leftPanel" class="panel">
+
+      <!-- ===== PANEL HEADER WITH FULL STATIC LOGO ===== -->
+      <div class="panel-header">
+        <div id="headerLogo" aria-hidden="true">
+          <svg viewBox="60 60 380 380" class="header-logo-svg">
+            <defs>
+              <!-- ARC PATHS for the curved text -->
+              <path id="hTopArc"   d="M 90 250 A 160 160 0 0 1 410 250" fill="none"/>
+              <path id="hRightArc" d="M 410 250 A 160 160 0 0 1 250 410" fill="none"/>
+              <path id="hLeftArc"  d="M 250 410 A 160 160 0 0 1 90 250" fill="none"/>
+
+              <radialGradient id="hgRing" cx="250" cy="250" r="175" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#46555f"/><stop offset="74%" stop-color="#46555f"/>
+                <stop offset="80%" stop-color="#8a9ba6"/><stop offset="89%" stop-color="#6f818d"/>
+                <stop offset="96%" stop-color="#48565f"/><stop offset="100%" stop-color="#37434b"/>
+              </radialGradient>
+              <radialGradient id="hgRingLight" cx="200" cy="190" r="220" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="rgba(255,255,255,0.30)"/>
+                <stop offset="45%" stop-color="rgba(255,255,255,0.06)"/>
+                <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+              </radialGradient>
+            </defs>
+
+            <!-- RING -->
+            <g>
+              <g>
+                <path d="M 75 250 A 175 175 0 0 1 425 250 L 395 250 A 145 145 0 0 0 105 250 Z" fill="url(#hgRing)"/>
+                <path d="M 425 250 A 175 175 0 0 1 250 425 L 250 395 A 145 145 0 0 0 395 250 Z" fill="url(#hgRing)"/>
+                <path d="M 250 425 A 175 175 0 0 1 75 250 L 105 250 A 145 145 0 0 0 250 395 Z" fill="url(#hgRing)"/>
+              </g>
+              <g>
+                <path d="M 75 250 A 175 175 0 0 1 425 250 L 395 250 A 145 145 0 0 0 105 250 Z" fill="url(#hgRingLight)"/>
+                <path d="M 425 250 A 175 175 0 0 1 250 425 L 250 395 A 145 145 0 0 0 395 250 Z" fill="url(#hgRingLight)"/>
+                <path d="M 250 425 A 175 175 0 0 1 75 250 L 105 250 A 145 145 0 0 0 250 395 Z" fill="url(#hgRingLight)"/>
+              </g>
+              <circle cx="250" cy="250" r="175" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1"/>
+              <circle cx="250" cy="250" r="145" fill="none" stroke="rgba(0,0,0,0.45)" stroke-width="2"/>
+              <g stroke="rgba(0,0,0,0.35)" stroke-width="1.5">
+                <line x1="75" y1="250" x2="105" y2="250"/>
+                <line x1="425" y1="250" x2="395" y2="250"/>
+                <line x1="250" y1="425" x2="250" y2="395"/>
+              </g>
+
+              <!-- CURVED RING TEXT (same as splash) -->
+              <text class="hseg-text"><textPath href="#hTopArc" startOffset="50%" text-anchor="middle">Pre-Use-Design/Herstellung</textPath></text>
+              <text class="hseg-text"><textPath href="#hRightArc" startOffset="50%" text-anchor="middle">Use-Nutzung</textPath></text>
+              <text class="hseg-text"><textPath href="#hLeftArc" startOffset="50%" text-anchor="middle">Post-Use-Lebensende</textPath></text>
+            </g>
+
+            <!-- BUILDING IMAGE -->
+            <g>
+              <image href="building.png" x="15" y="45" width="470" height="450"
+                     preserveAspectRatio="xMidYMid meet"/>
+            </g>
+          </svg>
+        </div>
+
+        <h1>RE Tool</h1>
+        <p data-i18n="retool.subtitle">CO₂ savings potential</p>
+      </div>
+
+      <!-- ===== BUILDING NAVIGATOR ===== -->
+      <section class="card building-nav-card">
+        <div class="card-title" data-i18n="retool.nav.title">Building Navigator</div>
+
+        <label class="field field-full">
+          <span data-i18n="retool.field.building_name">Building Name</span>
+          <input id="buildingNameInput" type="text" value="My Building" placeholder="Building name" data-i18n-attr="placeholder:retool.ph.building_name" />
+        </label>
+
+        <div class="field-grid">
+          <label class="field">
+            <span data-i18n="retool.field.location">Location</span>
+            <input id="buildingLocationInput" type="text" placeholder="City, Country" data-i18n-attr="placeholder:retool.ph.location" />
+          </label>
+          <label class="field">
+            <span data-i18n="retool.field.project_type">Project Type</span>
+            <select id="buildingTypeSelect">
+              <option value="office" data-i18n="retool.opt.office">Office</option>
+              <option value="residential" data-i18n="retool.opt.residential">Residential</option>
+              <option value="commercial" data-i18n="retool.opt.commercial">Commercial</option>
+              <option value="educational" data-i18n="retool.opt.educational">Educational</option>
+              <option value="other" data-i18n="retool.opt.other">Other</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="building-tree" id="buildingTree"></div>
+
+        <div class="export-import-row">
+          <button id="exportProjectBtn" class="btn" data-i18n="retool.export">📥 Export</button>
+          <button id="importProjectBtn" class="btn" data-i18n="retool.import">📤 Import</button>
+          <input id="importFileInput" type="file" accept=".json" style="display:none;" />
+        </div>
+
+        <button id="addFloorBtn" class="btn" data-i18n="retool.add_floor">+ Add Floor</button>
+
+        <div class="view-mode-toggle">
+          <span class="view-mode-label" data-i18n="retool.lca_mode">LCA Mode:</span>
+          <button id="viewModeRoomBtn" class="btn view-mode-btn active" data-i18n="retool.mode_room">Room</button>
+          <button id="viewModeBuildingBtn" class="btn view-mode-btn" data-i18n="retool.mode_building">Building</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-title" data-i18n="retool.room.title">Room Details</div>
+
+        <label class="field field-full">
+          <span data-i18n="retool.field.room_name">Room Name</span>
+          <input id="roomNameInput" type="text" value="My Premium Room" placeholder="Enter room name" data-i18n-attr="placeholder:retool.ph.room_name" />
+        </label>
+
+        <div class="field-grid">
+          <label class="field">
+            <span data-i18n="retool.field.length">Length (m)</span>
+            <input id="lengthInput" type="number" min="2" max="100" step="0.1" value="5" />
+          </label>
+
+          <label class="field">
+            <span data-i18n="retool.field.width">Width (m)</span>
+            <input id="widthInput" type="number" min="2" max="100" step="0.1" value="10" />
+          </label>
+
+          <label class="field field-full">
+            <span data-i18n="retool.field.height">Height (m)</span>
+            <input id="heightInput" type="number" min="2.2" max="8" step="0.1" value="3" />
+          </label>
+        </div>
+
+        <button id="buildBtn" class="btn btn-primary" data-i18n="retool.generate_room">Generate Room</button>
+        <div id="dimensionReadout" class="meta-line">Size: —</div>
+      </section>
+
+      <section class="card">
+        <div class="card-title" data-i18n="retool.components.title">Components</div>
+        <div id="componentRows" class="component-rows"></div>
+
+        <div class="help-text" data-i18n="retool.components.help">
+          Select components from here only. (3D click is disabled to prevent accidental hide/show.)
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-title" data-i18n="retool.viewer.title">Room viewer</div>
+        <div class="actions-row">
+          <button id="outsideBtn" class="btn" data-i18n="retool.viewer.outside">Outside</button>
+          <button id="insideBtn" class="btn" data-i18n="retool.viewer.inside">Inside</button>
+          <button id="resetBtn" class="btn" data-i18n="retool.viewer.reset">Reset</button>
+        </div>
+      </section>
+
+      <section class="card status-card">
+        <div class="status-line">
+          <span class="status-label" data-i18n="retool.status.room_name">Room name</span>
+          <span id="roomNameReadout" class="status-value">My Premium Room</span>
+        </div>
+        <div class="status-line">
+          <span class="status-label" data-i18n="retool.status.selected">Selected components</span>
+          <span id="selectionReadout" class="status-value">None</span>
+        </div>
+      </section>
+    </aside>
+
+    <main id="viewerShell" class="viewer-shell">
+      <div class="viewer-topbar">
+        <div id="viewerRoomTitle" class="top-pill">My Room</div>
+        <div class="top-pill subtle" data-i18n="retool.viewer.subtitle">CO₂ savings potential • Multi-select Components</div>
+      </div>
+
+      <div id="viewer3d"></div>
+
+      <div class="viewer-footer">
+        <button id="goScenariosBtn" class="btn btn-accent" disabled data-i18n="retool.go_scenarios">
+          Select RE-Strategies for selected Lindner products
+        </button>
+        <div class="viewer-footer-note" data-i18n="retool.viewer.tip">
+          Tip: Select components (and their areas) first, then choose RE-Strategies.
+        </div>
+      </div>
+    </main>
+
+    <section id="scenarioStage" class="scenario-stage" aria-hidden="true">
+      <div class="scenario-header">
+        <div class="scenario-title">
+          <h2 data-i18n="retool.scenario.title">Choose RE-Strategies</h2>
+          <p data-i18n="retool.scenario.subtitle">Pick one scenario per selected component to calculate total CO₂ savings potential.</p>
+        </div>
+        <div class="scenario-actions">
+          <button id="backToRoomBtn" class="btn" data-i18n="retool.back_to_room">Back to Room</button>
+        </div>
+      </div>
+
+      <div class="scenario-grid">
+        <div class="scenario-left">
+          <div class="scenario-card">
+            <div class="scenario-card-title" data-i18n="retool.scenario.selected_components">Selected Components</div>
+            <div id="scenarioList" class="scenario-list"></div>
+            <button id="showTotalBtn" class="btn btn-primary" disabled data-i18n="retool.show_total">
+              Show total CO₂ savings potential
+            </button>
+          </div>
+        </div>
+
+        <div class="scenario-right">
+          <div id="scenarioDescCard" class="scenario-card">
+            <div class="scenario-card-title" data-i18n="retool.scenario.room_details">Room details</div>
+            <div id="scenarioDescription" class="scenario-desc" data-i18n="retool.scenario.desc_placeholder">
+              Select a scenario ring to see the description here.
+            </div>
+          </div>
+
+          <div id="totalCard" class="scenario-card total-card hidden">
+            <div class="scenario-card-title" data-i18n="retool.total.title">Total CO₂ savings potential</div>
+            <div class="total-wrap">
+
+              <div class="total-donut">
+                <div id="totalDonut" class="donut"></div>
+              </div>
+
+              <div class="total-metrics">
+                <div class="metric">
+                  <div class="metric-label" data-i18n="retool.metric.initial">Kg CO₂ Initial</div>
+                  <div id="totalKgWithout" class="metric-value">—</div>
+                </div>
+
+                <div class="metric">
+                  <div class="metric-label" data-i18n="retool.metric.after">Kg CO₂ After RE</div>
+                  <div id="totalKg" class="metric-value">—</div>
+                </div>
+
+                <div class="metric savings">
+                  <div class="metric-label" data-i18n="retool.metric.saved">Kg CO₂ saved</div>
+                  <div id="totalKgSaved" class="metric-value">—</div>
+                </div>
+
+                <div class="metric">
+                  <div class="metric-label" data-i18n="retool.metric.ebf">EBF Energiebezugsfläche (energy-reference floor area)</div>
+                  <div id="totalEbf" class="metric-value">—</div>
+                </div>
+
+              </div>
+            </div>
+
+            <div class="total-actions">
+              <button id="resetScenariosBtn" class="btn" data-i18n="retool.change_scenario">Change scenario selection</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <script type="module" src="app.js"></script>
+<!-- ===== Localization Platform — RE Tool (static UI + runtime). Inherits shared app.locale; switcher kept for testing. ===== -->
+<script type="module">
+  import { boot } from "/platform/localization/boot.js";
+  import { DomBinder } from "/platform/localization/dom-binder.js";
+  boot().then(async ({ L10n }) => {
+    await L10n.loadNamespace("retool");
+    const binder = new DomBinder(L10n);
+    binder.bind();
+    window.__l10nApply = (el) => binder.apply(el || document);
+    L10n.on("change", () => { if (window.__retoolOnLangChange) window.__retoolOnLangChange(); });
+    binder.apply(document);
+    if (window.__retoolOnLangChange) window.__retoolOnLangChange();
+  });
+</script>
+</body>
+</html>

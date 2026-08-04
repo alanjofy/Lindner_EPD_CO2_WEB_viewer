@@ -1,0 +1,54 @@
+{
+  "versioncenter.header.tag": "Version Center",
+  "versioncenter.tabs.overview": "Overview",
+  "versioncenter.tabs.applications": "Applications",
+  "versioncenter.tabs.releases": "Release History",
+  "versioncenter.tabs.roadmap": "Roadmap",
+  "versioncenter.tabs.about": "About",
+
+  "versioncenter.live.heading": "Live Status",
+  "versioncenter.live.environment": "Environment",
+  "versioncenter.live.language": "Language",
+  "versioncenter.live.refresh": "Refresh",
+  "versioncenter.live.checking": "Checking…",
+  "versioncenter.live.reachable": "Reachable",
+  "versioncenter.live.unreachable": "Unreachable",
+  "versioncenter.live.no_backend": "Static — no backend",
+
+  "versioncenter.overview.heading": "NB Platform",
+  "versioncenter.overview.build_date": "Build date",
+  "versioncenter.overview.release_date": "Release date",
+
+  "versioncenter.status.development": "Development",
+  "versioncenter.status.beta": "Beta",
+  "versioncenter.status.production-ready": "Production Ready",
+
+  "versioncenter.fields.major_features": "Major Features",
+  "versioncenter.fields.architecture": "Architecture",
+  "versioncenter.fields.user_features": "User Features",
+  "versioncenter.fields.admin_features": "Administrator Features",
+  "versioncenter.fields.technical_highlights": "Technical Highlights",
+  "versioncenter.fields.whats_new": "What's New",
+  "versioncenter.fields.known_limitations": "Known Limitations",
+  "versioncenter.fields.planned_next": "Planned Next Release",
+
+  "versioncenter.actions.expand": "View details",
+  "versioncenter.actions.collapse": "Hide details",
+  "versioncenter.actions.launch": "Launch",
+
+  "versioncenter.releases.filter_all": "All applications",
+  "versioncenter.releases.empty": "No releases recorded yet.",
+
+  "versioncenter.roadmap.empty": "Nothing planned yet.",
+
+  "versioncenter.about.technologies": "Technologies",
+  "versioncenter.about.languages": "Supported Languages",
+  "versioncenter.about.backend": "Backend",
+  "versioncenter.about.database": "Database",
+  "versioncenter.about.deployment": "Deployment",
+  "versioncenter.about.copyright": "Copyright",
+  "versioncenter.about.department": "Department",
+
+  "versioncenter.loading": "Loading version data…",
+  "versioncenter.load_error": "Some version data couldn't be loaded."
+}

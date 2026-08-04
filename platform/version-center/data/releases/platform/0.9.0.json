@@ -1,0 +1,44 @@
+{
+  "version": "0.9.0",
+  "releaseDate": "2026-07-14",
+  "buildDate": "2026-07-14",
+  "status": "beta",
+  "description": {
+    "en": "NB Platform is the shared shell binding CO₂ Compass, RE Tool and Service Hub together: the Workspace hub, cross-tool DE/EN localization runtime, and now the Version Center.",
+    "de": "NB Platform ist die gemeinsame Hülle, die CO₂ Compass, RE Tool und Service Hub verbindet: der Workspace-Hub, die werkzeugübergreifende DE/EN-Lokalisierungs-Laufzeitumgebung und nun das Version Center."
+  },
+  "majorFeatures": [
+    { "en": "Workspace hub linking all NB Platform applications", "de": "Workspace-Hub, der alle NB-Platform-Anwendungen verbindet" },
+    { "en": "Shared localization runtime (bootstrap, t(), setLang(), lazy namespace loading)", "de": "Gemeinsame Lokalisierungs-Laufzeitumgebung (bootstrap, t(), setLang(), verzögertes Laden von Namespaces)" },
+    { "en": "Version Center: live platform status plus an immutable release archive", "de": "Version Center: Live-Plattformstatus sowie unveränderliches Release-Archiv" }
+  ],
+  "architectureSummary": {
+    "en": "Static HTML/CSS/JS shell with no build step. Localization runtime lives at platform/localization/; Version Center lives at platform/version-center/, both consumed identically by every tool.",
+    "de": "Statische HTML/CSS/JS-Hülle ohne Build-Schritt. Die Lokalisierungs-Laufzeitumgebung liegt unter platform/localization/, das Version Center unter platform/version-center/ — beide werden von jedem Tool identisch genutzt."
+  },
+  "userFeatures": [
+    { "en": "One Workspace to launch every NB Platform tool", "de": "Ein Workspace, um jedes NB-Platform-Tool zu starten" },
+    { "en": "Consistent DE/EN switching across tools", "de": "Konsistentes DE/EN-Umschalten über alle Tools hinweg" },
+    { "en": "One place to check what's running and what changed — the Version Center", "de": "Eine Stelle, um zu sehen, was läuft und was sich geändert hat — das Version Center" }
+  ],
+  "adminFeatures": null,
+  "technicalHighlights": [
+    { "en": "Localization catalogs are lazily loaded, cached and fail-soft on a missing file", "de": "Lokalisierungs-Kataloge werden verzögert geladen, zwischengespeichert und fallen bei fehlender Datei fehlertolerant zurück" },
+    { "en": "Version Center release data is append-only JSON — later releases never modify earlier ones", "de": "Die Release-Daten des Version Centers sind unveränderliches, nur ergänzbares JSON — spätere Releases ändern frühere nie" }
+  ],
+  "whatsNew": [
+    { "en": "Version Center added as a first-class Workspace application", "de": "Version Center als vollwertige Workspace-Anwendung hinzugefügt" },
+    { "en": "Stage 3C: shared shell localization wiring landed on the Workspace hub", "de": "Stage 3C: gemeinsame Shell-Lokalisierung im Workspace-Hub angebunden" }
+  ],
+  "knownLimitations": [
+    { "en": "Module-level localization wiring for the CO₂ Compass calculators is uncommitted in the working tree", "de": "Die Lokalisierungsanbindung der CO₂-Compass-Rechnermodule ist im Arbeitsverzeichnis noch nicht committet" },
+    { "en": "RE Tool and Service Hub are not yet under version control", "de": "RE Tool und Service Hub sind noch nicht in der Versionsverwaltung" }
+  ],
+  "plannedNextRelease": {
+    "targetVersion": "1.0.0",
+    "summary": {
+      "en": "Commit RE Tool and Service Hub, land the remaining localization wiring, then promote the platform shell to 1.0.0 alongside the two tools it's waiting on.",
+      "de": "RE Tool und Service Hub einchecken, die verbleibende Lokalisierungsanbindung fertigstellen und die Plattform-Shell anschließend gemeinsam mit den beiden wartenden Tools auf 1.0.0 heben."
+    }
+  }
+}

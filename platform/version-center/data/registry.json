@@ -1,0 +1,30 @@
+{
+  "platform": {
+    "name": "NB Platform",
+    "iconGlyph": "compass",
+    "launchUrl": "/tool/tool.html",
+    "hasAdmin": false,
+    "healthCheckUrl": null
+  },
+  "co2-compass": {
+    "name": "CO₂ Compass",
+    "iconGlyph": "compass",
+    "launchUrl": "/compass-loading.html",
+    "hasAdmin": false,
+    "healthCheckUrl": null
+  },
+  "re-tool": {
+    "name": "RE Tool",
+    "iconGlyph": "recycle",
+    "launchUrl": "/REtool/index.html",
+    "hasAdmin": false,
+    "healthCheckUrl": null
+  },
+  "service-hub": {
+    "name": "Service Hub",
+    "iconGlyph": "grid",
+    "launchUrl": "http://localhost:8080/",
+    "hasAdmin": true,
+    "healthCheckUrl": "http://localhost:8080/api/leistungen"
+  }
+}

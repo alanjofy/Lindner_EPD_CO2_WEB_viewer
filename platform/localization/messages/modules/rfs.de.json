@@ -1,0 +1,12 @@
+{
+  "rfs.division": "Hohlraumboden-System",
+  "rfs.switcher.lindner_products": "Lindner Produkte",
+  "rfs.competitor.market_comparison": "Hohlraumboden-System — Marktvergleich",
+  "rfs.competitor.division_badge": "Bereich: Hohlraumboden-System",
+  "rfs.competitor.not_available": "Der Wettbewerbsvergleich für das Hohlraumboden-System ist noch nicht verfügbar.",
+  "rfs.competitor.welcome_text": "Wählen Sie oben Produktfamilie, Wettbewerber und Variante, um den Vergleich zu laden.",
+  "rfs.toggle.include_pedestal": "Stütze einbeziehen",
+  "rfs.pedestal.default_scenario_note": "Für die Stütze gilt das Standard-Entsorgungsszenario (95 % Recycling · 5 % Deponie).",
+  "rfs.meta.pedestal": "Stütze",
+  "rfs.footer.status": "Hohlraumboden-System-Tool aktiv"
+}

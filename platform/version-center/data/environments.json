@@ -1,0 +1,5 @@
+[
+  { "pattern": "localhost", "label": { "en": "Local Development", "de": "Lokale Entwicklung" } },
+  { "pattern": "127.0.0.1", "label": { "en": "Local Development", "de": "Lokale Entwicklung" } },
+  { "pattern": "*", "label": { "en": "Production", "de": "Produktion" } }
+]

@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Raised Floor System — CO₂ Compass — Lindner Nachhaltiges Bauen</title>
+<meta name="description" content="Combined LCA analysis for a Lindner Raised Floor System (floor panel + pedestal). Part of CO₂ Compass.">
+<meta property="og:title" content="Raised Floor System — CO₂ Compass">
+<meta property="og:description" content="Combined lifecycle assessment dashboard for a raised floor panel installed on pedestals.">
+<meta property="og:image" content="../compass-body.png">
+<link rel="icon" href="../compass-body.png">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<!-- Lindner Design System -->
+<link rel="stylesheet" href="../lindner-theme.css">
+<link rel="stylesheet" href="../lindner-dashboard.css">
+
+<!-- Reuse Boden's result-tile / chart / total-grid / welcome / scenario styles
+     (same visual language, no duplication — this page is Boden's UI with one
+     additional optional "Include Pedestal" configuration block). -->
+<link rel="stylesheet" href="../boden/style.css">
+
+<!-- Raised Floor System specific styles (pedestal add-on toggle only) -->
+<link rel="stylesheet" href="style.css">
+
+<!-- ARIA styles -->
+<link rel="stylesheet" href="../aria/aria.css">
+
+<!-- PDF library -->
+<script src="../boden/jspdf.umd.min.js"></script>
+</head>
+<body class="lindner-dashboard">
+
+<!-- Lindner shared background (matches welcome/tool/main exactly) -->
+<div class="lindner-bg"></div>
+<div class="lindner-grain"></div>
+
+<div class="page-shell">
+
+  <!-- ════════════════════════════════════════════════════════════
+       HEADER — matches main.html / boden exactly
+       ════════════════════════════════════════════════════════════ -->
+  <header class="lindner-header">
+    <div class="header-left">
+      <a class="lindner-header-logo" href="../main.html" aria-label="Back to CO₂ Compass" data-i18n-attr="aria-label:common.header.back_to_compass">
+        <img src="../tool/lindner-logo.png" alt="Lindner">
+      </a>
+      <div class="header-divider" aria-hidden="true"></div>
+      <a class="header-compass" href="../main.html" aria-label="Back to CO₂ Compass" data-i18n-attr="aria-label:common.header.back_to_compass">
+        <img class="body-mini" src="../compass-body.png" alt="">
+        <img class="needle-mini" src="../compass-needle.png" alt="">
+      </a>
+    </div>
+    <div class="header-right">
+      <span class="lindner-header-tag"><span data-i18n="common.header.brand_tag">Nachhaltiges Bauen</span> · <span data-i18n="rfs.division">Raised Floor System</span></span>
+      <button id="themeToggle" class="dash-theme-toggle" type="button" aria-label="Toggle color theme" data-i18n-attr="aria-label:common.theme.toggle">
+        <span class="dash-theme-toggle-track"><span class="dash-theme-toggle-thumb"></span></span>
+        <span id="themeLabel">Light</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ════════════════════════════════════════════════════════════
+       ACTION BAR — identical pattern to Boden: competitor toggle on the
+       left, download/export buttons on the right. Competitor calculations
+       are not implemented for this page — the panel is a placeholder.
+       ════════════════════════════════════════════════════════════ -->
+  <section class="dash-action-bar-wrap">
+    <div class="dash-action-bar dash-action-bar-split">
+      <!-- LEFT: competitor toggle -->
+      <button id="cmpToggleBtn" class="dash-btn dash-btn-ghost" type="button" aria-pressed="false">
+        <svg viewBox="0 0 20 20" width="14" height="14" fill="none">
+          <circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.6" opacity=".8"/>
+          <path d="M10 6v4l3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>
+        </svg>
+        <span id="cmpToggleLabel">Competitor Analysis</span>
+      </button>
+
+      <!-- RIGHT: existing buttons -->
+      <div class="dash-action-bar-right">
+        <a id="epdDownloadBtn" class="dash-btn dash-btn-secondary disabled" href="#" aria-disabled="true">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+          </svg>
+          <span data-i18n="common.actions.download_epd">Download EPD</span>
+        </a>
+        <a id="reportDownloadBtn" class="dash-btn dash-btn-secondary disabled" href="#" aria-disabled="true">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>
+          </svg>
+          <span data-i18n="common.actions.download_report">Download LCA Report</span>
+        </a>
+        <button id="exportPdfBtn" class="dash-btn dash-btn-primary disabled" type="button" aria-disabled="true">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <path d="M14 2v6h6"/>
+          </svg>
+          <span data-i18n="common.actions.export_pdf">Export Custom PDF</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════════════
+       TOOL SWITCHER — identical pattern to Boden
+       ════════════════════════════════════════════════════════════ -->
+  <div class="tool-switcher" id="toolSwitcher" style="display:none;">
+    <div class="tool-switcher-inner">
+      <div class="tool-tab tool-tab-active">
+        <svg class="tool-tab-icon" viewBox="0 0 20 20" width="20" height="20" fill="none">
+          <rect x="2" y="2" width="7" height="7" rx="1.5" fill="currentColor" opacity=".9"/>
+          <rect x="11" y="2" width="7" height="7" rx="1.5" fill="currentColor" opacity=".5"/>
+          <rect x="2" y="11" width="7" height="7" rx="1.5" fill="currentColor" opacity=".5"/>
+          <rect x="11" y="11" width="7" height="7" rx="1.5" fill="currentColor" opacity=".3"/>
+        </svg>
+        <div class="tool-tab-text">
+          <span class="tool-tab-label" data-i18n="rfs.switcher.lindner_products">Lindner Products</span>
+          <span class="tool-tab-sub" data-i18n="rfs.division">Raised Floor System</span>
+        </div>
+        <span class="tool-tab-badge" data-i18n="boden.switcher.active">Active</span>
+      </div>
+      <button type="button" id="competitorTabBtn" class="tool-tab tool-tab-link" aria-pressed="false" style="display:none;">
+        <svg class="tool-tab-icon" viewBox="0 0 20 20" width="20" height="20" fill="none">
+          <circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.6" opacity=".7"/>
+          <path d="M10 6v4l3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>
+        </svg>
+        <div class="tool-tab-text">
+          <span class="tool-tab-label" data-i18n="common.actions.competitor_analysis">Competitor Analysis</span>
+          <span class="tool-tab-sub" data-i18n="rfs.competitor.market_comparison">Raised Floor System — Market Comparison</span>
+        </div>
+        <svg class="tool-tab-arrow" viewBox="0 0 24 24" width="18" height="18" fill="none">
+          <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════════
+       COMPETITOR PANEL — fully functional. Same structure as the Lindner
+       panel below (config -> welcome -> product/technical/scenario cards
+       -> results -> chart) so the shared rendering functions in script.js
+       (renderProductOverview / renderResults / renderMainBarChart / every
+       tile & chart builder) work unmodified against this DOM too — only
+       the ids are cmp_-prefixed and the data source differs.
+       ════════════════════════════════════════════════════════════ -->
+  <section id="competitorPanel" class="competitor-panel" style="display:none">
+    <div class="dash-card config-panel">
+      <div class="competitor-panel-head">
+        <div>
+          <p class="dash-kicker" data-i18n="common.actions.competitor_analysis">Competitor Analysis</p>
+          <h3 class="dash-heading" data-i18n="rfs.competitor.market_comparison">Raised Floor System — Market Comparison</h3>
+        </div>
+        <span class="competitor-division-badge" data-i18n="rfs.competitor.division_badge">Division: Raised Floor System</span>
+      </div>
+      <div class="filters-grid">
+        <label class="dash-form-field">
+          <span class="dash-form-label" data-i18n="boden.field.product_family">Product Family</span>
+          <select id="cmp_productFamilySelect" class="dash-select"><option value="">Select product family</option></select>
+        </label>
+        <label class="dash-form-field">
+          <span class="dash-form-label" data-i18n="boden.field.competitor">Competitor</span>
+          <select id="cmp_competitorSelect" class="dash-select" disabled><option value="">Select competitor</option></select>
+        </label>
+        <label class="dash-form-field">
+          <span class="dash-form-label" data-i18n="boden.field.product_variant">Product Variant</span>
+          <select id="cmp_productVariantSelect" class="dash-select" disabled><option value="">Select product variant</option></select>
+        </label>
+      </div>
+      <div id="cmp_selectionSummary" class="dash-summary">Choose a product family to begin.</div>
+
+      <!-- Competitor pedestal add-on — same optional-system philosophy as
+           the Lindner side. Competitor pedestal data exists (division
+           "Floor Pedestals"), so it is included here rather than deferred. -->
+      <div class="pedestal-addon">
+        <label class="rfs-toggle pedestal-addon-toggle">
+          <input type="checkbox" id="cmp_includePedestalToggle">
+          <span class="rfs-toggle-track"><span class="rfs-toggle-thumb"></span></span>
+          <span data-i18n="rfs.toggle.include_pedestal">Include Pedestal</span>
+        </label>
+        <div id="cmp_pedestalAddonBody" class="pedestal-addon-body">
+          <div class="pedestal-addon-inner">
+            <div class="filters-grid">
+              <label class="dash-form-field">
+                <span class="dash-form-label" data-i18n="stutzen.field.classification">Classification</span>
+                <select id="cmp_classificationSelect" class="dash-select"><option value="">Select classification</option></select>
+              </label>
+              <label class="dash-form-field">
+                <span class="dash-form-label" data-i18n="boden.field.competitor">Competitor</span>
+                <select id="cmp_pedestalCompetitorSelect" class="dash-select" disabled><option value="">Select competitor</option></select>
+              </label>
+              <label class="dash-form-field">
+                <span class="dash-form-label" data-i18n="stutzen.field.variant">Variant</span>
+                <select id="cmp_pedestalVariantSelect" class="dash-select" disabled><option value="">Select variant</option></select>
+              </label>
+            </div>
+            <div id="cmp_pedestalSelectionSummary" class="dash-summary">Choose a classification to begin.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <section id="cmp_welcomePanel" class="dash-card welcome-panel">
+      <div class="welcome-icon" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="56" height="56" fill="none">
+          <circle cx="32" cy="32" r="28" stroke="#23B9D6" stroke-width="2" opacity="0.5"/>
+          <circle cx="32" cy="32" r="20" stroke="#E40428" stroke-width="2" opacity="0.7"/>
+          <path d="M32 18 L38 32 L32 46 L26 32 Z" fill="#E40428" opacity="0.9"/>
+          <circle cx="32" cy="32" r="3" fill="#23B9D6"/>
+        </svg>
+      </div>
+      <h3 class="welcome-title" data-i18n="dashboard.welcome.title">Start your lifecycle analysis</h3>
+      <p class="welcome-text" data-i18n="rfs.competitor.welcome_text">Select a product family, competitor and variant above to load the comparison.</p>
+    </section>
+
+    <main id="cmp_mainLayout" class="main-layout hidden-until-ready">
+      <section class="left-column">
+        <article class="dash-card product-card">
+          <div class="section-head"><div><p class="dash-kicker" data-i18n="dashboard.kicker.overview">Overview</p><h3 class="dash-heading-sm" data-i18n="dashboard.heading.product_profile">Product Profile</h3></div></div>
+          <div class="product-layout">
+            <div class="product-visual-frame">
+              <img id="cmp_productImage" src="" alt="Selected product" />
+              <div id="cmp_productImagePlaceholder" class="image-placeholder">Product image will appear here</div>
+            </div>
+            <div class="product-meta-stack">
+              <div class="meta-card">
+                <span class="meta-kicker" data-i18n="dashboard.meta.selected_product">Selected product</span>
+                <h4 id="cmp_selectedProductType">—</h4>
+                <p id="cmp_selectedProductVariant">Select a variant to load its profile.</p>
+              </div>
+              <div class="meta-pill-grid">
+                <div class="meta-pill"><span data-i18n="dashboard.meta.epd_issue_date">EPD issue date</span><strong id="cmp_issueDateValue">—</strong></div>
+                <div class="meta-pill"><span data-i18n="dashboard.meta.epd_valid_to">EPD valid to</span><strong id="cmp_validToValue">—</strong></div>
+                <div class="meta-pill"><span data-i18n="rfs.meta.pedestal">Pedestal</span><strong id="cmp_pedestalMetaValue">—</strong></div>
+              </div>
+            </div>
+          </div>
+        </article>
+        <article class="dash-card technical-card">
+          <div class="section-head"><div><p class="dash-kicker" data-i18n="dashboard.kicker.key_details">Key Product Details</p><h3 class="dash-heading-sm" data-i18n="dashboard.heading.technical_data">Technical data</h3></div></div>
+          <div id="cmp_technicalGrid" class="metrics-grid empty-grid"><div class="dash-empty" data-i18n="dashboard.empty.technical">Technical details will load here.</div></div>
+        </article>
+        <article class="dash-card scenario-card">
+          <div class="section-head"><div><p class="dash-kicker" data-i18n="dashboard.kicker.available_scenarios">Available scenarios</p><h3 class="dash-heading-sm" data-i18n="dashboard.heading.scenario_selection">Scenario Selection</h3></div></div>
+          <div id="cmp_scenarioList" class="scenario-list empty-grid"><div class="dash-empty" data-i18n="dashboard.empty.scenario">Scenario details will appear here.</div></div>
+        </article>
+      </section>
+      <section class="right-column">
+        <article class="dash-card results-card">
+          <div class="section-head"><div><p class="dash-kicker" data-i18n="dashboard.kicker.lifecycle_results">Lifecycle results</p><h3 class="dash-heading-sm" data-i18n="dashboard.heading.module_results">Module Results</h3></div></div>
+          <div id="cmp_scenarioPicker" class="scenario-picker"></div>
+          <div id="cmp_resultsLifecycleGrid" class="results-lifecycle-grid empty-grid">
+            <div class="dash-empty" data-i18n="boden.empty.results_variant">Choose a product variant to display lifecycle results.</div>
+          </div>
+        </article>
+      </section>
+    </main>
+    <section id="cmp_bottomSection" class="bottom-section hidden-until-ready">
+      <article class="dash-card chart-card">
+        <div class="chart-card-head">
+          <div class="chart-head-row">
+            <div><p class="dash-kicker" data-i18n="dashboard.kicker.dynamic_graph">Dynamic graph</p><h3 class="dash-heading-sm" data-i18n="dashboard.heading.module_bar_graph">Module Bar Graph</h3></div>
+            <div class="chart-view-toggle">
+              <button class="chart-view-btn active" data-view="modules" data-i18n="dashboard.chart.view_modules">Modules</button>
+              <button class="chart-view-btn" data-view="a1c4" data-i18n="dashboard.chart.view_a1c4">A1-C4 &amp; Net Carbon</button>
+            </div>
+          </div>
+        </div>
+        <div id="cmp_mainBarChart" class="module-bar-chart empty-grid">
+          <div class="dash-empty" data-i18n="boden.empty.graph_variant">Choose a product variant to display the graph.</div>
+        </div>
+      </article>
+    </section>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════════════
+       MAIN CONFIG PANEL — identical to Boden's, plus one optional
+       "Include Pedestal" add-on block (collapsed until toggled on)
+       ════════════════════════════════════════════════════════════ -->
+  <section class="dash-card config-panel" id="mainConfigPanel">
+    <div class="filters-grid">
+      <label class="dash-form-field">
+        <span class="dash-form-label" data-i18n="boden.field.floor_type">Floor Type</span>
+        <select id="floorTypeSelect" class="dash-select"><option value="">Select floor type</option></select>
+      </label>
+      <label class="dash-form-field">
+        <span class="dash-form-label" data-i18n="boden.field.product_type">Product Type</span>
+        <select id="productTypeSelect" class="dash-select" disabled><option value="">Select product type</option></select>
+      </label>
+      <label class="dash-form-field">
+        <span class="dash-form-label" data-i18n="boden.field.product_variant">Product Variant</span>
+        <select id="productVariantSelect" class="dash-select" disabled><option value="">Select product variant</option></select>
+      </label>
+    </div>
+    <div id="selectionSummary" class="dash-summary">Choose a floor type to begin.</div>
+
+    <!-- Pedestal add-on — one optional row, collapsed by default -->
+    <div class="pedestal-addon">
+      <label class="rfs-toggle pedestal-addon-toggle">
+        <input type="checkbox" id="includePedestalToggle">
+        <span class="rfs-toggle-track"><span class="rfs-toggle-thumb"></span></span>
+        <span data-i18n="rfs.toggle.include_pedestal">Include Pedestal</span>
+      </label>
+      <div id="pedestalAddonBody" class="pedestal-addon-body">
+        <div class="pedestal-addon-inner">
+          <div id="pedestalCascade" class="filters-grid">
+            <label class="dash-form-field">
+              <span class="dash-form-label" data-i18n="stutzen.field.classification">Classification</span>
+              <select id="classificationSelect" class="dash-select"><option value="">Select classification</option></select>
+            </label>
+            <label class="dash-form-field">
+              <span class="dash-form-label" data-i18n="stutzen.field.pedestal_type">Pedestal Type</span>
+              <select id="pedestalSelect" class="dash-select" disabled><option value="">Select pedestal type</option></select>
+            </label>
+            <label class="dash-form-field">
+              <span class="dash-form-label" data-i18n="stutzen.field.variant">Variant</span>
+              <select id="variantSelect" class="dash-select" disabled><option value="">Select variant</option></select>
+            </label>
+          </div>
+          <div id="pedestalSelectionSummary" class="dash-summary">Choose a classification to begin.</div>
+          <p class="rfs-pedestal-note" data-i18n="rfs.pedestal.default_scenario_note">Pedestal uses its default end-of-life scenario (95% Recycling · 5% landfilling).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════════════
+       MAIN DASHBOARD — identical structure to Boden
+       ════════════════════════════════════════════════════════════ -->
+  <div id="lindnerView">
+
+    <!-- Welcome / empty-state panel — shown until a product is selected -->
+    <section id="welcomePanel" class="dash-card welcome-panel">
+      <div class="welcome-icon" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="56" height="56" fill="none">
+          <circle cx="32" cy="32" r="28" stroke="#23B9D6" stroke-width="2" opacity="0.5"/>
+          <circle cx="32" cy="32" r="20" stroke="#E40428" stroke-width="2" opacity="0.7"/>
+          <path d="M32 18 L38 32 L32 46 L26 32 Z" fill="#E40428" opacity="0.9"/>
+          <circle cx="32" cy="32" r="3" fill="#23B9D6"/>
+        </svg>
+      </div>
+      <h3 class="welcome-title" data-i18n="dashboard.welcome.title">Start your lifecycle analysis</h3>
+      <p class="welcome-text" data-i18n="boden.welcome.text">Select a floor type, product type and variant above to load the dashboard.</p>
+      <div class="welcome-steps">
+        <span class="welcome-step"><span class="welcome-step-num">1</span> <span data-i18n="boden.field.floor_type">Floor Type</span></span>
+        <svg class="welcome-step-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="welcome-step"><span class="welcome-step-num">2</span> <span data-i18n="boden.field.product_type">Product Type</span></span>
+        <svg class="welcome-step-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="welcome-step"><span class="welcome-step-num">3</span> <span data-i18n="boden.step.variant">Variant</span></span>
+      </div>
+    </section>
+
+    <main id="lindnerMainLayout" class="main-layout hidden-until-ready">
+      <section class="left-column">
+        <article class="dash-card product-card">
+          <div class="section-head"><div><p class="dash-kicker" data-i18n="dashboard.kicker.overview">Overview</p><h3 class="dash-heading-sm" data-i18n="dashboard.heading.product_profile">Product Profile</h3></div></div>
+          <div class="product-layout">
+            <div class="product-visual-frame">
+              <img id="productImage" src="" alt="Selected product" />
+              <div id="productImagePlaceholder" class="image-placeholder">Product image will appear here</div>
+            </div>
+            <div class="product-meta-stack">
+              <div class="meta-card">
+                <span class="meta-kicker" data-i18n="dashboard.meta.selected_product">Selected product</span>
+                <h4 id="selectedProductType">—</h4>
+                <p id="selectedProductVariant">Select a product variant to load its profile.</p>
+              </div>
+              <div class="meta-pill-grid">
+                <div class="meta-pill"><span data-i18n="dashboard.meta.epd_issue_date">EPD issue date</span><strong id="issueDateValue">—</strong></div>
+                <div class="meta-pill"><span data-i18n="dashboard.meta.epd_valid_to">EPD valid to</span><strong id="validToValue">—</strong></div>
+                <div class="meta-pill"><span data-i18n="rfs.meta.pedestal">Pedestal</span><strong id="pedestalMetaValue">—</strong></div>
+              </div>
+            </div>
+          </div>
+        </article>
+        <article class="dash-card technical-card">
+          <div class="section-head"><div><p class="dash-kicker" data-i18n="dashboard.kicker.key_details">Key Product Details</p><h3 class="dash-heading-sm" data-i18n="dashboard.heading.technical_data">Technical data</h3></div></div>
+          <div id="technicalGrid" class="metrics-grid empty-grid"><div class="dash-empty" data-i18n="dashboard.empty.technical">Technical details will load here.</div></div>
+        </article>
+        <article class="dash-card scenario-card">
+          <div class="section-head"><div><p class="dash-kicker" data-i18n="dashboard.kicker.available_scenarios">Available scenarios</p><h3 class="dash-heading-sm" data-i18n="dashboard.heading.scenario_selection">Scenario Selection</h3></div></div>
+          <div id="scenarioList" class="scenario-list empty-grid"><div class="dash-empty" data-i18n="dashboard.empty.scenario">Scenario details will appear here.</div></div>
+        </article>
+      </section>
+      <section class="right-column">
+        <article class="dash-card results-card">
+          <div class="section-head"><div><p class="dash-kicker" data-i18n="dashboard.kicker.lifecycle_results">Lifecycle results</p><h3 class="dash-heading-sm" data-i18n="dashboard.heading.module_results">Module Results</h3></div></div>
+          <div id="scenarioPicker" class="scenario-picker"></div>
+          <div id="resultsLifecycleGrid" class="results-lifecycle-grid empty-grid">
+            <div class="dash-empty" data-i18n="boden.empty.results_variant">Choose a product variant to display lifecycle results.</div>
+          </div>
+        </article>
+      </section>
+    </main>
+    <section id="bottomSection" class="bottom-section hidden-until-ready">
+      <article class="dash-card chart-card">
+        <div class="chart-card-head">
+          <div class="chart-head-row">
+            <div><p class="dash-kicker" data-i18n="dashboard.kicker.dynamic_graph">Dynamic graph</p><h3 class="dash-heading-sm" data-i18n="dashboard.heading.module_bar_graph">Module Bar Graph</h3></div>
+            <div class="chart-view-toggle">
+              <button class="chart-view-btn active" data-view="modules" data-i18n="dashboard.chart.view_modules">Modules</button>
+              <button class="chart-view-btn" data-view="a1c4" data-i18n="dashboard.chart.view_a1c4">A1-C4 &amp; Net Carbon</button>
+            </div>
+          </div>
+        </div>
+        <div id="mainBarChart" class="module-bar-chart empty-grid">
+          <div class="dash-empty" data-i18n="boden.empty.graph_variant">Choose a product variant to display the graph.</div>
+        </div>
+      </article>
+    </section>
+  </div>
+
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     FOOTER
+     ════════════════════════════════════════════════════════════ -->
+<footer class="lindner-footer">
+  <span class="lindner-footer-tag" data-i18n="common.footer.brand_tag">Lindner · Nachhaltiges Bauen · v1.0 · 2026</span>
+  <span class="footer-status">
+    <span class="footer-status-dot"></span>
+    <span data-i18n="rfs.footer.status">Raised Floor System Tool Active</span>
+  </span>
+</footer>
+
+<!-- ════════════════════════════════════════════════════════════════
+     LINDNER PDF ENGINE (global) + independent Floor/Pedestal engines
+     — must load BEFORE script.js. Engines unchanged.
+     ════════════════════════════════════════════════════════════════ -->
+<script src="../pdf-engine/pdf-assets.js"></script>
+<script src="../pdf-engine/pdf-insight.js"></script>
+<script src="../pdf-engine/pdf-engine.js"></script>
+<script src="../boden/floor-engine.js"></script>
+<script src="../stutzen/pedestal-engine.js"></script>
+<script src="competitor-engine.js"></script>
+
+<!-- Main app script -->
+<script src="script.js"></script>
+
+<!-- ARIA — Sustainability Intelligence -->
+<div id="aria-mount"></div>
+<script src="../aria/aria.js"></script>
+<script>
+  ARIA.init({
+    page: 'raised-floor-system',
+    contextProvider: () => (typeof buildRaisedFloorSystemAriaContext === 'function' ? buildRaisedFloorSystemAriaContext() : {})
+  });
+</script>
+
+<!-- ===== Localization Platform. Inherits shared app.locale; switcher kept for testing. ===== -->
+<script type="module">
+  import { boot } from "/platform/localization/boot.js";
+  import { DomBinder } from "/platform/localization/dom-binder.js";
+  boot().then(async ({ L10n }) => {
+    await Promise.all([
+      L10n.loadNamespace("common"),
+      L10n.loadNamespace("dashboard"),
+      L10n.loadNamespace("branding"),
+      L10n.loadNamespace("boden"),
+      L10n.loadNamespace("stutzen"),
+      L10n.loadNamespace("rfs"),
+      L10n.loadNamespace("impact"),
+      L10n.loadNamespace("standards"),
+      L10n.loadNamespace("units"),
+    ]);
+    const binder = new DomBinder(L10n);
+    binder.bind();
+    window.__l10nApply = (el) => binder.apply(el || document);
+    L10n.on("change", () => { if (window.__rfsOnLangChange) window.__rfsOnLangChange(); });
+    binder.apply(document);
+    if (window.__rfsOnLangChange) window.__rfsOnLangChange();
+  });
+</script>
+</body>
+</html>

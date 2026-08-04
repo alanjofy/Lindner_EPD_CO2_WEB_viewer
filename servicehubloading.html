@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Service Hub — Loading</title>
+<link rel="icon" href="tool/lindner-logo.png">
+<link rel="stylesheet" href="lindner-theme.css">
+
+<!-- Prefetch the real app while ceremony plays -->
+<link rel="prefetch" href="services/dist/index.html">
+
+<style>
+  body { overflow: hidden; }
+
+  .loading-stage {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 30px;
+    transition: opacity 0.5s ease;
+  }
+  .loading-stage.exit-bg { opacity: 0; }
+
+  /* ─── Icon — animated grid tiles ─── */
+  .hub-mark {
+    width: 120px; height: 120px;
+    position: relative;
+  }
+  .hub-tile {
+    position: absolute;
+    width: 50px; height: 50px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--accent-red-soft), rgba(255,45,45,0.12));
+    border: 1px solid rgba(192,0,26,0.35);
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  .hub-tile.t1 { top: 0; left: 0; animation: tileIn 0.5s var(--ease-smooth) 0.2s forwards; }
+  .hub-tile.t2 { top: 0; right: 0; animation: tileIn 0.5s var(--ease-smooth) 0.35s forwards; }
+  .hub-tile.t3 { bottom: 0; left: 0; animation: tileIn 0.5s var(--ease-smooth) 0.5s forwards; }
+  .hub-tile.t4 { bottom: 0; right: 0; animation: tileIn 0.5s var(--ease-smooth) 0.65s forwards; }
+  @keyframes tileIn {
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  /* Centre pulse */
+  .hub-mark::after {
+    content: "";
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(232,0,31,0.7) 0%, transparent 70%);
+    transform: translate(-50%,-50%) scale(0);
+    animation: hubPulse 1s ease-out 0.9s forwards;
+  }
+  @keyframes hubPulse {
+    0% { opacity: 0; transform: translate(-50%,-50%) scale(0); }
+    50% { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%,-50%) scale(2.2); }
+  }
+
+  /* ─── Title ─── */
+  .hub-title {
+    font-family: var(--font-display);
+    font-size: clamp(30px, 4vw, 44px);
+    letter-spacing: 4px;
+    color: var(--text-primary);
+    opacity: 0;
+    transform: translateY(8px);
+    animation: hubTextIn 0.6s var(--ease-smooth) 1.1s forwards;
+  }
+  .hub-sub {
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    opacity: 0;
+    transform: translateY(6px);
+    animation: hubTextIn 0.6s var(--ease-smooth) 1.4s forwards;
+  }
+  @keyframes hubTextIn {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ─── Skip / Replay ─── */
+  .skip-link {
+    position: fixed;
+    bottom: 28px; right: 32px;
+    z-index: 20;
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 10px; letter-spacing: 3px; text-transform: uppercase;
+    color: var(--text-dim);
+    background: none; border: none; cursor: pointer;
+    font-family: var(--font-body);
+    opacity: 0; animation: fadeIn 0.5s ease 1s forwards;
+    transition: color 0.3s ease, gap 0.3s ease;
+  }
+  .skip-link:hover { color: var(--text-primary); gap: 12px; }
+  .skip-link svg { width: 10px; height: 10px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hub-tile, .hub-mark::after, .hub-title, .hub-sub, .skip-link {
+      animation: none !important;
+      opacity: 1 !important;
+      transform: none !important;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .hub-mark { width: 100px; height: 100px; }
+    .hub-tile { width: 42px; height: 42px; }
+    .skip-link { bottom: 20px; right: 20px; }
+  }
+
+  /* ─── Error panel — shown if the backend never becomes ready ─── */
+  .error-panel {
+    position: fixed;
+    inset: 0;
+    z-index: 15;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    text-align: center;
+    padding: 24px;
+  }
+  .error-title {
+    font-family: var(--font-display);
+    font-size: clamp(22px, 3vw, 30px);
+    letter-spacing: 2px;
+    color: var(--text-primary);
+  }
+  .error-text {
+    max-width: 440px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text-dim);
+  }
+  .retry-btn {
+    margin-top: 6px;
+    font-family: var(--font-body);
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 999px;
+    padding: 12px 28px;
+    cursor: pointer;
+    transition: background 0.25s ease, border-color 0.25s ease;
+  }
+  .retry-btn:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.4); }
+  .retry-btn:focus-visible {
+    outline: 2px solid var(--accent-red-bright);
+    outline-offset: 3px;
+  }
+</style>
+</head>
+<body>
+
+<div class="lindner-bg"></div>
+<div class="lindner-grain"></div>
+
+<div class="loading-stage" id="stage">
+  <div class="hub-mark" aria-hidden="true">
+    <div class="hub-tile t1"></div>
+    <div class="hub-tile t2"></div>
+    <div class="hub-tile t3"></div>
+    <div class="hub-tile t4"></div>
+  </div>
+  <div class="hub-title">Service Hub</div>
+  <div class="hub-sub" id="hubStatus">Lindner · Nachhaltiges Bauen</div>
+</div>
+
+<button class="skip-link" id="skipBtn" aria-label="Skip and continue">
+  Skip
+  <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+</button>
+
+<div class="error-panel" id="errorPanel" role="alert" hidden>
+  <div class="error-title">Service Hub couldn't be started</div>
+  <div class="error-text">The Service Hub background service isn't responding. It may still be starting up, or it may need attention from IT. You can try again below.</div>
+  <button class="retry-btn" id="retryBtn" type="button">Retry</button>
+</div>
+
+<script>
+  /* ─── Service Hub — single source of truth for the backend origin.
+     Everything (readiness polling AND the final redirect) reads from
+     this one constant so the URL never needs to be duplicated. ─── */
+  const SERVICE_HUB_BACKEND_URL = "http://localhost:8080";
+
+  /* ─── Backend readiness check + redirect (replaces the old fixed-
+     timer/static-file redirect - the frontend is now served BY the
+     backend, so we must not navigate there until it actually answers). ─── */
+  (function () {
+    const READINESS_ENDPOINT = SERVICE_HUB_BACKEND_URL + "/api/leistungen";
+    const DESTINATION = SERVICE_HUB_BACKEND_URL + "/";
+    const POLL_INTERVAL_MS = 400;
+    const POLL_TIMEOUT_MS = 12000;
+
+    const stage = document.getElementById("stage");
+    const statusEl = document.getElementById("hubStatus");
+    const skipBtn = document.getElementById("skipBtn");
+    const errorPanel = document.getElementById("errorPanel");
+    const retryBtn = document.getElementById("retryBtn");
+
+    let stopped = false;
+
+    /* no-cors: we don't need to read the response (and can't - it's
+       opaque cross-origin), only whether an HTTP server answered at
+       all. Resolves once something answers; rejects if the port
+       refuses the connection (backend not up yet). No backend changes
+       (e.g. CORS headers) required. */
+    function checkBackend() {
+      return fetch(READINESS_ENDPOINT, { mode: "no-cors", cache: "no-store" })
+        .then(() => true)
+        .catch(() => false);
+    }
+
+    function enterServiceHub() {
+      if (stopped) return;
+      stopped = true;
+      sessionStorage.setItem("servicehub-introduced", "1");
+      sessionStorage.setItem("servicehub-handoff", Date.now().toString());
+      if (statusEl) statusEl.textContent = "Starting Service Hub...";
+      if (stage) stage.classList.add("exit-bg");
+      if (skipBtn) { skipBtn.style.opacity = "0"; skipBtn.style.pointerEvents = "none"; }
+      setTimeout(() => window.location.replace(DESTINATION), 400);
+    }
+
+    function showError() {
+      stopped = true;
+      if (stage) stage.style.display = "none";
+      if (skipBtn) { skipBtn.style.opacity = "0"; skipBtn.style.pointerEvents = "none"; }
+      if (errorPanel) errorPanel.hidden = false;
+    }
+
+    function startPolling() {
+      stopped = false;
+      if (errorPanel) errorPanel.hidden = true;
+      if (stage) { stage.style.display = ""; stage.classList.remove("exit-bg"); }
+      if (statusEl) statusEl.textContent = "Connecting to Service Hub...";
+
+      const startedAt = Date.now();
+
+      function tick() {
+        if (stopped) return;
+        checkBackend().then(function (ok) {
+          if (stopped) return;
+          if (ok) {
+            enterServiceHub();
+            return;
+          }
+          if (Date.now() - startedAt >= POLL_TIMEOUT_MS) {
+            showError();
+            return;
+          }
+          setTimeout(tick, POLL_INTERVAL_MS);
+        });
+      }
+      tick();
+    }
+
+    /* Skip button / Enter / Escape: try once immediately rather than
+       blindly navigating - never redirects to a backend that isn't
+       actually answering yet. */
+    function attemptImmediately() {
+      checkBackend().then(function (ok) { if (ok) enterServiceHub(); });
+    }
+    if (skipBtn) skipBtn.addEventListener("click", attemptImmediately);
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " " || e.key === "Escape") attemptImmediately();
+    });
+    if (retryBtn) retryBtn.addEventListener("click", startPolling);
+
+    startPolling();
+  })();
+</script>
+
+<!-- ===== Localization Platform — inherit shared app.locale (platform-wide language). Switcher kept for testing. ===== -->
+<script type="module">
+  import { boot } from "/platform/localization/boot.js";
+  boot();
+</script>
+</body>
+</html>

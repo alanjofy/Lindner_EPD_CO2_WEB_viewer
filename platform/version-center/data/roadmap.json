@@ -1,0 +1,38 @@
+{
+  "platform": [
+    {
+      "title": { "en": "Land module-level localization wiring", "de": "Modul-Lokalisierung fertigstellen" },
+      "detail": { "en": "Commit the in-progress DE/EN wiring for the CO₂ Compass calculator modules (currently uncommitted in the working tree).", "de": "Die laufende DE/EN-Anbindung der CO₂-Compass-Rechnermodule committen (derzeit unversioniert im Arbeitsverzeichnis)." }
+    }
+  ],
+  "co2-compass": [
+    {
+      "title": { "en": "Centralize the vendored PDF library", "de": "Vendorisierte PDF-Bibliothek zentralisieren" },
+      "detail": { "en": "One shared jsPDF copy instead of one per module.", "de": "Eine gemeinsame jsPDF-Kopie statt einer pro Modul." }
+    },
+    {
+      "title": { "en": "Decide on the competitor comparison module", "de": "Entscheidung zum Wettbewerbsvergleich-Modul" },
+      "detail": { "en": "Either surface it in primary navigation or document it as intentionally hidden.", "de": "Entweder in der Hauptnavigation anzeigen oder als bewusst ausgeblendet dokumentieren." }
+    }
+  ],
+  "re-tool": [
+    {
+      "title": { "en": "First commit to version control", "de": "Erster Commit in die Versionsverwaltung" },
+      "detail": { "en": "Establish a real change history before further feature work.", "de": "Eine echte Änderungshistorie schaffen, bevor weitere Funktionen entwickelt werden." }
+    },
+    {
+      "title": { "en": "Remove dead backup files", "de": "Tote Backup-Dateien entfernen" },
+      "detail": { "en": "app_backup.js and proBul_back.js are unimported and should be deleted or archived outside the served path.", "de": "app_backup.js und proBul_back.js werden nicht eingebunden und sollten gelöscht oder außerhalb des ausgelieferten Pfads archiviert werden." }
+    }
+  ],
+  "service-hub": [
+    {
+      "title": { "en": "Inquiry status action", "de": "Status-Aktion für Anfragen" },
+      "detail": { "en": "Add a minimal mark-reviewed/resolved action to close the gap between full catalog CRUD and the read-only inquiry log.", "de": "Eine minimale Aktion zum Markieren als geprüft/erledigt ergänzen, um die Lücke zwischen vollständigem Katalog-CRUD und dem reinen Lese-Anfragenprotokoll zu schließen." }
+    },
+    {
+      "title": { "en": "First commit to version control", "de": "Erster Commit in die Versionsverwaltung" },
+      "detail": { "en": "Same as RE Tool — establish a real change history.", "de": "Wie beim RE Tool — eine echte Änderungshistorie schaffen." }
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "products.floor.name": "Raised & Hollow Floor Panels",
+  "products.floor.desc": "Floor LCA Tool",
+  "products.ceiling.name": "Metal Ceilings",
+  "products.ceiling.desc": "Ceiling LCA Tool",
+  "products.wall.name": "Partition Wall Systems",
+  "products.wall.desc": "Partition Wall LCA Tool",
+  "products.pedestal.name": "Floor Pedestals",
+  "products.pedestal.desc": "Pedestal System Tool",
+  "products.competitor.name": "Competitor Result Viewer",
+  "products.competitor.desc": "Competitor Result LCA Tool"
+}

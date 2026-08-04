@@ -1,0 +1,12 @@
+{
+  "rfs.division": "Raised Floor System",
+  "rfs.switcher.lindner_products": "Lindner Products",
+  "rfs.competitor.market_comparison": "Raised Floor System — Market Comparison",
+  "rfs.competitor.division_badge": "Division: Raised Floor System",
+  "rfs.competitor.not_available": "Raised Floor System competitor comparison is not yet available.",
+  "rfs.competitor.welcome_text": "Select a product family, competitor and variant above to load the comparison.",
+  "rfs.toggle.include_pedestal": "Include Pedestal",
+  "rfs.pedestal.default_scenario_note": "Pedestal uses its default end-of-life scenario (95% Recycling · 5% landfilling).",
+  "rfs.meta.pedestal": "Pedestal",
+  "rfs.footer.status": "Raised Floor System Tool Active"
+}

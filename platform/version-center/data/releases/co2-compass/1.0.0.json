@@ -1,0 +1,46 @@
+{
+  "version": "1.0.0",
+  "releaseDate": "2026-07-14",
+  "buildDate": "2026-07-14",
+  "status": "production-ready",
+  "description": {
+    "en": "The environmental-impact lookup and comparison tool for Lindner building products. Select a floor, wall, ceiling or pedestal product, see its full EPD lifecycle CO₂ footprint, compare installation scenarios, and export a branded PDF report.",
+    "de": "Das Tool zur Umweltwirkungs-Recherche und zum Vergleich von Lindner Bauprodukten. Boden-, Wand-, Decken- oder Stützensystem auswählen, den vollständigen EPD-Lebenszyklus-CO₂-Fußabdruck einsehen, Installationsszenarien vergleichen und einen gebrandeten PDF-Bericht exportieren."
+  },
+  "majorFeatures": [
+    { "en": "Four material calculators: floor, wall, ceiling, pedestal", "de": "Vier Materialrechner: Boden, Wand, Decke, Stützen" },
+    { "en": "EPD-backed lifecycle impact lookup (A1–A3, A4, A5, C1–C4, D)", "de": "EPD-gestützte Lebenszyklus-Wirkungsrecherche (A1–A3, A4, A5, C1–C4, D)" },
+    { "en": "Scenario comparison view per module", "de": "Szenariovergleich pro Modul" },
+    { "en": "Branded PDF export with an AI-generated key-insight summary", "de": "Gebrandeter PDF-Export mit KI-generierter Kernaussage" }
+  ],
+  "architectureSummary": {
+    "en": "Static HTML/CSS/vanilla JS, no build step, no backend. Each module reads its own CSV datasets client-side; a shared pdf-engine handles report generation across all four modules.",
+    "de": "Statisches HTML/CSS/Vanilla-JS, kein Build-Schritt, kein Backend. Jedes Modul liest clientseitig eigene CSV-Datensätze; eine gemeinsame pdf-engine übernimmt die Berichtserstellung für alle vier Module."
+  },
+  "userFeatures": [
+    { "en": "Browse by material category and drill into a specific product", "de": "Nach Materialkategorie browsen und ein Produkt im Detail ansehen" },
+    { "en": "Read full EPD lifecycle figures per product", "de": "Vollständige EPD-Lebenszyklus-Kennzahlen je Produkt einsehen" },
+    { "en": "Compare installation scenarios side by side", "de": "Installationsszenarien nebeneinander vergleichen" },
+    { "en": "Export a PDF report at any point", "de": "Jederzeit einen PDF-Bericht exportieren" },
+    { "en": "Switch between German and English instantly", "de": "Sofort zwischen Deutsch und Englisch wechseln" }
+  ],
+  "adminFeatures": null,
+  "technicalHighlights": [
+    { "en": "floor-engine.js documents which impact modules are scenario-fixed (A1–A3/A4/A5) vs. scenario-dependent (C1–C4, D)", "de": "floor-engine.js dokumentiert, welche Wirkungsmodule szenariofix (A1–A3/A4/A5) bzw. szenarioabhängig (C1–C4, D) sind" },
+    { "en": "AI insight generation degrades gracefully to a deterministic heuristic when no API key is configured", "de": "Die KI-Kernaussagen-Generierung greift ohne konfigurierten API-Key auf eine deterministische Heuristik zurück" }
+  ],
+  "whatsNew": [
+    { "en": "Full DE/EN localization wired through the shared NB Platform i18n layer", "de": "Vollständige DE/EN-Lokalisierung über die gemeinsame NB-Platform-i18n-Schicht angebunden" }
+  ],
+  "knownLimitations": [
+    { "en": "Competitor comparison module is implemented but hidden from primary navigation", "de": "Das Wettbewerbsvergleich-Modul ist implementiert, aber in der Hauptnavigation ausgeblendet" },
+    { "en": "jsPDF is vendored separately in each module rather than shared from one location", "de": "jsPDF ist in jedem Modul separat vendorisiert statt zentral eingebunden" }
+  ],
+  "plannedNextRelease": {
+    "targetVersion": "1.1.0",
+    "summary": {
+      "en": "Land in-progress module-level localization wiring, decide on the competitor module's visibility, centralize the vendored PDF library.",
+      "de": "Laufende Lokalisierungsanbindung auf Modulebene abschließen, Sichtbarkeit des Wettbewerbsmoduls entscheiden, vendorisierte PDF-Bibliothek zentralisieren."
+    }
+  }
+}

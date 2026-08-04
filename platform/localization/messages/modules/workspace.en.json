@@ -1,0 +1,14 @@
+{
+  "workspace.division": "Workspace",
+  "workspace.intro": "Choose your workspace",
+  "workspace.compass_desc": "Measure the CO₂ footprint of your products — from raw material to end of life.",
+  "workspace.retool_desc": "Discover circular pathways for materials and components.",
+  "workspace.servicehub_desc": "Explore Lindner's sustainable building services and build your selection.",
+  "workspace.aria.launch_compass": "Launch CO₂ Compass",
+  "workspace.aria.launch_retool": "Launch RE-Tool",
+  "workspace.aria.launch_servicehub": "Launch Service Hub",
+  "workspace.aria.launch_versioncenter": "Open Version Center",
+  "workspace.brand_tag": "Sustainable Building",
+  "workspace.headline": "Sustainable<span>Building</span>",
+  "workspace.footer": "Lindner · Sustainable Building · v1.0 · 2026"
+}

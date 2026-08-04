@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ARIA — Local Test</title>
+  <link rel="stylesheet" href="aria.css">
+  <style>
+    body { font-family: sans-serif; padding: 40px; background: #f5f5f5; }
+  </style>
+</head>
+<body>
+  <h1>ARIA Local Test Page</h1>
+  <p>The "Ask ARIA" button should appear in the bottom-right corner.</p>
+
+  <div id="aria-mount"></div>
+
+  <script src="aria.js"></script>
+  <script>
+    ARIA.init({
+      page: 'main',
+      contextProvider: () => ({ note: 'local test — no real product data' })
+    });
+  </script>
+</body>
+</html>

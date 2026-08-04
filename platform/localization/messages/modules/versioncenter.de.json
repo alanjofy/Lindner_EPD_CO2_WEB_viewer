@@ -1,0 +1,54 @@
+{
+  "versioncenter.header.tag": "Version Center",
+  "versioncenter.tabs.overview": "Überblick",
+  "versioncenter.tabs.applications": "Anwendungen",
+  "versioncenter.tabs.releases": "Release-Verlauf",
+  "versioncenter.tabs.roadmap": "Roadmap",
+  "versioncenter.tabs.about": "Über",
+
+  "versioncenter.live.heading": "Live-Status",
+  "versioncenter.live.environment": "Umgebung",
+  "versioncenter.live.language": "Sprache",
+  "versioncenter.live.refresh": "Aktualisieren",
+  "versioncenter.live.checking": "Prüfe…",
+  "versioncenter.live.reachable": "Erreichbar",
+  "versioncenter.live.unreachable": "Nicht erreichbar",
+  "versioncenter.live.no_backend": "Statisch — kein Backend",
+
+  "versioncenter.overview.heading": "NB Platform",
+  "versioncenter.overview.build_date": "Build-Datum",
+  "versioncenter.overview.release_date": "Release-Datum",
+
+  "versioncenter.status.development": "In Entwicklung",
+  "versioncenter.status.beta": "Beta",
+  "versioncenter.status.production-ready": "Produktionsreif",
+
+  "versioncenter.fields.major_features": "Hauptfunktionen",
+  "versioncenter.fields.architecture": "Architektur",
+  "versioncenter.fields.user_features": "Nutzerfunktionen",
+  "versioncenter.fields.admin_features": "Administratorfunktionen",
+  "versioncenter.fields.technical_highlights": "Technische Highlights",
+  "versioncenter.fields.whats_new": "Neuigkeiten",
+  "versioncenter.fields.known_limitations": "Bekannte Einschränkungen",
+  "versioncenter.fields.planned_next": "Geplantes nächstes Release",
+
+  "versioncenter.actions.expand": "Details anzeigen",
+  "versioncenter.actions.collapse": "Details ausblenden",
+  "versioncenter.actions.launch": "Starten",
+
+  "versioncenter.releases.filter_all": "Alle Anwendungen",
+  "versioncenter.releases.empty": "Noch keine Releases erfasst.",
+
+  "versioncenter.roadmap.empty": "Noch nichts geplant.",
+
+  "versioncenter.about.technologies": "Technologien",
+  "versioncenter.about.languages": "Unterstützte Sprachen",
+  "versioncenter.about.backend": "Backend",
+  "versioncenter.about.database": "Datenbank",
+  "versioncenter.about.deployment": "Deployment",
+  "versioncenter.about.copyright": "Copyright",
+  "versioncenter.about.department": "Abteilung",
+
+  "versioncenter.loading": "Versionsdaten werden geladen…",
+  "versioncenter.load_error": "Einige Versionsdaten konnten nicht geladen werden."
+}

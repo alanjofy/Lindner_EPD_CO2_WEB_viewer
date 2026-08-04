@@ -1,0 +1,30 @@
+{
+  "description": {
+    "en": "NB Platform is Lindner Nachhaltiges Bauen's suite of sustainability tools: CO₂ Compass for lifecycle-impact lookup and comparison, RE Tool for circular-economy scenario modeling, and Service Hub for the sustainability-consulting service catalog and inquiries.",
+    "de": "NB Platform ist die Sammlung von Nachhaltigkeitstools von Lindner Nachhaltiges Bauen: CO₂ Compass für Lebenszyklus-Wirkungsrecherche und -vergleich, RE Tool für die Modellierung von Kreislaufwirtschafts-Szenarien und Service Hub für den Katalog der Nachhaltigkeitsberatung und Anfragen."
+  },
+  "technologies": [
+    "HTML5 / CSS3",
+    "Vanilla JavaScript (ES modules, no build step)",
+    "Three.js (RE Tool 3D viewer)",
+    "jsPDF (CO₂ Compass report export)"
+  ],
+  "languages": ["de", "en"],
+  "backend": {
+    "en": "Python 3 standard library only (Service Hub) — no framework dependency",
+    "de": "Nur Python-3-Standardbibliothek (Service Hub) — keine Framework-Abhängigkeit"
+  },
+  "database": {
+    "en": "SQLite (Service Hub only — CO₂ Compass and RE Tool are static, data-driven from CSV/JSON)",
+    "de": "SQLite (nur Service Hub — CO₂ Compass und RE Tool sind statisch, datengetrieben aus CSV/JSON)"
+  },
+  "deployment": {
+    "en": "Static hosting for CO₂ Compass, RE Tool and the Version Center; Service Hub runs as a separately hosted backend service",
+    "de": "Statisches Hosting für CO₂ Compass, RE Tool und das Version Center; Service Hub läuft als separat gehosteter Backend-Dienst"
+  },
+  "copyright": "© Lindner Group",
+  "department": {
+    "en": "Nachhaltiges Bauen (Sustainable Building)",
+    "de": "Nachhaltiges Bauen"
+  }
+}

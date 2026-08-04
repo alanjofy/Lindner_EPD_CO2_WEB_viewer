@@ -1,0 +1,240 @@
+/* =========================================================
+   LINDNER UI — DESIGN TOKENS (v0.21.42)
+   Extrahiert aus lindner-ui.lindner-group.com
+   ========================================================= */
+
+/* ---------------------------------------------------------
+   1. SCHRIFTARTEN (Fonts)
+   Die Dateien liegen im /media Ordner der Seite.
+   --------------------------------------------------------- */
+@font-face {
+  font-family: 'UniversLTPro-65Bold';
+  src: url('./media/UniversLTPro-65Bold-6IBTMLLF.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'UniversLTPro-55Roman';
+  src: url('./media/UniversLTPro-55Roman-MX3TQGEA.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'UniversLTPro-45Light';
+  src: url('./media/UniversLTPro-45Light-VWTZ53DH.otf') format('opentype');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter-Bold';
+  src: url('./media/Inter-Bold-CHK3ZHYM.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter-Regular';
+  src: url('./media/Inter-Regular-2CAK4GH5.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ---------------------------------------------------------
+   2. FARBDESIGN-TOKENS (Color Tokens)
+   --------------------------------------------------------- */
+:root {
+  /* --- Basisfarben --- */
+  --obsidian-1:   #f7f7f7;
+  --obsidian-1-10:#f2f2f2;
+  --obsidian-1-25:#e1e4e6;
+  --obsidian-1-30:#d4d8d9;
+  --obsidian-1-50:#c4cacc;
+  --obsidian-1-75:#a8b0b3;
+  --obsidian-2:   #777d80;
+  --obsidian-3:   #5c6366;
+  --obsidian-4:   #454b4d;
+  --obsidian-5:   #2e3233;
+  --obsidian-6:   #010a0d;
+
+  --blue-0-5: #89becb;
+  --blue-1:   #23b9d6;
+  --blue-2:   #137e97;
+  --blue-3:   #206880;
+  --blue-4:   #1b566b;
+  --blue-5:   #0d4759;
+  --blue-6:   #032b38;
+
+  --red-0-5: #cca3a7;
+  --red-1:   #e40428;
+  --red-2:   #ae0c1e;
+  --red-3:   #781414;
+  --red-4:   #611111;
+  --red-5:   #4d0b0b;
+  --red-6:   #260404;
+
+  --gold-1: #fbb900;
+  --gold-2: #ea9c00;
+  --gold-3: #d97e00;
+
+  --lavender-1: #F8EAFF;
+  --purple-1:   #9007A6;
+
+  --white-100: #ffffff;
+  --white-90:  rgba(255,255,255,0.9);
+  --white-80:  rgba(255,255,255,0.8);
+  --white-70:  rgba(255,255,255,0.7);
+  --white-60:  rgba(255,255,255,0.6);
+  --white-50:  rgba(255,255,255,0.5);
+  --white-40:  rgba(255,255,255,0.4);
+  --white-30:  rgba(255,255,255,0.3);
+  --white-20:  rgba(255,255,255,0.2);
+  --white-10:  rgba(255,255,255,0.1);
+
+  /* --- Semantische Farben (Hintergründe) --- */
+  --background-cta-default:    #137e97;
+  --background-cta-disabled:   #89becb;
+  --background-cta-hover:      #206880;
+  --background-critical-default:  #e40428;
+  --background-critical-disabled: #cca3a7;
+  --background-critical-hover:    #ae0c1e;
+  --background-standard-default:  #f7f7f7;
+  --background-standard-disabled: #f2f2f2;
+  --background-standard-hover:    #e1e4e6;
+
+  /* --- Umrandungen / Outlines --- */
+  --outlines-default:          #c4cacc;
+  --outlines-disabled:         #c4cacc;
+  --outlines-error:            #e40428;
+  --outlines-filled:           #777d80;
+  --outlines-focus:            #137e97;
+  --outlines-selected:         #c4cacc;
+  --outlines-cta-disabled:     #89becb;
+  --outlines-critical-disabled:#cca3a7;
+
+  /* --- Auswahl / Selection --- */
+  --select-form:  #010a0d;
+  --select-table: #137e97;
+  --select-level-0: #EBF8FA;
+  --select-level-1: rgba(235,248,250,0.6);
+  --select-level-2: rgba(235,248,250,0.4);
+
+  /* --- Text & Icons (Dunkel auf hellem Grund) --- */
+  --text-icon-dark-primary-default:   #010a0d;
+  --text-icon-dark-primary-disabled:  #c4cacc;
+  --text-icon-dark-primary-hover:     #5c6366;
+  --text-icon-dark-secondary-default: #5c6366;
+  --text-icon-dark-secondary-disabled:#c4cacc;
+  --text-icon-dark-secondary-hover:   #010a0d;
+
+  /* --- Text & Icons (Hell auf dunklem Grund) --- */
+  --text-icon-light-primary-default:   #ffffff;
+  --text-icon-light-primary-disabled:  rgba(255,255,255,0.5);
+  --text-icon-light-primary-hover:     rgba(255,255,255,0.7);
+  --text-icon-light-secondary-default: rgba(255,255,255,0.7);
+  --text-icon-light-secondary-disabled:rgba(255,255,255,0.5);
+  --text-icon-light-secondary-hover:   #ffffff;
+
+  /* --- Links & CTAs --- */
+  --text-icon-link-default:  #137e97;
+  --text-icon-link-visited:#206880;
+  --text-icon-cta-default: #137e97;
+  --text-icon-cta-hover:   #206880;
+  --text-icon-cta-disabled:#89becb;
+
+  /* --- Kritisch / Fehler --- */
+  --text-icon-critical-default: #ae0c1e;
+  --text-icon-critical-hover:   #781414;
+  --text-icon-critical-disabled:#cca3a7;
+
+  /* --- Hervorhebungen --- */
+  --highlight-hover: #daecf1;
+
+  /* --- Feedback / Status --- */
+  --feedback-neutral-text-icon-outline: #14aecc;
+  --feedback-neutral-background:        #e9f8fa;
+  --feedback-neutral-indicator:         #23b9d6;
+
+  --feedback-positive-text-icon-outline:#5e801a;
+  --feedback-positive-background:       #eff8df;
+  --feedback-positive-indicator:        #96cc29;
+
+  --feedback-warning-text-icon-outline: #ed8a00;
+  --feedback-warning-background:        #fff4e5;
+  --feedback-warning-indicator:         #ff9500;
+
+  --feedback-negative-text-icon-outline:#d90023;
+  --feedback-negative-background:       #fceff2;
+  --feedback-negative-indicator:        #e40428;
+
+  /* --- Brand --- */
+  --brandcolor-lindner-rot: #e40428;
+
+  /* ---------------------------------------------------------
+     3. TYPOGRAFIE-TOKENS (Typography Tokens)
+     --------------------------------------------------------- */
+  --lnd-font-family-heading-regular: 'UniversLTPro-55Roman', sans-serif;
+  --lnd-font-family-heading-bold:    'UniversLTPro-65Bold', sans-serif;
+  --lnd-font-family-heading-light:   'UniversLTPro-45Light', sans-serif;
+  --lnd-font-family-body-regular:    'Inter-Regular', sans-serif;
+  --lnd-font-family-body-bold:       'Inter-Bold', sans-serif;
+
+  /* Desktop Größen (Standard) */
+  --lnd-font-size-h1: 45px;
+  --lnd-font-size-h2: 28px;
+  --lnd-font-size-h3: 24px;
+  --lnd-font-size-h4: 20px;
+  --lnd-font-size-h5: 16px;
+  --lnd-font-size-b1: 18px;
+  --lnd-font-size-b2: 16px;
+  --lnd-font-size-b3: 14px;
+  --lnd-font-size-b4: 12px;
+
+  --lnd-line-height-h1: 60px;
+  --lnd-line-height-h2: 38px;
+  --lnd-line-height-h3: 32px;
+  --lnd-line-height-h4: 24px;
+  --lnd-line-height-h5: auto;
+  --lnd-line-height-b1: 26px;
+  --lnd-line-height-b2: 24px;
+  --lnd-line-height-b3: 20px;
+  --lnd-line-height-b4: 16px;
+
+  /* Spezialgrößen */
+  --lnd-font-size-form-error:    9px;
+  --lnd-font-size-ui-small:      11px;
+  --lnd-font-size-ui-code:       13px;
+  --lnd-font-size-ui-note:       15px;
+  --lnd-font-size-ui-doc-heading:32px;
+}
+
+/* ---------------------------------------------------------
+   4. MOBILE BREAKPOINT (max-width: 576px)
+   Kopiere dies in deine Media-Query
+   --------------------------------------------------------- */
+@media screen and (max-width: 576px) {
+  :root {
+    --lnd-font-size-h1: 64px;
+    --lnd-font-size-h2: 45px;
+    --lnd-font-size-h3: 28px;
+    --lnd-font-size-h4: 24px;
+    --lnd-font-size-h5: 20px;
+    --lnd-font-size-b1: 20px;
+    --lnd-font-size-b2: 18px;
+    --lnd-font-size-b3: 16px;
+    --lnd-font-size-b4: 14px;
+
+    --lnd-line-height-h1: 60px;
+    --lnd-line-height-h2: 60px;
+    --lnd-line-height-h3: 38px;
+    --lnd-line-height-h4: 32px;
+    --lnd-line-height-h5: 28px;
+    --lnd-line-height-b1: 26px;
+    --lnd-line-height-b2: 26px;
+    --lnd-line-height-b3: 24px;
+    --lnd-line-height-b4: 20px;
+  }
+}

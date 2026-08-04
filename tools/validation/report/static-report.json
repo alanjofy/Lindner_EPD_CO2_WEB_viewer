@@ -1,0 +1,2970 @@
+[
+  {
+    "category": "entry-page-ref",
+    "source": "index.html",
+    "ref": "welcome/welcome.html",
+    "target": "welcome/welcome.html",
+    "status": "OK"
+  },
+  {
+    "category": "entry-page-ref",
+    "source": "main.html",
+    "ref": "compass-body.png",
+    "target": "compass-body.png",
+    "status": "OK"
+  },
+  {
+    "category": "entry-page-ref",
+    "source": "main.html",
+    "ref": "lindner-theme.css",
+    "target": "lindner-theme.css",
+    "status": "OK"
+  },
+  {
+    "category": "entry-page-ref",
+    "source": "main.html",
+    "ref": "aria/aria.css",
+    "target": "aria/aria.css",
+    "status": "OK"
+  },
+  {
+    "category": "entry-page-ref",
+    "source": "main.html",
+    "ref": "tool/tool.html",
+    "target": "tool/tool.html",
+    "status": "OK"
+  },
+  {
+    "category": "entry-page-ref",
+    "source": "main.html",
+    "ref": "tool/lindner-logo.png",
+    "target": "tool/lindner-logo.png",
+    "status": "OK"
+  },
+  {
+    "category": "entry-page-ref",
+    "source": "main.html",
+    "ref": "compass-loading.html",
+    "target": "compass-loading.html",
+    "status": "OK"
+  },
+  {
+    "category": "entry-page-ref",
+    "source": "main.html",
+    "ref": "compass-needle.png",
+    "target": "compass-needle.png",
+    "status": "OK"
+  },
+  {
+    "category": "entry-page-ref",
+    "source": "main.html",
+    "ref": "co2-compass-wordmark.png",
+    "target": "co2-compass-wordmark.png",
+    "status": "OK"
+  },
+  {
+    "category": "entry-page-ref",
+    "source": "main.html",
+    "ref": "competitor/competitor_index.html",
+    "target": "competitor/competitor_index.html",
+    "status": "OK"
+  },
+  {
+    "category": "entry-page-ref",
+    "source": "main.html",
+    "ref": "' + d.img + '",
+    "target": "' + d.img + '",
+    "status": "MISSING"
+  },
+  {
+    "category": "entry-page-ref",
+    "source": "main.html",
+    "ref": "' + d.href + '",
+    "target": "' + d.href + '",
+    "status": "MISSING"
+  },
+  {
+    "category": "entry-page-ref",
+    "source": "main.html",
+    "ref": "aria/aria.js",
+    "target": "aria/aria.js",
+    "status": "OK"
+  },
+  {
+    "category": "entry-page-ref",
+    "source": "welcome/welcome.html",
+    "ref": "lindner-logo.png",
+    "target": "welcome/lindner-logo.png",
+    "status": "OK"
+  },
+  {
+    "category": "entry-page-ref",
+    "source": "welcome/welcome.html",
+    "ref": "../values/values.html",
+    "target": "values/values.html",
+    "status": "OK"
+  },
+  {
+    "category": "entry-page-ref",
+    "source": "welcome/welcome.html",
+    "ref": "../tool/lindner-logo-grey-removebg-preview.png",
+    "target": "tool/lindner-logo-grey-removebg-preview.png",
+    "status": "OK"
+  },
+  {
+    "category": "entry-page-ref",
+    "source": "tool/tool.html",
+    "ref": "..//tool/lindner-logo.png",
+    "target": "tool/lindner-logo.png",
+    "status": "OK"
+  },
+  {
+    "category": "entry-page-ref",
+    "source": "tool/tool.html",
+    "ref": "../lindner-theme.css",
+    "target": "lindner-theme.css",
+    "status": "OK"
+  },
+  {
+    "category": "entry-page-ref",
+    "source": "tool/tool.html",
+    "ref": "../welcome/welcome.html",
+    "target": "welcome/welcome.html",
+    "status": "OK"
+  },
+  {
+    "category": "entry-page-ref",
+    "source": "tool/tool.html",
+    "ref": "../tool/lindner-logo.png",
+    "target": "tool/lindner-logo.png",
+    "status": "OK"
+  },
+  {
+    "category": "entry-page-ref",
+    "source": "tool/tool.html",
+    "ref": "../tool/lindner-logo-grey-removebg-preview.png",
+    "target": "tool/lindner-logo-grey-removebg-preview.png",
+    "status": "OK"
+  },
+  {
+    "category": "entry-page-ref",
+    "source": "tool/tool.html",
+    "ref": "../compass-loading.html",
+    "target": "compass-loading.html",
+    "status": "OK"
+  },
+  {
+    "category": "entry-page-ref",
+    "source": "tool/tool.html",
+    "ref": "../REtool/index.html",
+    "target": "REtool/index.html",
+    "status": "OK"
+  },
+  {
+    "category": "entry-page-ref",
+    "source": "tool/tool.html",
+    "ref": "../servicehubloading.html",
+    "target": "servicehubloading.html",
+    "status": "OK"
+  },
+  {
+    "category": "entry-page-ref",
+    "source": "values/values.html",
+    "ref": "../compass-body.png",
+    "target": "compass-body.png",
+    "status": "OK"
+  },
+  {
+    "category": "entry-page-ref",
+    "source": "values/values.html",
+    "ref": "../lindner-theme.css",
+    "target": "lindner-theme.css",
+    "status": "OK"
+  },
+  {
+    "category": "entry-page-ref",
+    "source": "values/values.html",
+    "ref": "../tool/tool.html",
+    "target": "tool/tool.html",
+    "status": "OK"
+  },
+  {
+    "category": "entry-page-ref",
+    "source": "values/values.html",
+    "ref": "../welcome/welcome.html",
+    "target": "welcome/welcome.html",
+    "status": "OK"
+  },
+  {
+    "category": "entry-page-ref",
+    "source": "values/values.html",
+    "ref": "../tool/lindner-logo.png",
+    "target": "tool/lindner-logo.png",
+    "status": "OK"
+  },
+  {
+    "category": "module-script",
+    "source": "wall",
+    "ref": "wall/script.js",
+    "target": "wall/script.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:wall",
+    "source": "wall/index.html",
+    "ref": "../compass-body.png",
+    "target": "compass-body.png",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:wall",
+    "source": "wall/index.html",
+    "ref": "../lindner-theme.css",
+    "target": "lindner-theme.css",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:wall",
+    "source": "wall/index.html",
+    "ref": "../lindner-dashboard.css",
+    "target": "lindner-dashboard.css",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:wall",
+    "source": "wall/index.html",
+    "ref": "style.css",
+    "target": "wall/style.css",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:wall",
+    "source": "wall/index.html",
+    "ref": "../aria/aria.css",
+    "target": "aria/aria.css",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:wall",
+    "source": "wall/index.html",
+    "ref": "jspdf.umd.min.js",
+    "target": "wall/jspdf.umd.min.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:wall",
+    "source": "wall/index.html",
+    "ref": "../main.html",
+    "target": "main.html",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:wall",
+    "source": "wall/index.html",
+    "ref": "../tool/lindner-logo.png",
+    "target": "tool/lindner-logo.png",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:wall",
+    "source": "wall/index.html",
+    "ref": "../compass-needle.png",
+    "target": "compass-needle.png",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:wall",
+    "source": "wall/index.html",
+    "ref": "../pdf-engine/pdf-assets.js",
+    "target": "pdf-engine/pdf-assets.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:wall",
+    "source": "wall/index.html",
+    "ref": "../pdf-engine/pdf-insight.js",
+    "target": "pdf-engine/pdf-insight.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:wall",
+    "source": "wall/index.html",
+    "ref": "../pdf-engine/pdf-engine.js",
+    "target": "pdf-engine/pdf-engine.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:wall",
+    "source": "wall/index.html",
+    "ref": "script.js",
+    "target": "wall/script.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:wall",
+    "source": "wall/index.html",
+    "ref": "../aria/aria.js",
+    "target": "aria/aria.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:wall",
+    "source": "wall/script.js",
+    "ref": "types.csv",
+    "target": "wall/types.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:wall",
+    "source": "wall/script.js",
+    "ref": "results.csv",
+    "target": "wall/results.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:wall",
+    "source": "wall/script.js",
+    "ref": "scenario_info.csv",
+    "target": "wall/scenario_info.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:wall",
+    "source": "wall/script.js",
+    "ref": "module_info.csv",
+    "target": "wall/module_info.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:wall",
+    "source": "wall/script.js",
+    "ref": "pdf_map.csv",
+    "target": "wall/pdf_map.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:wall",
+    "source": "wall/script.js",
+    "ref": "../competitor/floor_comparison_impacts.csv",
+    "target": "competitor/floor_comparison_impacts.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:wall",
+    "source": "wall/script.js",
+    "ref": "../competitor/competitor_product.csv",
+    "target": "competitor/competitor_product.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:wall",
+    "source": "wall/script.js",
+    "ref": "../competitor/competitor_epd.csv",
+    "target": "competitor/competitor_epd.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:wall",
+    "source": "wall/script.js",
+    "ref": "../competitor/competitor_pdf_map.csv",
+    "target": "competitor/competitor_pdf_map.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:wall",
+    "source": "wall/pdf_map.csv",
+    "ref": "epd-nb-w-rr-001-glass-partition-walls--en.pdf",
+    "target": "wall/epd-nb-w-rr-001-glass-partition-walls--en.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:wall",
+    "source": "wall/pdf_map.csv",
+    "ref": "epd-nb-w-002-timber-partition-walls-47-49db--en.pdf",
+    "target": "wall/epd-nb-w-002-timber-partition-walls-47-49db--en.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:wall",
+    "source": "wall/pdf_map.csv",
+    "ref": "epd-nb-w-002-timber-partition-walls-51-52-db--en.pdf",
+    "target": "wall/epd-nb-w-002-timber-partition-walls-51-52-db--en.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:wall",
+    "source": "wall/pdf_map.csv",
+    "ref": "epd-nb-w-002-timber-partition-walls-53db--en.pdf",
+    "target": "wall/epd-nb-w-002-timber-partition-walls-53db--en.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:wall",
+    "source": "wall/pdf_map.csv",
+    "ref": "epd-nb-w-002-timber-partition-walls-55db--en.pdf",
+    "target": "wall/epd-nb-w-002-timber-partition-walls-55db--en.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:wall",
+    "source": "wall/pdf_map.csv",
+    "ref": "epd-nb-w-002-timber-partition-walls-ei60--en.pdf",
+    "target": "wall/epd-nb-w-002-timber-partition-walls-ei60--en.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:wall",
+    "source": "wall/pdf_map.csv",
+    "ref": "epd-nb-w-002-timber-partition-walls-f30-ei30--en.pdf",
+    "target": "wall/epd-nb-w-002-timber-partition-walls-f30-ei30--en.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:wall",
+    "source": "wall/types.csv",
+    "ref": "lca-nb-b-145-Lindner-life-stereo-125.pdf",
+    "target": "wall/lca-nb-b-145-Lindner-life-stereo-125.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:wall",
+    "source": "wall/types.csv",
+    "ref": "lifestereo125.jpg",
+    "target": "wall/lifestereo125.jpg",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:wall",
+    "source": "wall/types.csv",
+    "ref": "lca-nb-b-146-Lindner-life-contour-126.pdf",
+    "target": "wall/lca-nb-b-146-Lindner-life-contour-126.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:wall",
+    "source": "wall/types.csv",
+    "ref": "lifecontour126.jpg",
+    "target": "wall/lifecontour126.jpg",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:wall",
+    "source": "wall/types.csv",
+    "ref": "lca-nb-b-147-Lindner-life-freeze-137.pdf",
+    "target": "wall/lca-nb-b-147-Lindner-life-freeze-137.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:wall",
+    "source": "wall/types.csv",
+    "ref": "lifefreeze137.jpg",
+    "target": "wall/lifefreeze137.jpg",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:wall",
+    "source": "wall/types.csv",
+    "ref": "lca-nb-b-148-Lindner-Multiclean-LVT-437.pdf",
+    "target": "wall/lca-nb-b-148-Lindner-Multiclean-LVT-437.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:wall",
+    "source": "wall/types.csv",
+    "ref": "multicleanlvt437.png",
+    "target": "wall/multicleanlvt437.png",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:wall",
+    "source": "wall/types.csv",
+    "ref": "lca-nb-b-149-Lindner-Multiclean-CLVT-437.pdf",
+    "target": "wall/lca-nb-b-149-Lindner-Multiclean-CLVT-437.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:wall",
+    "source": "wall/types.csv",
+    "ref": "multicleanclvt437.png",
+    "target": "wall/multicleanclvt437.png",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:wall",
+    "source": "wall/types.csv",
+    "ref": "lca-nb-b-150-Lindner-Multiclean-CPH-448.pdf",
+    "target": "wall/lca-nb-b-150-Lindner-Multiclean-CPH-448.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:wall",
+    "source": "wall/types.csv",
+    "ref": "multicleancph448.png",
+    "target": "wall/multicleancph448.png",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:wall",
+    "source": "wall/types.csv",
+    "ref": "logic100timber.jpg",
+    "target": "wall/logic100timber.jpg",
+    "status": "OK"
+  },
+  {
+    "category": "module-script",
+    "source": "ceiling",
+    "ref": "ceiling/script.js",
+    "target": "ceiling/script.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:ceiling",
+    "source": "ceiling/index.html",
+    "ref": "../compass-body.png",
+    "target": "compass-body.png",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:ceiling",
+    "source": "ceiling/index.html",
+    "ref": "../lindner-theme.css",
+    "target": "lindner-theme.css",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:ceiling",
+    "source": "ceiling/index.html",
+    "ref": "../lindner-dashboard.css",
+    "target": "lindner-dashboard.css",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:ceiling",
+    "source": "ceiling/index.html",
+    "ref": "style.css",
+    "target": "ceiling/style.css",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:ceiling",
+    "source": "ceiling/index.html",
+    "ref": "../aria/aria.css",
+    "target": "aria/aria.css",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:ceiling",
+    "source": "ceiling/index.html",
+    "ref": "jspdf.umd.min.js",
+    "target": "ceiling/jspdf.umd.min.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:ceiling",
+    "source": "ceiling/index.html",
+    "ref": "../main.html",
+    "target": "main.html",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:ceiling",
+    "source": "ceiling/index.html",
+    "ref": "../tool/lindner-logo.png",
+    "target": "tool/lindner-logo.png",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:ceiling",
+    "source": "ceiling/index.html",
+    "ref": "../compass-needle.png",
+    "target": "compass-needle.png",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:ceiling",
+    "source": "ceiling/index.html",
+    "ref": "../pdf-engine/pdf-assets.js",
+    "target": "pdf-engine/pdf-assets.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:ceiling",
+    "source": "ceiling/index.html",
+    "ref": "../pdf-engine/pdf-insight.js",
+    "target": "pdf-engine/pdf-insight.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:ceiling",
+    "source": "ceiling/index.html",
+    "ref": "../pdf-engine/pdf-engine.js",
+    "target": "pdf-engine/pdf-engine.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:ceiling",
+    "source": "ceiling/index.html",
+    "ref": "script.js",
+    "target": "ceiling/script.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:ceiling",
+    "source": "ceiling/index.html",
+    "ref": "../aria/aria.js",
+    "target": "aria/aria.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:ceiling",
+    "source": "ceiling/script.js",
+    "ref": "products.csv",
+    "target": "ceiling/products.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:ceiling",
+    "source": "ceiling/script.js",
+    "ref": "filename.csv",
+    "target": "ceiling/filename.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:ceiling",
+    "source": "ceiling/script.js",
+    "ref": "scenario_info.csv",
+    "target": "ceiling/scenario_info.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:ceiling",
+    "source": "ceiling/script.js",
+    "ref": "module_info.csv",
+    "target": "ceiling/module_info.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:ceiling",
+    "source": "ceiling/script.js",
+    "ref": "../competitor/floor_comparison_impacts.csv",
+    "target": "competitor/floor_comparison_impacts.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:ceiling",
+    "source": "ceiling/script.js",
+    "ref": "../competitor/competitor_product.csv",
+    "target": "competitor/competitor_product.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:ceiling",
+    "source": "ceiling/script.js",
+    "ref": "../competitor/competitor_epd.csv",
+    "target": "competitor/competitor_epd.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:ceiling",
+    "source": "ceiling/script.js",
+    "ref": "../competitor/competitor_pdf_map.csv",
+    "target": "competitor/competitor_pdf_map.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:ceiling",
+    "source": "ceiling/filename.csv",
+    "ref": "lca-nb-b-151-Lindner-LMD-B-100-7.69.pdf",
+    "target": "ceiling/lca-nb-b-151-Lindner-LMD-B-100-7.69.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:ceiling",
+    "source": "ceiling/filename.csv",
+    "ref": "amal.pdf",
+    "target": "ceiling/amal.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:ceiling",
+    "source": "ceiling/filename.csv",
+    "ref": "saly.pdf",
+    "target": "ceiling/saly.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:ceiling",
+    "source": "ceiling/filename.csv",
+    "ref": "lca-nb-b-152-Lindner-LMD-B-110-9.17.pdf",
+    "target": "ceiling/lca-nb-b-152-Lindner-LMD-B-110-9.17.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:ceiling",
+    "source": "ceiling/filename.csv",
+    "ref": "lca-nb-b-161-Lindner-LMD-DS-312-9.24.pdf",
+    "target": "ceiling/lca-nb-b-161-Lindner-LMD-DS-312-9.24.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:ceiling",
+    "source": "ceiling/filename.csv",
+    "ref": "lca-nb-b-153-Lindner-LMD-E-200-2-7.16.pdf",
+    "target": "ceiling/lca-nb-b-153-Lindner-LMD-E-200-2-7.16.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:ceiling",
+    "source": "ceiling/filename.csv",
+    "ref": "lca-nb-b-154-Lindner-LMD-E-210-1-5.52.pdf",
+    "target": "ceiling/lca-nb-b-154-Lindner-LMD-E-210-1-5.52.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:ceiling",
+    "source": "ceiling/filename.csv",
+    "ref": "lca-nb-b-155-Lindner-LMD-E-213-1-8.16.pdf",
+    "target": "ceiling/lca-nb-b-155-Lindner-LMD-E-213-1-8.16.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:ceiling",
+    "source": "ceiling/filename.csv",
+    "ref": "lca-nb-b-156-Lindner-LMD-K-400-5.01.pdf",
+    "target": "ceiling/lca-nb-b-156-Lindner-LMD-K-400-5.01.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:ceiling",
+    "source": "ceiling/filename.csv",
+    "ref": "lca-nb-b-157-Lindner-LMD-K-403-5.03.pdf",
+    "target": "ceiling/lca-nb-b-157-Lindner-LMD-K-403-5.03.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:ceiling",
+    "source": "ceiling/filename.csv",
+    "ref": "lca-nb-b-158-Lindner-LMD-K-420-5.38.pdf",
+    "target": "ceiling/lca-nb-b-158-Lindner-LMD-K-420-5.38.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:ceiling",
+    "source": "ceiling/filename.csv",
+    "ref": "lca-nb-b-159-Lindner-LMD-ST-213-13.42.pdf",
+    "target": "ceiling/lca-nb-b-159-Lindner-LMD-ST-213-13.42.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:ceiling",
+    "source": "ceiling/filename.csv",
+    "ref": "lca-nb-b-160-Lindner-LMD-L-601-10.92.pdf",
+    "target": "ceiling/lca-nb-b-160-Lindner-LMD-L-601-10.92.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:ceiling",
+    "source": "ceiling/filename.csv",
+    "ref": "lca-nb-b-162-Lindner-LMD-TS-100-6.42.pdf",
+    "target": "ceiling/lca-nb-b-162-Lindner-LMD-TS-100-6.42.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:ceiling",
+    "source": "ceiling/filename.csv",
+    "ref": "lca-nb-b-163-Lindner-LMD-80-S-typ-2-34.69.pdf",
+    "target": "ceiling/lca-nb-b-163-Lindner-LMD-80-S-typ-2-34.69.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:ceiling",
+    "source": "ceiling/filename.csv",
+    "ref": "lca-nb-b-164-Lindner-LMD-CLIP-K3-5.07.pdf",
+    "target": "ceiling/lca-nb-b-164-Lindner-LMD-CLIP-K3-5.07.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-script",
+    "source": "boden",
+    "ref": "boden/script.js",
+    "target": "boden/script.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:boden",
+    "source": "boden/index.html",
+    "ref": "../compass-body.png",
+    "target": "compass-body.png",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:boden",
+    "source": "boden/index.html",
+    "ref": "../lindner-theme.css",
+    "target": "lindner-theme.css",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:boden",
+    "source": "boden/index.html",
+    "ref": "../lindner-dashboard.css",
+    "target": "lindner-dashboard.css",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:boden",
+    "source": "boden/index.html",
+    "ref": "style.css",
+    "target": "boden/style.css",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:boden",
+    "source": "boden/index.html",
+    "ref": "../aria/aria.css",
+    "target": "aria/aria.css",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:boden",
+    "source": "boden/index.html",
+    "ref": "jspdf.umd.min.js",
+    "target": "boden/jspdf.umd.min.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:boden",
+    "source": "boden/index.html",
+    "ref": "../main.html",
+    "target": "main.html",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:boden",
+    "source": "boden/index.html",
+    "ref": "../tool/lindner-logo.png",
+    "target": "tool/lindner-logo.png",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:boden",
+    "source": "boden/index.html",
+    "ref": "../compass-needle.png",
+    "target": "compass-needle.png",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:boden",
+    "source": "boden/index.html",
+    "ref": "../pdf-engine/pdf-assets.js",
+    "target": "pdf-engine/pdf-assets.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:boden",
+    "source": "boden/index.html",
+    "ref": "../pdf-engine/pdf-insight.js",
+    "target": "pdf-engine/pdf-insight.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:boden",
+    "source": "boden/index.html",
+    "ref": "../pdf-engine/pdf-engine.js",
+    "target": "pdf-engine/pdf-engine.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:boden",
+    "source": "boden/index.html",
+    "ref": "floor-engine.js",
+    "target": "boden/floor-engine.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:boden",
+    "source": "boden/index.html",
+    "ref": "script.js",
+    "target": "boden/script.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:boden",
+    "source": "boden/index.html",
+    "ref": "../aria/aria.js",
+    "target": "aria/aria.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:boden",
+    "source": "boden/script.js",
+    "ref": "product.csv",
+    "target": "boden/product.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:boden",
+    "source": "boden/script.js",
+    "ref": "epd.csv",
+    "target": "boden/epd.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:boden",
+    "source": "boden/script.js",
+    "ref": "impacts.csv",
+    "target": "boden/impacts.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:boden",
+    "source": "boden/script.js",
+    "ref": "pdf_map.csv",
+    "target": "boden/pdf_map.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:boden",
+    "source": "boden/script.js",
+    "ref": "scenario_info.csv",
+    "target": "boden/scenario_info.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:boden",
+    "source": "boden/script.js",
+    "ref": "module_info.csv",
+    "target": "boden/module_info.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:boden",
+    "source": "boden/script.js",
+    "ref": "../competitor/floor_comparison_impacts.csv",
+    "target": "competitor/floor_comparison_impacts.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:boden",
+    "source": "boden/script.js",
+    "ref": "../competitor/competitor_product.csv",
+    "target": "competitor/competitor_product.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:boden",
+    "source": "boden/script.js",
+    "ref": "../competitor/competitor_epd.csv",
+    "target": "competitor/competitor_epd.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/epd.csv",
+    "ref": "epd-gm-b-002-ligna--en.pdf",
+    "target": "boden/epd-gm-b-002-ligna--en.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/epd.csv",
+    "ref": "ligna.png",
+    "target": "boden/ligna.png",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/epd.csv",
+    "ref": "epd-nb-b-003-floor-and-more--en.pdf",
+    "target": "boden/epd-nb-b-003-floor-and-more--en.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/epd.csv",
+    "ref": "floorandmore.png",
+    "target": "boden/floorandmore.png",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/epd.csv",
+    "ref": "epd-nb-b-005-loop--en.pdf",
+    "target": "boden/epd-nb-b-005-loop--en.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/epd.csv",
+    "ref": "loop.png",
+    "target": "boden/loop.png",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/epd.csv",
+    "ref": "Raised Floor Panel, Type NORTEC L 28.pdf",
+    "target": "boden/Raised Floor Panel, Type NORTEC L 28.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/epd.csv",
+    "ref": "nortec.png",
+    "target": "boden/nortec.png",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/epd.csv",
+    "ref": "Raised Floor panel, Type NORTEC L 30 and NORTEC aurum L 30 and NORTEC L 30 AL.pdf",
+    "target": "boden/Raised Floor panel, Type NORTEC L 30 and NORTEC aurum L 30 and NORTEC L 30 AL.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/epd.csv",
+    "ref": "Raised Floor Panel, Type NORTEC L 34 and NORTEC aurum L 34.pdf",
+    "target": "boden/Raised Floor Panel, Type NORTEC L 34 and NORTEC aurum L 34.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/epd.csv",
+    "ref": "Raised Floor Panel, Type NORTEC L 36.pdf",
+    "target": "boden/Raised Floor Panel, Type NORTEC L 36.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/epd.csv",
+    "ref": "Raised Floor Panel, Type NORTEC L 38 and NORTEC L 38 LP and NORTEC aurum L 38.pdf",
+    "target": "boden/Raised Floor Panel, Type NORTEC L 38 and NORTEC L 38 LP and NORTEC aurum L 38.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/epd.csv",
+    "ref": "Raised Floor Panel, Type NORTEC L 40.pdf",
+    "target": "boden/Raised Floor Panel, Type NORTEC L 40.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/epd.csv",
+    "ref": "Raised Floor Panel, Type NORTEC L 42.pdf",
+    "target": "boden/Raised Floor Panel, Type NORTEC L 42.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/epd.csv",
+    "ref": "Raised Floor Panel, Type NORTEC L 44.pdf",
+    "target": "boden/Raised Floor Panel, Type NORTEC L 44.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/epd.csv",
+    "ref": "Raised Floor Panel, Type NORTEC L 38 ST and NORTEC LP 38 ST.pdf",
+    "target": "boden/Raised Floor Panel, Type NORTEC L 38 ST and NORTEC LP 38 ST.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/epd.csv",
+    "ref": "Raised Floor panel, Type NORTEC G 30 ST.pdf",
+    "target": "boden/Raised Floor panel, Type NORTEC G 30 ST.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/epd.csv",
+    "ref": "Raised Floor Panel, Type NORTEC G 34 ST.pdf",
+    "target": "boden/Raised Floor Panel, Type NORTEC G 34 ST.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/epd.csv",
+    "ref": "Raised Floor Panel, Type NORTEC G 38 ST.pdf",
+    "target": "boden/Raised Floor Panel, Type NORTEC G 38 ST.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/epd.csv",
+    "ref": "Raised Floor Panel, Type NORTEC U 30 ST ST.pdf",
+    "target": "boden/Raised Floor Panel, Type NORTEC U 30 ST ST.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/epd.csv",
+    "ref": "Raised Floor Panel, Type NORTEC U 36 ST.pdf",
+    "target": "boden/Raised Floor Panel, Type NORTEC U 36 ST.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/epd.csv",
+    "ref": "Raised Floor Panel, Type NORTEC YP 44 ST.pdf",
+    "target": "boden/Raised Floor Panel, Type NORTEC YP 44 ST.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/epd.csv",
+    "ref": "norit.png",
+    "target": "boden/norit.png",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-067-Ligna_B_28mm.pdf",
+    "target": "boden/lca-nb-b-067-Ligna_B_28mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-068-Ligna_B_28mm_ST.pdf",
+    "target": "boden/lca-nb-b-068-Ligna_B_28mm_ST.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-069-Ligna_B_28mm_ST_ST.pdf",
+    "target": "boden/lca-nb-b-069-Ligna_B_28mm_ST_ST.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-070-Ligna_B_30mm.pdf",
+    "target": "boden/lca-nb-b-070-Ligna_B_30mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-071-Ligna_B_30mm_ST.pdf",
+    "target": "boden/lca-nb-b-071-Ligna_B_30mm_ST.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-072-Ligna_B_30mm_ST_ST.pdf",
+    "target": "boden/lca-nb-b-072-Ligna_B_30mm_ST_ST.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-073-Ligna_K1_38mm.pdf",
+    "target": "boden/lca-nb-b-073-Ligna_K1_38mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-074-Ligna_K1_38mm_ST.pdf",
+    "target": "boden/lca-nb-b-074-Ligna_K1_38mm_ST.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-075-Ligna_K1_38mm_ST_ST.pdf",
+    "target": "boden/lca-nb-b-075-Ligna_K1_38mm_ST_ST.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-076-Ligna_L_38mm.pdf",
+    "target": "boden/lca-nb-b-076-Ligna_L_38mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-077-Ligna_L_38mm_ST.pdf",
+    "target": "boden/lca-nb-b-077-Ligna_L_38mm_ST.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-078-Ligna_L_38mm_ST_ST.pdf",
+    "target": "boden/lca-nb-b-078-Ligna_L_38mm_ST_ST.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-079-Ligna_S_38mm.pdf",
+    "target": "boden/lca-nb-b-079-Ligna_S_38mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-080-Ligna_S_38mm_ST.pdf",
+    "target": "boden/lca-nb-b-080-Ligna_S_38mm_ST.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-081-Ligna_S_38mm_ST_ST.pdf",
+    "target": "boden/lca-nb-b-081-Ligna_S_38mm_ST_ST.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-082-Ligna_M_38mm.pdf",
+    "target": "boden/lca-nb-b-082-Ligna_M_38mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-083-Ligna_M_38mm_ST.pdf",
+    "target": "boden/lca-nb-b-083-Ligna_M_38mm_ST.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-084-Ligna_M_38mm_ST_ST.pdf",
+    "target": "boden/lca-nb-b-084-Ligna_M_38mm_ST_ST.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-085-Ligna_Provisorium_38mm.pdf",
+    "target": "boden/lca-nb-b-085-Ligna_Provisorium_38mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-062-Floor-and-more_G_30mm.pdf",
+    "target": "boden/lca-nb-b-062-Floor-and-more_G_30mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-063-Floor-and-more_G_30mm_Vario.pdf",
+    "target": "boden/lca-nb-b-063-Floor-and-more_G_30mm_Vario.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-064-Floor-and-more_G_34mm.pdf",
+    "target": "boden/lca-nb-b-064-Floor-and-more_G_34mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-065-Floor-and-more_G_34mm_Vario.pdf",
+    "target": "boden/lca-nb-b-065-Floor-and-more_G_34mm_Vario.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-143-Floor-and-more_ Sofo. o.OBlg..pdf",
+    "target": "boden/lca-nb-b-143-Floor-and-more_ Sofo. o.OBlg..pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-066-Floor-and-more_G_40mm.pdf",
+    "target": "boden/lca-nb-b-066-Floor-and-more_G_40mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-141-Floor-and-more_G_40mm_Vario.pdf",
+    "target": "boden/lca-nb-b-141-Floor-and-more_G_40mm_Vario.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-142-Floor-and-more_G_40mm_ (FST AT).pdf",
+    "target": "boden/lca-nb-b-142-Floor-and-more_G_40mm_ (FST AT).pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-086-Loop_prime_R_32mm.pdf",
+    "target": "boden/lca-nb-b-086-Loop_prime_R_32mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-087-Loop_aurum_R_32mm.pdf",
+    "target": "boden/lca-nb-b-087-Loop_aurum_R_32mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-088-Loop_prime_R_33mm.pdf",
+    "target": "boden/lca-nb-b-088-Loop_prime_R_33mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-089-Loop_aurum_R_33mm.pdf",
+    "target": "boden/lca-nb-b-089-Loop_aurum_R_33mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-090-Loop_prime_R_34mm.pdf",
+    "target": "boden/lca-nb-b-090-Loop_prime_R_34mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-091-Loop_aurum_R_34mm.pdf",
+    "target": "boden/lca-nb-b-091-Loop_aurum_R_34mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-092-Loop_prime_R_35mm.pdf",
+    "target": "boden/lca-nb-b-092-Loop_prime_R_35mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-093-Loop_aurum_R_35mm.pdf",
+    "target": "boden/lca-nb-b-093-Loop_aurum_R_35mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-094-Loop_prime_R_36mm.pdf",
+    "target": "boden/lca-nb-b-094-Loop_prime_R_36mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-095-Loop_aurum_R_36mm.pdf",
+    "target": "boden/lca-nb-b-095-Loop_aurum_R_36mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-096-Loop_prime_R_37mm.pdf",
+    "target": "boden/lca-nb-b-096-Loop_prime_R_37mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-097-Loop_aurum_R_37mm.pdf",
+    "target": "boden/lca-nb-b-097-Loop_aurum_R_37mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-098-Loop_prime_R_38mm.pdf",
+    "target": "boden/lca-nb-b-098-Loop_prime_R_38mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-099-Loop_aurum_R_38mm.pdf",
+    "target": "boden/lca-nb-b-099-Loop_aurum_R_38mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-100-Loop_prime_R_39mm.pdf",
+    "target": "boden/lca-nb-b-100-Loop_prime_R_39mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:boden",
+    "source": "boden/pdf_map.csv",
+    "ref": "lca-nb-b-101-Loop_aurum_R_39mm.pdf",
+    "target": "boden/lca-nb-b-101-Loop_aurum_R_39mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-script",
+    "source": "stutzen",
+    "ref": "stutzen/script.js",
+    "target": "stutzen/script.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:stutzen",
+    "source": "stutzen/index.html",
+    "ref": "../compass-body.png",
+    "target": "compass-body.png",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:stutzen",
+    "source": "stutzen/index.html",
+    "ref": "../lindner-theme.css",
+    "target": "lindner-theme.css",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:stutzen",
+    "source": "stutzen/index.html",
+    "ref": "../lindner-dashboard.css",
+    "target": "lindner-dashboard.css",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:stutzen",
+    "source": "stutzen/index.html",
+    "ref": "style.css",
+    "target": "stutzen/style.css",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:stutzen",
+    "source": "stutzen/index.html",
+    "ref": "../aria/aria.css",
+    "target": "aria/aria.css",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:stutzen",
+    "source": "stutzen/index.html",
+    "ref": "../main.html",
+    "target": "main.html",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:stutzen",
+    "source": "stutzen/index.html",
+    "ref": "../tool/lindner-logo.png",
+    "target": "tool/lindner-logo.png",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:stutzen",
+    "source": "stutzen/index.html",
+    "ref": "../compass-needle.png",
+    "target": "compass-needle.png",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:stutzen",
+    "source": "stutzen/index.html",
+    "ref": "../pdf-engine/pdf-assets.js",
+    "target": "pdf-engine/pdf-assets.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:stutzen",
+    "source": "stutzen/index.html",
+    "ref": "../pdf-engine/pdf-insight.js",
+    "target": "pdf-engine/pdf-insight.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:stutzen",
+    "source": "stutzen/index.html",
+    "ref": "../pdf-engine/pdf-engine.js",
+    "target": "pdf-engine/pdf-engine.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:stutzen",
+    "source": "stutzen/index.html",
+    "ref": "pedestal-engine.js",
+    "target": "stutzen/pedestal-engine.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:stutzen",
+    "source": "stutzen/index.html",
+    "ref": "script.js",
+    "target": "stutzen/script.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:stutzen",
+    "source": "stutzen/index.html",
+    "ref": "../aria/aria.js",
+    "target": "aria/aria.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:stutzen",
+    "source": "stutzen/script.js",
+    "ref": "typesTable.csv",
+    "target": "stutzen/typesTable.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:stutzen",
+    "source": "stutzen/script.js",
+    "ref": "scenario_info.csv",
+    "target": "stutzen/scenario_info.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:stutzen",
+    "source": "stutzen/script.js",
+    "ref": "module_info.csv",
+    "target": "stutzen/module_info.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:stutzen",
+    "source": "stutzen/script.js",
+    "ref": "../competitor/floor_comparison_impacts.csv",
+    "target": "competitor/floor_comparison_impacts.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:stutzen",
+    "source": "stutzen/script.js",
+    "ref": "../competitor/competitor_product.csv",
+    "target": "competitor/competitor_product.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:stutzen",
+    "source": "stutzen/script.js",
+    "ref": "../competitor/competitor_epd.csv",
+    "target": "competitor/competitor_epd.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:stutzen",
+    "source": "stutzen/script.js",
+    "ref": "../competitor/competitor_pdf_map.csv",
+    "target": "competitor/competitor_pdf_map.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-102-Pedestal_M1_15mm.pdf",
+    "target": "stutzen/lca-nb-b-102-Pedestal_M1_15mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-164-Pedestal_M1_20mm.pdf",
+    "target": "stutzen/lca-nb-b-164-Pedestal_M1_20mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-165-Pedestal_M1_30mm.pdf",
+    "target": "stutzen/lca-nb-b-165-Pedestal_M1_30mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-166-Pedestal_M1_35mm.pdf",
+    "target": "stutzen/lca-nb-b-166-Pedestal_M1_35mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-167-Pedestal_M1_50mm.pdf",
+    "target": "stutzen/lca-nb-b-167-Pedestal_M1_50mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-168-Pedestal_M2_60mm.pdf",
+    "target": "stutzen/lca-nb-b-168-Pedestal_M2_60mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-169-Pedestal_M2_70mm.pdf",
+    "target": "stutzen/lca-nb-b-169-Pedestal_M2_70mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-170-Pedestal_M2_80mm.pdf",
+    "target": "stutzen/lca-nb-b-170-Pedestal_M2_80mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-171-Pedestal_M2_100mm.pdf",
+    "target": "stutzen/lca-nb-b-171-Pedestal_M2_100mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-172-Pedestal_M2_110mm.pdf",
+    "target": "stutzen/lca-nb-b-172-Pedestal_M2_110mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-173-Pedestal_M2_120mm.pdf",
+    "target": "stutzen/lca-nb-b-173-Pedestal_M2_120mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-174-Pedestal_M2_130mm.pdf",
+    "target": "stutzen/lca-nb-b-174-Pedestal_M2_130mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-175-Pedestal_M2_150mm.pdf",
+    "target": "stutzen/lca-nb-b-175-Pedestal_M2_150mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-176-Pedestal_M2_170mm.pdf",
+    "target": "stutzen/lca-nb-b-176-Pedestal_M2_170mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-177-Pedestal_M2_190mm.pdf",
+    "target": "stutzen/lca-nb-b-177-Pedestal_M2_190mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-178-Pedestal_M2_210mm.pdf",
+    "target": "stutzen/lca-nb-b-178-Pedestal_M2_210mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-179-Pedestal_M2_230mm.pdf",
+    "target": "stutzen/lca-nb-b-179-Pedestal_M2_230mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-180-Pedestal_M2_250mm.pdf",
+    "target": "stutzen/lca-nb-b-180-Pedestal_M2_250mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-181-Pedestal_M2_270mm.pdf",
+    "target": "stutzen/lca-nb-b-181-Pedestal_M2_270mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-182-Pedestal_M2_290mm.pdf",
+    "target": "stutzen/lca-nb-b-182-Pedestal_M2_290mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-183-Pedestal_M2_310mm.pdf",
+    "target": "stutzen/lca-nb-b-183-Pedestal_M2_310mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-184-Pedestal_M2_330mm.pdf",
+    "target": "stutzen/lca-nb-b-184-Pedestal_M2_330mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-185-Pedestal_M2_350mm.pdf",
+    "target": "stutzen/lca-nb-b-185-Pedestal_M2_350mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-186-Pedestal_M2_370mm.pdf",
+    "target": "stutzen/lca-nb-b-186-Pedestal_M2_370mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-187-Pedestal_M2_390mm.pdf",
+    "target": "stutzen/lca-nb-b-187-Pedestal_M2_390mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-188-Pedestal_M2_410mm.pdf",
+    "target": "stutzen/lca-nb-b-188-Pedestal_M2_410mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-189-Pedestal_M2_430mm.pdf",
+    "target": "stutzen/lca-nb-b-189-Pedestal_M2_430mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-190-Pedestal_M2_450mm.pdf",
+    "target": "stutzen/lca-nb-b-190-Pedestal_M2_450mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-191-Pedestal_M2_470mm.pdf",
+    "target": "stutzen/lca-nb-b-191-Pedestal_M2_470mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-192-Pedestal_M2_490mm.pdf",
+    "target": "stutzen/lca-nb-b-192-Pedestal_M2_490mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-193-Pedestal_M3_60mm.pdf",
+    "target": "stutzen/lca-nb-b-193-Pedestal_M3_60mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-194-Pedestal_M3_70mm.pdf",
+    "target": "stutzen/lca-nb-b-194-Pedestal_M3_70mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-195-Pedestal_M3_80mm.pdf",
+    "target": "stutzen/lca-nb-b-195-Pedestal_M3_80mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-196-Pedestal_M3_100mm.pdf",
+    "target": "stutzen/lca-nb-b-196-Pedestal_M3_100mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-197-Pedestal_M3_110mm.pdf",
+    "target": "stutzen/lca-nb-b-197-Pedestal_M3_110mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-198-Pedestal_M3_120mm.pdf",
+    "target": "stutzen/lca-nb-b-198-Pedestal_M3_120mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-199-Pedestal_M3_130mm.pdf",
+    "target": "stutzen/lca-nb-b-199-Pedestal_M3_130mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-200-Pedestal_M3_150mm.pdf",
+    "target": "stutzen/lca-nb-b-200-Pedestal_M3_150mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-201-Pedestal_M3_170mm.pdf",
+    "target": "stutzen/lca-nb-b-201-Pedestal_M3_170mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-202-Pedestal_M3_190mm.pdf",
+    "target": "stutzen/lca-nb-b-202-Pedestal_M3_190mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-203-Pedestal_M3_210mm.pdf",
+    "target": "stutzen/lca-nb-b-203-Pedestal_M3_210mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-204-Pedestal_M3_230mm.pdf",
+    "target": "stutzen/lca-nb-b-204-Pedestal_M3_230mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-205-Pedestal_M3_250mm.pdf",
+    "target": "stutzen/lca-nb-b-205-Pedestal_M3_250mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-206-Pedestal_M3_270mm.pdf",
+    "target": "stutzen/lca-nb-b-206-Pedestal_M3_270mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-207-Pedestal_M3_290mm.pdf",
+    "target": "stutzen/lca-nb-b-207-Pedestal_M3_290mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-208-Pedestal_M3_310mm.pdf",
+    "target": "stutzen/lca-nb-b-208-Pedestal_M3_310mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-209-Pedestal_M3_330mm.pdf",
+    "target": "stutzen/lca-nb-b-209-Pedestal_M3_330mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-210-Pedestal_M3_350mm.pdf",
+    "target": "stutzen/lca-nb-b-210-Pedestal_M3_350mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-211-Pedestal_M3_370mm.pdf",
+    "target": "stutzen/lca-nb-b-211-Pedestal_M3_370mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-212-Pedestal_M3_390mm.pdf",
+    "target": "stutzen/lca-nb-b-212-Pedestal_M3_390mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-213-Pedestal_M3_410mm.pdf",
+    "target": "stutzen/lca-nb-b-213-Pedestal_M3_410mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-214-Pedestal_M3_430mm.pdf",
+    "target": "stutzen/lca-nb-b-214-Pedestal_M3_430mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-215-Pedestal_M3_450mm.pdf",
+    "target": "stutzen/lca-nb-b-215-Pedestal_M3_450mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-216-Pedestal_M3_470mm.pdf",
+    "target": "stutzen/lca-nb-b-216-Pedestal_M3_470mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-217-Pedestal_M3_490mm.pdf",
+    "target": "stutzen/lca-nb-b-217-Pedestal_M3_490mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-218-Pedestal_M4_450mm.pdf",
+    "target": "stutzen/lca-nb-b-218-Pedestal_M4_450mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-219-Pedestal_M4_500mm.pdf",
+    "target": "stutzen/lca-nb-b-219-Pedestal_M4_500mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-220-Pedestal_H1_15mm.pdf",
+    "target": "stutzen/lca-nb-b-220-Pedestal_H1_15mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-221-Pedestal_H1_20mm.pdf",
+    "target": "stutzen/lca-nb-b-221-Pedestal_H1_20mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-222-Pedestal_H1_30mm.pdf",
+    "target": "stutzen/lca-nb-b-222-Pedestal_H1_30mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-223-Pedestal_H1_35mm.pdf",
+    "target": "stutzen/lca-nb-b-223-Pedestal_H1_35mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-224-Pedestal_H1_50mm.pdf",
+    "target": "stutzen/lca-nb-b-224-Pedestal_H1_50mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-225-Pedestal_H2_60mm.pdf",
+    "target": "stutzen/lca-nb-b-225-Pedestal_H2_60mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-226-Pedestal_H2_70mm.pdf",
+    "target": "stutzen/lca-nb-b-226-Pedestal_H2_70mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-227-Pedestal_H2_80mm.pdf",
+    "target": "stutzen/lca-nb-b-227-Pedestal_H2_80mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-228-Pedestal_H2_100mm.pdf",
+    "target": "stutzen/lca-nb-b-228-Pedestal_H2_100mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-229-Pedestal_H2_110mm.pdf",
+    "target": "stutzen/lca-nb-b-229-Pedestal_H2_110mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-230-Pedestal_H2_120mm.pdf",
+    "target": "stutzen/lca-nb-b-230-Pedestal_H2_120mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-231-Pedestal_H2_130mm.pdf",
+    "target": "stutzen/lca-nb-b-231-Pedestal_H2_130mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-232-Pedestal_H2_140mm.pdf",
+    "target": "stutzen/lca-nb-b-232-Pedestal_H2_140mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-233-Pedestal_H2_150mm.pdf",
+    "target": "stutzen/lca-nb-b-233-Pedestal_H2_150mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-234-Pedestal_H2_160mm.pdf",
+    "target": "stutzen/lca-nb-b-234-Pedestal_H2_160mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-235-Pedestal_H2_200mm.pdf",
+    "target": "stutzen/lca-nb-b-235-Pedestal_H2_200mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-236-Pedestal_H2_250mm.pdf",
+    "target": "stutzen/lca-nb-b-236-Pedestal_H2_250mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-237-Pedestal_H2_300mm.pdf",
+    "target": "stutzen/lca-nb-b-237-Pedestal_H2_300mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-238-Pedestal_H2_350mm.pdf",
+    "target": "stutzen/lca-nb-b-238-Pedestal_H2_350mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-239-Pedestal_H2_400mm.pdf",
+    "target": "stutzen/lca-nb-b-239-Pedestal_H2_400mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-240-Pedestal_H2_450mm.pdf",
+    "target": "stutzen/lca-nb-b-240-Pedestal_H2_450mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-241-Pedestal_H3_500mm.pdf",
+    "target": "stutzen/lca-nb-b-241-Pedestal_H3_500mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-242-Pedestal_H4_500mm.pdf",
+    "target": "stutzen/lca-nb-b-242-Pedestal_H4_500mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-243-Pedestal_L2_230mm.pdf",
+    "target": "stutzen/lca-nb-b-243-Pedestal_L2_230mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-244-Pedestal_L2_250mm.pdf",
+    "target": "stutzen/lca-nb-b-244-Pedestal_L2_250mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-245-Pedestal_L2_270mm.pdf",
+    "target": "stutzen/lca-nb-b-245-Pedestal_L2_270mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-246-Pedestal_L2_290mm.pdf",
+    "target": "stutzen/lca-nb-b-246-Pedestal_L2_290mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-247-Pedestal_L2_310mm.pdf",
+    "target": "stutzen/lca-nb-b-247-Pedestal_L2_310mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-248-Pedestal_L2_330mm.pdf",
+    "target": "stutzen/lca-nb-b-248-Pedestal_L2_330mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-249-Pedestal_L2_350mm.pdf",
+    "target": "stutzen/lca-nb-b-249-Pedestal_L2_350mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-250-Pedestal_L2_370mm.pdf",
+    "target": "stutzen/lca-nb-b-250-Pedestal_L2_370mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-251-Pedestal_L2_390mm.pdf",
+    "target": "stutzen/lca-nb-b-251-Pedestal_L2_390mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-252-Pedestal_L2_410mm.pdf",
+    "target": "stutzen/lca-nb-b-252-Pedestal_L2_410mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-253-Pedestal_L2_430mm.pdf",
+    "target": "stutzen/lca-nb-b-253-Pedestal_L2_430mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-254-Pedestal_L2_450mm.pdf",
+    "target": "stutzen/lca-nb-b-254-Pedestal_L2_450mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:stutzen",
+    "source": "stutzen/typesTable.csv",
+    "ref": "lca-nb-b-255-Pedestal_L3_500mm.pdf",
+    "target": "stutzen/lca-nb-b-255-Pedestal_L3_500mm.pdf",
+    "status": "OK"
+  },
+  {
+    "category": "module-script",
+    "source": "raised-floor-system",
+    "ref": "raised-floor-system/script.js",
+    "target": "raised-floor-system/script.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:raised-floor-system",
+    "source": "raised-floor-system/index.html",
+    "ref": "../compass-body.png",
+    "target": "compass-body.png",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:raised-floor-system",
+    "source": "raised-floor-system/index.html",
+    "ref": "../lindner-theme.css",
+    "target": "lindner-theme.css",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:raised-floor-system",
+    "source": "raised-floor-system/index.html",
+    "ref": "../lindner-dashboard.css",
+    "target": "lindner-dashboard.css",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:raised-floor-system",
+    "source": "raised-floor-system/index.html",
+    "ref": "../boden/style.css",
+    "target": "boden/style.css",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:raised-floor-system",
+    "source": "raised-floor-system/index.html",
+    "ref": "style.css",
+    "target": "raised-floor-system/style.css",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:raised-floor-system",
+    "source": "raised-floor-system/index.html",
+    "ref": "../aria/aria.css",
+    "target": "aria/aria.css",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:raised-floor-system",
+    "source": "raised-floor-system/index.html",
+    "ref": "../boden/jspdf.umd.min.js",
+    "target": "boden/jspdf.umd.min.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:raised-floor-system",
+    "source": "raised-floor-system/index.html",
+    "ref": "../main.html",
+    "target": "main.html",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:raised-floor-system",
+    "source": "raised-floor-system/index.html",
+    "ref": "../tool/lindner-logo.png",
+    "target": "tool/lindner-logo.png",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:raised-floor-system",
+    "source": "raised-floor-system/index.html",
+    "ref": "../compass-needle.png",
+    "target": "compass-needle.png",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:raised-floor-system",
+    "source": "raised-floor-system/index.html",
+    "ref": "../pdf-engine/pdf-assets.js",
+    "target": "pdf-engine/pdf-assets.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:raised-floor-system",
+    "source": "raised-floor-system/index.html",
+    "ref": "../pdf-engine/pdf-insight.js",
+    "target": "pdf-engine/pdf-insight.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:raised-floor-system",
+    "source": "raised-floor-system/index.html",
+    "ref": "../pdf-engine/pdf-engine.js",
+    "target": "pdf-engine/pdf-engine.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:raised-floor-system",
+    "source": "raised-floor-system/index.html",
+    "ref": "../boden/floor-engine.js",
+    "target": "boden/floor-engine.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:raised-floor-system",
+    "source": "raised-floor-system/index.html",
+    "ref": "../stutzen/pedestal-engine.js",
+    "target": "stutzen/pedestal-engine.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:raised-floor-system",
+    "source": "raised-floor-system/index.html",
+    "ref": "competitor-engine.js",
+    "target": "raised-floor-system/competitor-engine.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:raised-floor-system",
+    "source": "raised-floor-system/index.html",
+    "ref": "script.js",
+    "target": "raised-floor-system/script.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:raised-floor-system",
+    "source": "raised-floor-system/index.html",
+    "ref": "../aria/aria.js",
+    "target": "aria/aria.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:raised-floor-system",
+    "source": "raised-floor-system/script.js",
+    "ref": "../boden/product.csv",
+    "target": "boden/product.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:raised-floor-system",
+    "source": "raised-floor-system/script.js",
+    "ref": "../boden/impacts.csv",
+    "target": "boden/impacts.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:raised-floor-system",
+    "source": "raised-floor-system/script.js",
+    "ref": "../boden/epd.csv",
+    "target": "boden/epd.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:raised-floor-system",
+    "source": "raised-floor-system/script.js",
+    "ref": "../boden/pdf_map.csv",
+    "target": "boden/pdf_map.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:raised-floor-system",
+    "source": "raised-floor-system/script.js",
+    "ref": "../boden/scenario_info.csv",
+    "target": "boden/scenario_info.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:raised-floor-system",
+    "source": "raised-floor-system/script.js",
+    "ref": "../boden/module_info.csv",
+    "target": "boden/module_info.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:raised-floor-system",
+    "source": "raised-floor-system/script.js",
+    "ref": "../stutzen/typesTable.csv",
+    "target": "stutzen/typesTable.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:raised-floor-system",
+    "source": "raised-floor-system/script.js",
+    "ref": "../competitor/floor_comparison_impacts.csv",
+    "target": "competitor/floor_comparison_impacts.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:raised-floor-system",
+    "source": "raised-floor-system/script.js",
+    "ref": "../competitor/competitor_product.csv",
+    "target": "competitor/competitor_product.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:raised-floor-system",
+    "source": "raised-floor-system/script.js",
+    "ref": "../competitor/competitor_epd.csv",
+    "target": "competitor/competitor_epd.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:raised-floor-system",
+    "source": "raised-floor-system/script.js",
+    "ref": "../competitor/competitor_pdf_map.csv",
+    "target": "competitor/competitor_pdf_map.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-script",
+    "source": "competitor",
+    "ref": "competitor/competitor_script.js",
+    "target": "competitor/competitor_script.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:competitor",
+    "source": "competitor/competitor_index.html",
+    "ref": "competitor_style.css",
+    "target": "competitor/competitor_style.css",
+    "status": "OK"
+  },
+  {
+    "category": "module-html-ref:competitor",
+    "source": "competitor/competitor_index.html",
+    "ref": "competitor_script.js",
+    "target": "competitor/competitor_script.js",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:competitor",
+    "source": "competitor/competitor_script.js",
+    "ref": "competitor_product.csv",
+    "target": "competitor/competitor_product.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:competitor",
+    "source": "competitor/competitor_script.js",
+    "ref": "competitor_epd.csv",
+    "target": "competitor/competitor_epd.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:competitor",
+    "source": "competitor/competitor_script.js",
+    "ref": "floor_comparison_impacts.csv",
+    "target": "competitor/floor_comparison_impacts.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-csv:competitor",
+    "source": "competitor/competitor_script.js",
+    "ref": "competitor_pdf_map.csv",
+    "target": "competitor/competitor_pdf_map.csv",
+    "status": "OK"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "knauf-epd-gifafloor-2024.pdf",
+    "target": "competitor/knauf-epd-gifafloor-2024.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "knauf.png",
+    "target": "competitor/knauf.png",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "kingspan-epd-gypfloor-2023.pdf",
+    "target": "competitor/kingspan-epd-gypfloor-2023.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "kingspan.png",
+    "target": "competitor/kingspan.png",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "nesite-epd-alpha-2023.pdf",
+    "target": "competitor/nesite-epd-alpha-2023.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "nesite.png",
+    "target": "competitor/nesite.png",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "jameshardley-epd-2024.pdf",
+    "target": "competitor/jameshardley-epd-2024.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "jameshardley.png",
+    "target": "competitor/jameshardley.png",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "jvp-epd-2023.pdf",
+    "target": "competitor/jvp-epd-2023.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "jvp.png",
+    "target": "competitor/jvp.png",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "knauf-epd-hollowfloor-2024.pdf",
+    "target": "competitor/knauf-epd-hollowfloor-2024.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "kingspan-epd-hollowcore-2023.pdf",
+    "target": "competitor/kingspan-epd-hollowcore-2023.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "nesite-epd-hollow-2024.pdf",
+    "target": "competitor/nesite-epd-hollow-2024.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "armstrong-epd-ultima-2023.pdf",
+    "target": "competitor/armstrong-epd-ultima-2023.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "armstrong.png",
+    "target": "competitor/armstrong.png",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "rockfon-epd-sonar-2024.pdf",
+    "target": "competitor/rockfon-epd-sonar-2024.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "rockfon.png",
+    "target": "competitor/rockfon.png",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "saintgobain-epd-rigitone-2023.pdf",
+    "target": "competitor/saintgobain-epd-rigitone-2023.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "saintgobain.png",
+    "target": "competitor/saintgobain.png",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "hunterdouglas-epd-luxalon-2024.pdf",
+    "target": "competitor/hunterdouglas-epd-luxalon-2024.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "hunterdouglas.png",
+    "target": "competitor/hunterdouglas.png",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "armstrong-epd-metalworks-2023.pdf",
+    "target": "competitor/armstrong-epd-metalworks-2023.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "hunterdouglas-epd-linear-2024.pdf",
+    "target": "competitor/hunterdouglas-epd-linear-2024.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "knauf-epd-linearceiling-2023.pdf",
+    "target": "competitor/knauf-epd-linearceiling-2023.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "dormahüppe-epd-moveo-2024.pdf",
+    "target": "competitor/dormahüppe-epd-moveo-2024.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "dormahuppe.png",
+    "target": "competitor/dormahuppe.png",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "modernfold-epd-acousticlear-2023.pdf",
+    "target": "competitor/modernfold-epd-acousticlear-2023.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "modernfold.png",
+    "target": "competitor/modernfold.png",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "assaabloy-epd-besam-2024.pdf",
+    "target": "competitor/assaabloy-epd-besam-2024.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "assaabloy.png",
+    "target": "competitor/assaabloy.png",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "knauf-epd-moveo-w112-2023.pdf",
+    "target": "competitor/knauf-epd-moveo-w112-2023.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "gyproc-epd-activair-2024.pdf",
+    "target": "competitor/gyproc-epd-activair-2024.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "gyproc.png",
+    "target": "competitor/gyproc.png",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "buzon-epd-pc-2023.pdf",
+    "target": "competitor/buzon-epd-pc-2023.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "buzon.png",
+    "target": "competitor/buzon.png",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "eterno-epd-se-2023.pdf",
+    "target": "competitor/eterno-epd-se-2023.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "eterno.png",
+    "target": "competitor/eterno.png",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "kingspan-epd-pedestal-2024.pdf",
+    "target": "competitor/kingspan-epd-pedestal-2024.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "buzon-epd-bc-2024.pdf",
+    "target": "competitor/buzon-epd-bc-2024.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_epd.csv",
+    "ref": "eterno-epd-dph-2024.pdf",
+    "target": "competitor/eterno-epd-dph-2024.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_pdf_map.csv",
+    "ref": "knauf-lca-gifafloor-db30.pdf",
+    "target": "competitor/knauf-lca-gifafloor-db30.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_pdf_map.csv",
+    "ref": "knauf-lca-gifafloor-db36.pdf",
+    "target": "competitor/knauf-lca-gifafloor-db36.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_pdf_map.csv",
+    "ref": "knauf-lca-gifafloor-db40.pdf",
+    "target": "competitor/knauf-lca-gifafloor-db40.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_pdf_map.csv",
+    "ref": "knauf-lca-gifaboard-1100.pdf",
+    "target": "competitor/knauf-lca-gifaboard-1100.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_pdf_map.csv",
+    "ref": "knauf-lca-gifaboard-1500.pdf",
+    "target": "competitor/knauf-lca-gifaboard-1500.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_pdf_map.csv",
+    "ref": "kingspan-lca-gypfloor-28.pdf",
+    "target": "competitor/kingspan-lca-gypfloor-28.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_pdf_map.csv",
+    "ref": "nesite-lca-alpha-28.pdf",
+    "target": "competitor/nesite-lca-alpha-28.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_pdf_map.csv",
+    "ref": "jameshardley-lca-raisedpanel.pdf",
+    "target": "competitor/jameshardley-lca-raisedpanel.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_pdf_map.csv",
+    "ref": "jvp-lca-floorboard-30.pdf",
+    "target": "competitor/jvp-lca-floorboard-30.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_pdf_map.csv",
+    "ref": "knauf-lca-hollowfloor-h35.pdf",
+    "target": "competitor/knauf-lca-hollowfloor-h35.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_pdf_map.csv",
+    "ref": "kingspan-lca-hollowcore-30.pdf",
+    "target": "competitor/kingspan-lca-hollowcore-30.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_pdf_map.csv",
+    "ref": "nesite-lca-hollowpro-32.pdf",
+    "target": "competitor/nesite-lca-hollowpro-32.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_pdf_map.csv",
+    "ref": "armstrong-lca-ultima-600.pdf",
+    "target": "competitor/armstrong-lca-ultima-600.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_pdf_map.csv",
+    "ref": "rockfon-lca-sonar-600.pdf",
+    "target": "competitor/rockfon-lca-sonar-600.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_pdf_map.csv",
+    "ref": "saintgobain-lca-rigitone.pdf",
+    "target": "competitor/saintgobain-lca-rigitone.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_pdf_map.csv",
+    "ref": "hunterdouglas-lca-luxalon-84r.pdf",
+    "target": "competitor/hunterdouglas-lca-luxalon-84r.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_pdf_map.csv",
+    "ref": "armstrong-lca-metalworks.pdf",
+    "target": "competitor/armstrong-lca-metalworks.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_pdf_map.csv",
+    "ref": "hunterdouglas-lca-luxalon-linear.pdf",
+    "target": "competitor/hunterdouglas-lca-luxalon-linear.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_pdf_map.csv",
+    "ref": "knauf-lca-linear-84.pdf",
+    "target": "competitor/knauf-lca-linear-84.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_pdf_map.csv",
+    "ref": "dormahuppe-lca-moveo-75.pdf",
+    "target": "competitor/dormahuppe-lca-moveo-75.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_pdf_map.csv",
+    "ref": "modernfold-lca-acousticlear.pdf",
+    "target": "competitor/modernfold-lca-acousticlear.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_pdf_map.csv",
+    "ref": "assaabloy-lca-besam.pdf",
+    "target": "competitor/assaabloy-lca-besam.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_pdf_map.csv",
+    "ref": "knauf-lca-moveo-w112.pdf",
+    "target": "competitor/knauf-lca-moveo-w112.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_pdf_map.csv",
+    "ref": "gyproc-lca-activair-75.pdf",
+    "target": "competitor/gyproc-lca-activair-75.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_pdf_map.csv",
+    "ref": "buzon-lca-pc-pedestal.pdf",
+    "target": "competitor/buzon-lca-pc-pedestal.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_pdf_map.csv",
+    "ref": "eterno-lca-se-s.pdf",
+    "target": "competitor/eterno-lca-se-s.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_pdf_map.csv",
+    "ref": "kingspan-lca-pedestal-kp30.pdf",
+    "target": "competitor/kingspan-lca-pedestal-kp30.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_pdf_map.csv",
+    "ref": "buzon-lca-bc-adjustable.pdf",
+    "target": "competitor/buzon-lca-bc-adjustable.pdf",
+    "status": "MISSING"
+  },
+  {
+    "category": "module-asset:competitor",
+    "source": "competitor/competitor_pdf_map.csv",
+    "ref": "eterno-lca-dph.pdf",
+    "target": "competitor/eterno-lca-dph.pdf",
+    "status": "MISSING"
+  }
+]
