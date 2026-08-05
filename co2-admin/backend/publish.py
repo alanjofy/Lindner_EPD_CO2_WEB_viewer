@@ -501,16 +501,167 @@ def _boden_publish_set(module_id: str):
         conn.close()
 
 
-MODULE_FILE_BUILDERS = {
-    "clean-room": _clean_room_publish_set,
-    "boden": _boden_publish_set,
-}
-
 BODEN_CSV_NAMES = (
     "product.csv", "epd.csv", "impacts.csv", "pdf_map.csv",
     "scenario_info_en.csv", "scenario_info_de.csv",
     "module_info_en.csv", "module_info_de.csv",
 )
+
+
+# Ceiling's native shape is much closer to Clean Room's than Boden's -
+# filename.csv/scenario_info_<lang>.csv/module_info_<lang>.csv are byte-
+# identical headers to Clean Room's (see CEILING_CSV_NAMES below reusing
+# FILENAME_HEADER/SCENARIO_INFO_HEADER/MODULE_INFO_HEADER directly). The
+# real differences: (1) 3-level product identity (family/type/Gewicht, not
+# family/type - Gewicht is both the display weight AND the row-discriminating
+# key, e.g. "LMD-B 100" has 4 distinct Gewicht rows), matched via
+# product_types.variant same as Boden; (2) products.csv has no Scenario
+# 1/2/image columns at all - scenario names/images are not products.csv's
+# concern here; (3) only A1-A3/A4/A5/C1 are truly scenario-independent -
+# unlike Boden, C1 does NOT vary by scenario for Ceiling either (no "C1/1"
+# column), only C2/C3/C4/D do; (4) always exactly 2 scenarios (Ceiling's
+# script.js hardcodes the Recycling/Reuse fallback, matching the position
+# 1/2 convention already used for scenario_info.csv); (5) images are a pure
+# frontend naming convention (`${family}.png`), never a CSV/DB concern.
+CEILING_PRODUCTS_HEADER = [
+    "Produktfamilie", "Produkttyp", "Gewicht",
+    "A1-A3", "A4", "A5", "C1", "C2", "C3", "C4", "D",
+    "C2/1", "C3/1", "C4/1", "D/1",
+]
+CEILING_FIXED_MODULES = ("A1-A3", "A4", "A5", "C1")
+CEILING_SCENARIO_MODULES = ("C2", "C3", "C4", "D")
+
+
+def _ceiling_publish_set(module_id: str):
+    conn = db.get_connection()
+    try:
+        families = conn.execute(
+            """SELECT id, slug FROM product_families
+               WHERE module_id = ? AND status = 'published' ORDER BY id""",
+            (module_id,),
+        ).fetchall()
+
+        product_rows, filename_rows = [], []
+        scenario_info_seen = {lang: {} for lang in LANGUAGES}
+        module_info_seen = {lang: {} for lang in LANGUAGES}
+
+        for fam in families:
+            types = conn.execute(
+                """SELECT * FROM product_types
+                   WHERE family_id = ? AND status = 'published' ORDER BY id""",
+                (fam["id"],),
+            ).fetchall()
+
+            for pt in types:
+                gewicht_text = gewicht.format(pt["weight_value"], pt["weight_display"], pt["weight_unit"], pt["dimension_note"])
+
+                scenarios = conn.execute(
+                    """SELECT * FROM scenarios
+                       WHERE product_type_id = ? AND status = 'published' ORDER BY position""",
+                    (pt["id"],),
+                ).fetchall()
+                by_position = {s["position"]: s for s in scenarios}
+
+                def impacts_for(position):
+                    s = by_position.get(position)
+                    if not s:
+                        return {}
+                    rows = conn.execute(
+                        "SELECT module_code, value FROM impact_records WHERE scenario_id = ?",
+                        (s["id"],),
+                    ).fetchall()
+                    return {r["module_code"]: r["value"] for r in rows}
+
+                s1_impacts = impacts_for(1)
+                s2_impacts = impacts_for(2)
+
+                row = [fam["slug"], pt["slug"], gewicht_text]
+                row += [_fmt_number(s1_impacts.get(m)) for m in CEILING_FIXED_MODULES]
+                row += [_fmt_number(s1_impacts.get(m)) for m in CEILING_SCENARIO_MODULES]
+                row += [_fmt_number(s2_impacts.get(m)) for m in CEILING_SCENARIO_MODULES]
+                product_rows.append(row)
+
+                epd_row = conn.execute(
+                    """SELECT ma.filename FROM epd_product_links epl
+                       JOIN epd_documents ed ON ed.id = epl.epd_document_id
+                       JOIN media_assets ma ON ma.id = ed.media_asset_id
+                       WHERE epl.product_type_id = ? LIMIT 1""",
+                    (pt["id"],),
+                ).fetchone()
+                filename_rows.append([fam["slug"], pt["slug"], gewicht_text, epd_row["filename"] if epd_row else ""])
+
+                # scenario_info/module_info are producttype-scoped (no
+                # Gewicht column) - many Gewicht-variant rows share one
+                # producttype, so dedupe to one row per (producttype,
+                # position)/(producttype, module_code), same as Boden.
+                for s in scenarios:
+                    for lang in LANGUAGES:
+                        i18n = conn.execute(
+                            "SELECT name, description FROM scenario_i18n WHERE scenario_id = ? AND lang = ?",
+                            (s["id"], lang),
+                        ).fetchone()
+                        if i18n and (i18n["name"] or i18n["description"]):
+                            display_name = i18n["name"] or s["name"]
+                            description = i18n["description"] or ""
+                            key = (pt["slug"], s["position"])
+                            if key not in scenario_info_seen[lang]:
+                                scenario_info_seen[lang][key] = [pt["slug"], str(s["position"]), display_name, description]
+
+                mod_descs = conn.execute(
+                    "SELECT * FROM module_descriptions WHERE product_type_id = ? ORDER BY id",
+                    (pt["id"],),
+                ).fetchall()
+                for md in mod_descs:
+                    for lang in LANGUAGES:
+                        i18n = conn.execute(
+                            "SELECT * FROM module_descriptions_i18n WHERE module_description_id = ? AND lang = ?",
+                            (md["id"], lang),
+                        ).fetchone()
+                        if not i18n:
+                            continue
+                        key = (pt["slug"], md["module_code"])
+                        if key not in module_info_seen[lang]:
+                            module_info_seen[lang][key] = [
+                                pt["slug"], md["module_code"],
+                                i18n["general"] or "", i18n["a1"] or "", i18n["a2"] or "", i18n["a3"] or "",
+                                i18n["s1"] or "", i18n["s2"] or "", i18n["s3"] or "",
+                            ]
+
+        scenario_info_rows = {lang: list(scenario_info_seen[lang].values()) for lang in LANGUAGES}
+        module_info_rows = {lang: list(module_info_seen[lang].values()) for lang in LANGUAGES}
+
+        files = {
+            "products.csv": (CEILING_PRODUCTS_HEADER, product_rows),
+            "filename.csv": (FILENAME_HEADER, filename_rows),
+            "scenario_info_en.csv": (SCENARIO_INFO_HEADER, scenario_info_rows["en"]),
+            "scenario_info_de.csv": (SCENARIO_INFO_HEADER, scenario_info_rows["de"]),
+            "module_info_en.csv": (MODULE_INFO_HEADER, module_info_rows["en"]),
+            "module_info_de.csv": (MODULE_INFO_HEADER, module_info_rows["de"]),
+        }
+        summary = (
+            f"{len(product_rows)} product variant(s), "
+            f"{len(scenario_info_rows['en'])} scenario description(s) (EN)"
+            + (f" / {len(scenario_info_rows['de'])} (DE)" if scenario_info_rows['de'] else "")
+            + f", {len(module_info_rows['en'])} module description(s) (EN)"
+            + (f" / {len(module_info_rows['de'])} (DE)" if module_info_rows['de'] else "")
+        )
+        return files, summary
+    finally:
+        conn.close()
+
+
+CEILING_CSV_NAMES = (
+    "products.csv", "filename.csv",
+    "scenario_info_en.csv", "scenario_info_de.csv",
+    "module_info_en.csv", "module_info_de.csv",
+)
+
+
+MODULE_FILE_BUILDERS = {
+    "clean-room": _clean_room_publish_set,
+    "boden": _boden_publish_set,
+    "ceiling": _ceiling_publish_set,
+}
 
 # module_id -> the filenames that module's builder produces, so routes that
 # need to validate/whitelist a requested CSV filename (Preview, CSV Manager
@@ -518,6 +669,7 @@ BODEN_CSV_NAMES = (
 MODULE_CSV_NAMES = {
     "clean-room": GENERATED_CSV_NAMES,
     "boden": BODEN_CSV_NAMES,
+    "ceiling": CEILING_CSV_NAMES,
 }
 
 
