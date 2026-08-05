@@ -5,8 +5,23 @@ Zeile je Scenario x EN-15804-Modul) zurueck ins Wide-Format, das
 clean-room/script.js tatsaechlich einliest - siehe Backend-Data-Model-
 Dokument (§9) fuer die Begruendung des Long-Format-in-der-DB-Entscheids.
 
-Schreibt atomar (temp-Datei + os.replace) - ein fehlgeschlagener Publish
-laesst die zuletzt veroeffentlichten CSVs unveraendert.
+SQLite ist die einzige Quelle der Wahrheit - Publish ist eine
+Synchronisation, kein blosser Export. Jeder Publish-Lauf:
+  1. baut alle 6 Dateien aus dem aktuellen admin.db (build_module_data()),
+  2. schreibt sie vollstaendig in ein Staging-Verzeichnis
+     (backend/data/publish/<module_id>/, nicht clean-room/),
+  3. liest sie von dort zurueck und vergleicht sie Zelle fuer Zelle gegen
+     die Daten aus Schritt 1 (Post-Publish-Verification) - schlaegt das
+     fehl, wird abgebrochen, clean-room/ bleibt unangetastet und es gibt
+     keinen revisions-Eintrag,
+  4. erst wenn alle 6 Dateien verifiziert sind, ersetzt jede einzelne per
+     os.replace() (atomarer Rename, kein Kopieren+Loeschen) die echte
+     Datei in clean-room/,
+  5. erst danach wird der revisions-Eintrag geschrieben.
+Preview (stage_module()) nutzt exakt denselben Generator (build_module_data()
++ _write_csv_files()), schreibt aber nur nach backend/data/preview/ und
+braucht deshalb keine Verification/Promotion - es beruehrt clean-room/
+nie und ist kein Publish-Ereignis.
 """
 import csv
 import os
@@ -17,6 +32,7 @@ from . import db, gewicht
 ROOT = Path(__file__).parent.parent.parent  # repo root
 CLEAN_ROOM = ROOT / "clean-room"
 PREVIEW_ROOT = Path(__file__).parent / "data" / "preview"
+PUBLISH_STAGING_ROOT = Path(__file__).parent / "data" / "publish"
 
 EN15804_MODULES = ["A1-A3", "A4", "A5", "C1", "C2", "C3", "C4", "D"]
 
@@ -217,6 +233,58 @@ GENERATED_CSV_NAMES = (
 UPLOADABLE_CSV_NAMES = GENERATED_CSV_NAMES
 
 
+class PublishVerificationError(Exception):
+    """Raised when a freshly-staged CSV, read back and parsed, doesn't
+    exactly match the in-memory data it was generated from. The write+
+    read round trip must be lossless (catches encoding bugs, csv-writer/
+    reader mismatches, a truncated or half-written file) or Publish must
+    fail loudly instead of ever letting clean-room/ end up silently wrong."""
+
+
+def _read_csv_raw(path: Path) -> tuple[list[str], list[list[str]]]:
+    """Same shape build_module_data() produces before writing: (header,
+    rows), all cells as plain strings. Used by verification and by the
+    CSV Manager's view/staged-view endpoints (server.py)."""
+    with path.open(encoding="utf-8", newline="") as f:
+        rows = list(csv.reader(f))
+    return (rows[0] if rows else [], rows[1:])
+
+
+def _verify_staged_files(staging_dir: Path, data: dict) -> None:
+    """Reads back every file just written to the staging directory and
+    compares it, cell for cell, against `data` - the exact in-memory
+    structure that was read from admin.db moments earlier in this same
+    call and used to generate those files. This is deliberately compared
+    against that in-memory snapshot rather than a second live SQLite
+    query: admin.db is read through short-lived, unshared connections
+    (no transaction spans a whole publish call), so a second read could
+    race a concurrent edit and would verify "does the file match SQLite
+    *right now*" rather than "did the write survive intact," which is
+    the actual failure class this check exists to catch."""
+    expected = {
+        "products.csv": (PRODUCTS_HEADER, data["products"]),
+        "filename.csv": (FILENAME_HEADER, data["filename"]),
+        "scenario_info_en.csv": (SCENARIO_INFO_HEADER, data["scenario_info"]["en"]),
+        "scenario_info_de.csv": (SCENARIO_INFO_HEADER, data["scenario_info"]["de"]),
+        "module_info_en.csv": (MODULE_INFO_HEADER, data["module_info"]["en"]),
+        "module_info_de.csv": (MODULE_INFO_HEADER, data["module_info"]["de"]),
+    }
+    for filename, (expected_header, expected_rows) in expected.items():
+        path = staging_dir / filename
+        if not path.is_file():
+            raise PublishVerificationError(f"{filename}: was not written to the staging directory.")
+        actual_header, actual_rows = _read_csv_raw(path)
+        if actual_header != expected_header:
+            raise PublishVerificationError(
+                f"{filename}: header mismatch after write - expected {expected_header}, got {actual_header}."
+            )
+        if actual_rows != expected_rows:
+            raise PublishVerificationError(
+                f"{filename}: {len(actual_rows)} row(s) read back vs {len(expected_rows)} expected - "
+                f"file content does not match the data generated from admin.db."
+            )
+
+
 def stage_module(module_id: str) -> Path:
     """Schreibt die generierten CSVs in ein Staging-Verzeichnis statt in die
     echten clean-room/*.csv - fuer die Preview-Route (Pass H). Beruehrt
@@ -231,13 +299,25 @@ def stage_module(module_id: str) -> Path:
 
 
 def publish_module(module_id: str, published_by: str) -> dict:
+    """Synchronizes clean-room/ to admin.db's current state - see the
+    module docstring for the full stage/verify/promote/record sequence.
+    Raises PublishVerificationError (leaving clean-room/ and revisions
+    untouched) if the staged files don't reproduce the data they were
+    generated from."""
     module = _get_module(module_id)
     if not module:
         raise ValueError(f"Unknown module: {module_id}")
 
     data = build_module_data(module_id)
-    out_dir = ROOT / module["output_path"]
-    _write_csv_files(data, out_dir)
+
+    staging_dir = PUBLISH_STAGING_ROOT / module_id
+    _write_csv_files(data, staging_dir)  # same generator stage_module() (Preview) uses
+    _verify_staged_files(staging_dir, data)  # read back + compare BEFORE clean-room/ is touched
+
+    real_dir = ROOT / module["output_path"]
+    real_dir.mkdir(parents=True, exist_ok=True)
+    for filename in GENERATED_CSV_NAMES:
+        os.replace(staging_dir / filename, real_dir / filename)  # atomic rename, one file at a time
 
     summary = (
         f"{len(data['products'])} product type(s), "
@@ -251,7 +331,7 @@ def publish_module(module_id: str, published_by: str) -> dict:
         conn.execute(
             """INSERT INTO revisions (module_id, published_by, published_at, summary, snapshot_path)
                VALUES (?, ?, ?, ?, ?)""",
-            (module_id, published_by, db._now_iso(), summary, str(out_dir)),
+            (module_id, published_by, db._now_iso(), summary, str(real_dir)),
         )
         conn.commit()
     finally:

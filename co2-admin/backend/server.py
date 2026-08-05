@@ -14,7 +14,6 @@ oder die Datenbank selbst.
 
 Aufruf (aus co2-admin/):   python -m backend.server
 """
-import csv
 import json
 import re
 import sys
@@ -302,10 +301,8 @@ class Handler(BaseHTTPRequestHandler):
             )
             return
 
-        with path.open(encoding="utf-8", newline="") as f:
-            rows = list(csv.reader(f))
-        header = rows[0] if rows else []
-        self._send_json(HTTPStatus.OK, {"filename": filename, "header": header, "rows": rows[1:]})
+        header, rows = publish._read_csv_raw(path)
+        self._send_json(HTTPStatus.OK, {"filename": filename, "header": header, "rows": rows})
 
     def _handle_csv_staged_view(self, module_id: str, filename: str):
         """CSV Manager: view the STAGED upload (Pass K), not the real
@@ -320,10 +317,8 @@ class Handler(BaseHTTPRequestHandler):
         if not path.is_file():
             self._send(HTTPStatus.NOT_FOUND, b"No staged upload for this file - upload it first.", "text/plain")
             return
-        with path.open(encoding="utf-8", newline="") as f:
-            rows = list(csv.reader(f))
-        header = rows[0] if rows else []
-        self._send_json(HTTPStatus.OK, {"filename": filename, "header": header, "rows": rows[1:]})
+        header, rows = publish._read_csv_raw(path)
+        self._send_json(HTTPStatus.OK, {"filename": filename, "header": header, "rows": rows})
 
     def _handle_csv_compare(self, module_id: str, filename: str):
         try:
@@ -522,6 +517,13 @@ class Handler(BaseHTTPRequestHandler):
             )
         except ValueError as e:
             self._send_json(HTTPStatus.NOT_FOUND, {"error": str(e)})
+            return
+        except publish.PublishVerificationError as e:
+            # Post-publish verification failed: publish.publish_module()
+            # already aborted before touching clean-room/ or writing a
+            # revision - surface this as a clear failure, never silently
+            # continue (the caller must not assume clean-room/ changed).
+            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": f"Publish verification failed: {e}"})
             return
         self._send_json(HTTPStatus.OK, result)
 
