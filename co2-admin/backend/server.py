@@ -49,6 +49,7 @@ PUBLISH_RE = re.compile(r"^/api/modules/([\w-]+)/publish$")
 CSV_VIEW_RE = re.compile(r"^/api/modules/([\w-]+)/csv/([\w.\-]+)$")
 CSV_UPLOAD_RE = re.compile(r"^/api/modules/([\w-]+)/csv/([\w.\-]+)/upload$")
 CSV_COMPARE_RE = re.compile(r"^/api/modules/([\w-]+)/csv/([\w.\-]+)/compare$")
+CSV_IMPORT_RE = re.compile(r"^/api/modules/([\w-]+)/csv/([\w.\-]+)/import$")
 
 _PREVIEW_MIME = {
     ".html": "text/html; charset=utf-8", ".js": "application/javascript",
@@ -304,6 +305,16 @@ class Handler(BaseHTTPRequestHandler):
             return
         self._send_json(HTTPStatus.OK, result)
 
+    def _handle_csv_import(self, module_id: str, filename: str):
+        try:
+            result = csv_import.import_upload(
+                module_id, filename, auth.get_authenticated_user(self.headers.get("Authorization"))
+            )
+        except (csv_import.UnsupportedFilenameError, csv_import.NoStagedUploadError) as e:
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": str(e)})
+            return
+        self._send_json(HTTPStatus.OK, result)
+
     def _handle_csv_upload(self, module_id: str, filename: str):
         """CSV Manager (Pass K): raw request body = file bytes, no
         multipart parsing (http.server has none, and this project takes
@@ -454,6 +465,12 @@ class Handler(BaseHTTPRequestHandler):
         if m:
             if self._require_admin_post():
                 self._handle_csv_upload(m.group(1), m.group(2))
+            return
+
+        m = CSV_IMPORT_RE.match(path)
+        if m:
+            if self._require_admin_post():
+                self._handle_csv_import(m.group(1), m.group(2))
             return
 
         self._send(HTTPStatus.NOT_FOUND, b"Nicht gefunden", "text/plain")

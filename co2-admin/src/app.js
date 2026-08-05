@@ -1185,9 +1185,13 @@ async function onCompareCsv() {
     return;
   }
   wrap.innerHTML = `
-    <div style="padding:0 16px 16px; font-size:13px; color:var(--ink-soft);">
-      ${result.new_count} new, ${result.changed_count} changed, ${result.unmatched_count} in the database but missing from the upload (not deleted — remove those explicitly if intended).
+    <div style="padding:0 16px 16px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+      <span style="font-size:13px; color:var(--ink-soft);">
+        ${result.new_count} new, ${result.changed_count} changed, ${result.unmatched_count} in the database but missing from the upload (not deleted — remove those explicitly if intended).
+      </span>
+      <button type="button" class="app-btn primary" id="csvImportBtn" style="cursor:pointer;">Import into Database</button>
     </div>
+    <div id="csvImportResult" style="padding:0 16px 16px; font-size:13px;"></div>
     <table class="module-table">
       <thead><tr><th>Type</th><th>Row</th><th>Detail</th></tr></thead>
       <tbody>
@@ -1207,6 +1211,25 @@ async function onCompareCsv() {
       </tbody>
     </table>
   `;
+  document.getElementById("csvImportBtn").addEventListener("click", onImportCsv);
+}
+
+async function onImportCsv() {
+  const resultEl = document.getElementById("csvImportResult");
+  const filename = state.selectedCsvFile;
+  if (!window.confirm(`Import "${filename}" into the database? This writes to admin.db (not the live CSVs — Preview/Publish are still separate steps).`)) return;
+  resultEl.textContent = "Importing…";
+  resultEl.style.color = "";
+  try {
+    const result = await postJson(`/api/modules/${encodeURIComponent(state.selectedModuleId)}/csv/${encodeURIComponent(filename)}/import`, {});
+    const statLine = Object.entries(result.stats).map(([k, v]) => `${k.replace(/_/g, " ")}: ${v}`).join(", ");
+    const warnLine = result.warnings.length ? ` — ${result.warnings.length} warning(s): ${result.warnings.join("; ")}` : "";
+    resultEl.textContent = `Imported. ${statLine}${warnLine}`;
+    resultEl.style.color = result.warnings.length ? "var(--warn, #8a5a12)" : "var(--ok, #1a7f37)";
+  } catch (err) {
+    resultEl.textContent = `Import failed: ${err.message}`;
+    resultEl.style.color = "var(--bad)";
+  }
 }
 
 async function onUploadCsv() {

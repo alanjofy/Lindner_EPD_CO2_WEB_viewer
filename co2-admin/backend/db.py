@@ -403,6 +403,97 @@ def get_product_type(type_id: int) -> dict | None:
         conn.close()
 
 
+def find_family_by_slug(module_id: str, slug: str) -> dict | None:
+    """Exact-match lookup (not canonical) - CSV import (Pass M) needs this
+    to find-or-create rows from an uploaded products.csv."""
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            """SELECT id, module_id, slug, display_name, image_asset_id, status, updated_by, updated_at
+               FROM product_families WHERE module_id = ? AND slug = ?""",
+            (module_id, slug),
+        ).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
+def find_type_by_slug(family_id: int, slug: str) -> dict | None:
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            f"SELECT {_PRODUCT_TYPE_COLUMNS} FROM product_types WHERE family_id = ? AND slug = ?",
+            (family_id, slug),
+        ).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
+def find_types_by_slug_in_module(module_id: str, slug: str) -> list[dict]:
+    """product_types.slug is only unique WITHIN a family (UNIQUE(family_id,
+    slug)), but scenario_info.csv/module_info.csv key rows by "producttype"
+    alone, with no family column - the same ambiguity migrate_clean_room.py
+    silently accepted (it matches by slug equality while iterating
+    products.csv, so a duplicate-slug-across-families case would attach to
+    whichever type_id happened to be created last). CSV import (Pass M)
+    surfaces this instead of guessing: callers check len() and treat >1 as
+    an ambiguous-match warning rather than picking one."""
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            """SELECT product_types.id, family_id, product_types.slug, declared_unit, weight_value,
+                      weight_display, weight_unit, dimension_note, layer_thickness, density,
+                      product_types.image_asset_id, product_types.status, product_types.updated_by,
+                      product_types.updated_at, published_at, pf.slug AS family_slug
+               FROM product_types
+               JOIN product_families pf ON pf.id = product_types.family_id
+               WHERE pf.module_id = ? AND product_types.slug = ?""",
+            (module_id, slug),
+        ).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def get_scenario_by_position(product_type_id: int, position: int) -> dict | None:
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            "SELECT id, product_type_id, position, name, status FROM scenarios WHERE product_type_id = ? AND position = ?",
+            (product_type_id, position),
+        ).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
+def find_scenario_by_name(product_type_id: int, name: str) -> dict | None:
+    """scenario_info.csv keys rows by (producttype, scenario_name), not
+    position - used by CSV import for that file only."""
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            "SELECT id, product_type_id, position, name, status FROM scenarios WHERE product_type_id = ? AND name = ?",
+            (product_type_id, name),
+        ).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
+def find_module_description(product_type_id: int, module_code: str) -> dict | None:
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            "SELECT id, product_type_id, module_code FROM module_descriptions WHERE product_type_id = ? AND module_code = ?",
+            (product_type_id, module_code),
+        ).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
 def create_product_type(
     family_id: int, slug: str, declared_unit: str,
     weight_value, weight_display, weight_unit, dimension_note,
@@ -651,6 +742,26 @@ def create_module_description(product_type_id: int, module_code: str) -> int:
         conn.close()
 
 
+def get_module_description_i18n_row(module_description_id: int, lang: str) -> dict:
+    """The 7 fields for one (module_description_id, lang), or all-None if
+    no row exists yet. CSV import (Pass M) reads this before writing so a
+    blank cell in an uploaded row can be merged against the existing
+    value instead of blanking it out - save_module_description_i18n()
+    itself upserts all 7 fields unconditionally, it has no per-field
+    merge behavior of its own."""
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            "SELECT * FROM module_descriptions_i18n WHERE module_description_id = ? AND lang = ?",
+            (module_description_id, lang),
+        ).fetchone()
+        if row:
+            return {f: row[f] for f in MODULE_DESCRIPTION_FIELDS}
+        return {f: None for f in MODULE_DESCRIPTION_FIELDS}
+    finally:
+        conn.close()
+
+
 def save_module_description_i18n(module_description_id: int, lang: str, fields: dict, status: str) -> None:
     columns = ", ".join(MODULE_DESCRIPTION_FIELDS)
     placeholders = ", ".join("?" for _ in MODULE_DESCRIPTION_FIELDS)
@@ -725,6 +836,24 @@ def set_family_image(family_id: int, image_asset_id: int, updated_by: str) -> No
             (image_asset_id, updated_by, _now_iso(), family_id),
         )
         conn.commit()
+    finally:
+        conn.close()
+
+
+def find_epd_document_by_media_asset(media_asset_id: int) -> dict | None:
+    """CSV import (Pass M) needs this so re-importing the same filename.csv
+    doesn't create a new epd_documents row every time - media.register()
+    already dedupes the media_assets row itself by (module_id, filename,
+    kind), but create_epd_document() always inserts a new row regardless."""
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            """SELECT id, epd_number, issuing_program, issue_date, valid_to_date, status,
+                      media_asset_id, updated_by, updated_at
+               FROM epd_documents WHERE media_asset_id = ?""",
+            (media_asset_id,),
+        ).fetchone()
+        return dict(row) if row else None
     finally:
         conn.close()
 
