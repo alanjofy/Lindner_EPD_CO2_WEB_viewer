@@ -172,7 +172,10 @@ class Handler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, {"status": "ok", "service": "co2-admin"})
         elif path == "/api/modules":
             if self._require_auth():
-                self._send_json(HTTPStatus.OK, db.list_modules())
+                modules = db.list_modules()
+                for m in modules:
+                    m["csv_names"] = list(publish.csv_names_for_module(m["id"]))
+                self._send_json(HTTPStatus.OK, modules)
         elif path == "/api/product-families":
             if self._require_auth():
                 query = parse_qs(urlsplit(self.path).query)
@@ -255,7 +258,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(HTTPStatus.NOT_FOUND, b"Unknown module", "text/plain")
             return
 
-        if subpath in publish.GENERATED_CSV_NAMES:
+        module_csv_names = publish.csv_names_for_module(module_id)
+        if subpath in module_csv_names:
             base = publish.PREVIEW_ROOT / module_id
         else:
             base = publish.ROOT / module["output_path"]
@@ -267,7 +271,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(HTTPStatus.FORBIDDEN, b"Invalid path", "text/plain")
             return
         if not candidate.is_file():
-            hint = b" - run POST /api/modules/<id>/preview first" if subpath in publish.GENERATED_CSV_NAMES else b""
+            hint = b" - run POST /api/modules/<id>/preview first" if subpath in module_csv_names else b""
             self._send(HTTPStatus.NOT_FOUND, b"Not found" + hint, "text/plain")
             return
 
@@ -276,12 +280,12 @@ class Handler(BaseHTTPRequestHandler):
 
     def _handle_csv_view(self, module_id: str, filename: str):
         """CSV Manager (Pass J): view/download a real, already-published
-        module CSV. filename is checked against the fixed whitelist
-        publish.GENERATED_CSV_NAMES before touching the filesystem, so
-        there's no path-traversal surface here the way the Preview route
-        has to guard against - the value can never be anything but one of
-        the 8 known names."""
-        if filename not in publish.GENERATED_CSV_NAMES:
+        module CSV. filename is checked against
+        publish.csv_names_for_module(module_id) before touching the
+        filesystem, so there's no path-traversal surface here the way the
+        Preview route has to guard against - the value can never be
+        anything but one of that module's known generated names."""
+        if filename not in publish.csv_names_for_module(module_id):
             self._send(HTTPStatus.NOT_FOUND, b"Unknown CSV file", "text/plain")
             return
         module = db.get_module(module_id)
@@ -310,7 +314,7 @@ class Handler(BaseHTTPRequestHandler):
         module directory, so the CSV Manager UI had no way to show what
         was just uploaded before Import/Publish makes it live. Same shape
         as _handle_csv_view()'s response, different source file."""
-        if filename not in publish.UPLOADABLE_CSV_NAMES:
+        if filename not in publish.csv_names_for_module(module_id):
             self._send(HTTPStatus.NOT_FOUND, b"Unknown CSV file", "text/plain")
             return
         path = csv_import.upload_path(module_id, filename)
@@ -602,6 +606,7 @@ class Handler(BaseHTTPRequestHandler):
             new_id = db.create_product_type(
                 family_id=int(data["family_id"]),
                 slug=data["slug"].strip(),
+                variant=str(data.get("variant", "")).strip(),
                 declared_unit=data.get("declared_unit", "kg").strip() or "kg",
                 weight_value=weight_value, weight_display=weight_display,
                 weight_unit=weight_unit, dimension_note=dimension_note,
@@ -632,6 +637,7 @@ class Handler(BaseHTTPRequestHandler):
             db.update_product_type(
                 type_id=type_id,
                 slug=data["slug"].strip(),
+                variant=str(data.get("variant", "")).strip(),
                 declared_unit=data.get("declared_unit", "kg").strip() or "kg",
                 weight_value=weight_value, weight_display=weight_display,
                 weight_unit=weight_unit, dimension_note=dimension_note,
@@ -729,16 +735,33 @@ class Handler(BaseHTTPRequestHandler):
         self._send_json(HTTPStatus.OK, {"saved": scenario_id})
 
     def _handle_scenario_description(self, scenario_id: int):
+        """Body: {en?: {name?, description?}, de?: {name?, description?}}.
+        name is the TRANSLATED scenario name ("Wiederverwendung" for
+        lang='de') - independent of scenarios.name, the language-independent
+        name products.csv establishes. Blank/omitted name is fine: the
+        publisher falls back to scenarios.name when no per-language name
+        is set (see publish.py's build_module_data()).
+
+        Read-merge-write per field: a field omitted from the request keeps
+        whatever is already stored instead of being cleared. The existing
+        UI form always submits both name and description together (whatever
+        was already in the inputs), so this only matters for a caller that
+        sends one field at a time - but save_scenario_i18n() itself
+        overwrites both columns unconditionally, so without this a
+        name-only save would silently wipe an existing description (found
+        live while testing this exact change)."""
         data = self._read_json()
         if data is None:
             self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid JSON body"})
             return
+        current = db.get_scenario_i18n(scenario_id)
         for lang in db.VALID_LANG:
-            if lang not in data:
+            if lang not in data or not isinstance(data[lang], dict):
                 continue
-            description = data[lang] or None
-            status = "draft" if description else "missing"
-            db.save_scenario_i18n(scenario_id, lang, description, status)
+            name = data[lang].get("name") or current[lang]["name"]
+            description = data[lang].get("description") or current[lang]["description"]
+            status = "draft" if (name or description) else "missing"
+            db.save_scenario_i18n(scenario_id, lang, name, description, status)
         self._send_json(HTTPStatus.OK, {"saved": scenario_id})
 
     def _handle_module_description_create(self):

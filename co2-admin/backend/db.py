@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS modules (
     name              TEXT NOT NULL,
     output_path       TEXT NOT NULL,
     epd_subfolder     TEXT NOT NULL,
+    lca_report_subfolder TEXT,
     image_convention  TEXT NOT NULL CHECK (image_convention IN ('family','per-type')),
     data_source_type  TEXT NOT NULL CHECK (data_source_type IN ('declared','modeled')),
     cover_image_asset_id INTEGER REFERENCES media_assets(id)
@@ -29,7 +30,7 @@ CREATE TABLE IF NOT EXISTS media_assets (
     filename     TEXT NOT NULL,
     checksum     TEXT NOT NULL,
     mime_type    TEXT NOT NULL,
-    kind         TEXT NOT NULL CHECK (kind IN ('product-image','epd-pdf','family-image','module-cover')),
+    kind         TEXT NOT NULL CHECK (kind IN ('product-image','epd-pdf','family-image','module-cover','lca-report-pdf')),
     module_id    TEXT REFERENCES modules(id),
     storage_path TEXT NOT NULL,
     uploaded_by  TEXT,
@@ -52,6 +53,7 @@ CREATE TABLE IF NOT EXISTS product_types (
     id              INTEGER PRIMARY KEY,
     family_id       INTEGER NOT NULL REFERENCES product_families(id),
     slug            TEXT NOT NULL,
+    variant         TEXT NOT NULL DEFAULT '',
     declared_unit   TEXT NOT NULL,
     weight_value    NUMERIC,
     weight_display  TEXT,
@@ -60,11 +62,12 @@ CREATE TABLE IF NOT EXISTS product_types (
     layer_thickness NUMERIC,
     density         NUMERIC,
     image_asset_id  INTEGER REFERENCES media_assets(id),
+    lca_report_asset_id INTEGER REFERENCES media_assets(id),
     status          TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','published')),
     updated_by      TEXT,
     updated_at      TEXT NOT NULL,
     published_at    TEXT,
-    UNIQUE (family_id, slug)
+    UNIQUE (family_id, slug, variant)
 );
 
 CREATE TABLE IF NOT EXISTS scenarios (
@@ -79,6 +82,7 @@ CREATE TABLE IF NOT EXISTS scenarios (
 CREATE TABLE IF NOT EXISTS scenario_i18n (
     scenario_id  INTEGER NOT NULL REFERENCES scenarios(id),
     lang         TEXT NOT NULL CHECK (lang IN ('de','en')),
+    name         TEXT,
     description  TEXT,
     status       TEXT NOT NULL DEFAULT 'missing' CHECK (status IN ('missing','draft','reviewed')),
     PRIMARY KEY (scenario_id, lang)
@@ -181,14 +185,14 @@ CREATE TABLE IF NOT EXISTS aria_welcome_chips (
 # FK). Matches the real CO2 Compass module folders 1:1. Seeded once; safe to
 # re-run (INSERT OR IGNORE).
 MODULES_SEED = [
-    # id,            name,           output_path,      epd_subfolder,     image_convention, data_source_type
-    ("boden",        "Boden",        "boden/",         "epd/",            "family",  "declared"),
-    ("wall",         "Wall",         "wall/",           "report/",         "per-type", "declared"),
-    ("ceiling",      "Ceiling",      "ceiling/",        "lca-specific/",   "family",  "declared"),
-    ("clean-room",   "Clean Room",   "clean-room/",     "lca-specific/",   "per-type", "declared"),
-    ("stutzen",      "Stutzen",      "stutzen/",        "report/",         "family",  "modeled"),
-    ("other",        "Other",        "other/",          "epds/",           "family",  "declared"),
-    ("competitor",   "Competitor",   "competitor/",     "n/a",             "family",  "declared"),
+    # id,            name,           output_path,      epd_subfolder,     lca_report_subfolder, image_convention, data_source_type
+    ("boden",        "Boden",        "boden/",         "epd/",            "reports/", "family",  "declared"),
+    ("wall",         "Wall",         "wall/",           "report/",         None,       "per-type", "declared"),
+    ("ceiling",      "Ceiling",      "ceiling/",        "lca-specific/",   None,       "family",  "declared"),
+    ("clean-room",   "Clean Room",   "clean-room/",     "lca-specific/",   None,       "per-type", "declared"),
+    ("stutzen",      "Stutzen",      "stutzen/",        "report/",         None,       "family",  "modeled"),
+    ("other",        "Other",        "other/",          "epds/",           None,       "family",  "declared"),
+    ("competitor",   "Competitor",   "competitor/",     "n/a",             None,       "family",  "declared"),
 ]
 
 
@@ -207,9 +211,16 @@ def _now_iso() -> str:
 def _seed_modules(conn: sqlite3.Connection):
     conn.executemany(
         """INSERT OR IGNORE INTO modules
-           (id, name, output_path, epd_subfolder, image_convention, data_source_type)
-           VALUES (?, ?, ?, ?, ?, ?)""",
+           (id, name, output_path, epd_subfolder, lca_report_subfolder, image_convention, data_source_type)
+           VALUES (?, ?, ?, ?, ?, ?, ?)""",
         MODULES_SEED,
+    )
+    # INSERT OR IGNORE is a no-op on a row that already exists (e.g. an
+    # admin.db created before lca_report_subfolder existed) - backfill it
+    # explicitly so modules with this convention don't stay NULL forever.
+    conn.executemany(
+        "UPDATE modules SET lca_report_subfolder = ? WHERE id = ? AND lca_report_subfolder IS NULL",
+        [(row[4], row[0]) for row in MODULES_SEED if row[4] is not None],
     )
 
 
@@ -217,10 +228,152 @@ def init_db():
     conn = get_connection()
     try:
         conn.executescript(SCHEMA)
+        _migrate_schema(conn)
         _seed_modules(conn)
         conn.commit()
     finally:
         conn.close()
+
+
+def _migrate_schema(conn: sqlite3.Connection) -> None:
+    """CREATE TABLE IF NOT EXISTS only helps a fresh admin.db - an
+    existing one keeps its old column set. Additive, idempotent ALTER
+    TABLEs for schema changes made after a database already existed;
+    each one is a no-op (caught OperationalError) once applied."""
+    try:
+        conn.execute("ALTER TABLE scenario_i18n ADD COLUMN name TEXT")
+    except sqlite3.OperationalError:
+        pass  # column already exists
+    try:
+        # Clean Room's product identity is 2-level (family/type). Boden (and
+        # potentially other modules) are 3-level (family/type/variant).
+        # NOT NULL-backfilled to '' (not left NULL) below, because SQLite
+        # treats every NULL as distinct for UNIQUE purposes - a nullable
+        # variant would silently defeat the (family_id, slug, variant)
+        # uniqueness guard for every 2-level module (Clean Room included).
+        conn.execute("ALTER TABLE product_types ADD COLUMN variant TEXT")
+    except sqlite3.OperationalError:
+        pass  # column already exists
+    conn.execute("UPDATE product_types SET variant = '' WHERE variant IS NULL")
+    try:
+        conn.execute("ALTER TABLE modules ADD COLUMN lca_report_subfolder TEXT")
+    except sqlite3.OperationalError:
+        pass  # column already exists
+    try:
+        # 1:1-per-type asset, same cardinality as image_asset_id - Boden's
+        # pdf_map.csv has exactly one LCA report PDF per product variant,
+        # a different document from epd.csv's EPD PDF (see
+        # _migrate_media_kind_check() for why it needs its own media kind).
+        conn.execute("ALTER TABLE product_types ADD COLUMN lca_report_asset_id INTEGER REFERENCES media_assets(id)")
+    except sqlite3.OperationalError:
+        pass  # column already exists
+    _migrate_media_kind_check(conn)
+    _migrate_product_type_unique(conn)
+
+
+def _migrate_media_kind_check(conn: sqlite3.Connection) -> None:
+    """SQLite has no ALTER TABLE ... ADD COLUMN equivalent for widening a
+    CHECK constraint, so an admin.db created before 'lca-report-pdf' existed
+    needs the table rebuilt: rename, recreate with the new CHECK, copy rows,
+    drop the old one. No-ops on a fresh DB (SCHEMA above already includes
+    'lca-report-pdf') and on an already-migrated one."""
+    row = conn.execute(
+        "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'media_assets'"
+    ).fetchone()
+    if not row or "lca-report-pdf" in row["sql"]:
+        return
+    # legacy_alter_table avoids SQLite's "smart rename" rewriting the
+    # REFERENCES media_assets(id) text baked into product_types/epd_documents'
+    # own schema to point at the temporary name; foreign_keys=OFF avoids a
+    # spurious FK error while the referenced table briefly doesn't exist
+    # under its real name. Both restored in the finally block. PRAGMA
+    # foreign_keys is a no-op inside an open transaction, so commit first.
+    conn.commit()
+    conn.execute("PRAGMA foreign_keys = OFF")
+    conn.execute("PRAGMA legacy_alter_table = ON")
+    try:
+        conn.execute("ALTER TABLE media_assets RENAME TO media_assets_pre_lca_report")
+        conn.execute("""
+            CREATE TABLE media_assets (
+                id           INTEGER PRIMARY KEY,
+                filename     TEXT NOT NULL,
+                checksum     TEXT NOT NULL,
+                mime_type    TEXT NOT NULL,
+                kind         TEXT NOT NULL CHECK (kind IN ('product-image','epd-pdf','family-image','module-cover','lca-report-pdf')),
+                module_id    TEXT REFERENCES modules(id),
+                storage_path TEXT NOT NULL,
+                uploaded_by  TEXT,
+                uploaded_at  TEXT NOT NULL
+            )
+        """)
+        conn.execute("""
+            INSERT INTO media_assets (id, filename, checksum, mime_type, kind, module_id, storage_path, uploaded_by, uploaded_at)
+            SELECT id, filename, checksum, mime_type, kind, module_id, storage_path, uploaded_by, uploaded_at
+            FROM media_assets_pre_lca_report
+        """)
+        conn.execute("DROP TABLE media_assets_pre_lca_report")
+        conn.commit()
+    finally:
+        conn.execute("PRAGMA legacy_alter_table = OFF")
+        conn.execute("PRAGMA foreign_keys = ON")
+
+
+def _migrate_product_type_unique(conn: sqlite3.Connection) -> None:
+    """Same rebuild reasoning as _migrate_media_kind_check(): SQLite can't
+    ALTER a UNIQUE constraint, so widening product_types' uniqueness from
+    (family_id, slug) to (family_id, slug, variant) - needed once a second
+    module has multiple variants under the same slug - means rebuilding the
+    table. No-ops on a fresh DB or an already-migrated one."""
+    row = conn.execute(
+        "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'product_types'"
+    ).fetchone()
+    if not row or "UNIQUE (family_id, slug, variant)" in row["sql"]:
+        return
+    # PRAGMA foreign_keys is a no-op while a transaction is already open
+    # (e.g. from the UPDATE just above in _migrate_schema) - commit first
+    # so it actually takes effect before the rename/create/drop below.
+    conn.commit()
+    conn.execute("PRAGMA foreign_keys = OFF")
+    conn.execute("PRAGMA legacy_alter_table = ON")
+    try:
+        conn.execute("ALTER TABLE product_types RENAME TO product_types_pre_variant_unique")
+        conn.execute("""
+            CREATE TABLE product_types (
+                id              INTEGER PRIMARY KEY,
+                family_id       INTEGER NOT NULL REFERENCES product_families(id),
+                slug            TEXT NOT NULL,
+                variant         TEXT NOT NULL DEFAULT '',
+                declared_unit   TEXT NOT NULL,
+                weight_value    NUMERIC,
+                weight_display  TEXT,
+                weight_unit     TEXT,
+                dimension_note  TEXT,
+                layer_thickness NUMERIC,
+                density         NUMERIC,
+                image_asset_id  INTEGER REFERENCES media_assets(id),
+                lca_report_asset_id INTEGER REFERENCES media_assets(id),
+                status          TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','published')),
+                updated_by      TEXT,
+                updated_at      TEXT NOT NULL,
+                published_at    TEXT,
+                UNIQUE (family_id, slug, variant)
+            )
+        """)
+        conn.execute("""
+            INSERT INTO product_types
+                (id, family_id, slug, variant, declared_unit, weight_value, weight_display, weight_unit,
+                 dimension_note, layer_thickness, density, image_asset_id, lca_report_asset_id,
+                 status, updated_by, updated_at, published_at)
+            SELECT id, family_id, slug, variant, declared_unit, weight_value, weight_display, weight_unit,
+                   dimension_note, layer_thickness, density, image_asset_id, lca_report_asset_id,
+                   status, updated_by, updated_at, published_at
+            FROM product_types_pre_variant_unique
+        """)
+        conn.execute("DROP TABLE product_types_pre_variant_unique")
+        conn.commit()
+    finally:
+        conn.execute("PRAGMA legacy_alter_table = OFF")
+        conn.execute("PRAGMA foreign_keys = ON")
 
 
 def get_module(module_id: str) -> dict | None:
@@ -369,7 +522,7 @@ class UnknownFamilyError(Exception):
 
 
 _PRODUCT_TYPE_COLUMNS = (
-    "id, family_id, slug, declared_unit, weight_value, weight_display, weight_unit, "
+    "id, family_id, slug, variant, declared_unit, weight_value, weight_display, weight_unit, "
     "dimension_note, layer_thickness, density, image_asset_id, status, updated_by, "
     "updated_at, published_at"
 )
@@ -437,12 +590,12 @@ def find_family_by_slug(module_id: str, slug: str) -> dict | None:
         conn.close()
 
 
-def find_type_by_slug(family_id: int, slug: str) -> dict | None:
+def find_type_by_slug(family_id: int, slug: str, variant: str = "") -> dict | None:
     conn = get_connection()
     try:
         row = conn.execute(
-            f"SELECT {_PRODUCT_TYPE_COLUMNS} FROM product_types WHERE family_id = ? AND slug = ?",
-            (family_id, slug),
+            f"SELECT {_PRODUCT_TYPE_COLUMNS} FROM product_types WHERE family_id = ? AND slug = ? AND variant = ?",
+            (family_id, slug, variant),
         ).fetchone()
         return dict(row) if row else None
     finally:
@@ -461,8 +614,8 @@ def find_types_by_slug_in_module(module_id: str, slug: str) -> list[dict]:
     conn = get_connection()
     try:
         rows = conn.execute(
-            """SELECT product_types.id, family_id, product_types.slug, declared_unit, weight_value,
-                      weight_display, weight_unit, dimension_note, layer_thickness, density,
+            """SELECT product_types.id, family_id, product_types.slug, product_types.variant, declared_unit,
+                      weight_value, weight_display, weight_unit, dimension_note, layer_thickness, density,
                       product_types.image_asset_id, product_types.status, product_types.updated_by,
                       product_types.updated_at, published_at, pf.slug AS family_slug
                FROM product_types
@@ -503,21 +656,25 @@ def create_product_type(
     family_id: int, slug: str, declared_unit: str,
     weight_value, weight_display, weight_unit, dimension_note,
     layer_thickness, density, status: str, updated_by: str,
+    variant: str = "",
 ) -> int:
     conn = get_connection()
     try:
         try:
             cur = conn.execute(
                 """INSERT INTO product_types
-                   (family_id, slug, declared_unit, weight_value, weight_display, weight_unit,
+                   (family_id, slug, variant, declared_unit, weight_value, weight_display, weight_unit,
                     dimension_note, layer_thickness, density, status, updated_by, updated_at)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                (family_id, slug, declared_unit, weight_value, weight_display, weight_unit,
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (family_id, slug, variant, declared_unit, weight_value, weight_display, weight_unit,
                  dimension_note, layer_thickness, density, status, updated_by, _now_iso()),
             )
         except sqlite3.IntegrityError as e:
             if "UNIQUE" in str(e):
-                raise DuplicateTypeError(f"A product type named '{slug}' already exists in this family.") from e
+                raise DuplicateTypeError(
+                    f"A product type named '{slug}'" + (f" (variant '{variant}')" if variant else "")
+                    + " already exists in this family."
+                ) from e
             if "FOREIGN KEY" in str(e):
                 raise UnknownFamilyError(f"Family {family_id} does not exist.") from e
             raise
@@ -531,22 +688,26 @@ def update_product_type(
     type_id: int, slug: str, declared_unit: str,
     weight_value, weight_display, weight_unit, dimension_note,
     layer_thickness, density, status: str, updated_by: str,
+    variant: str = "",
 ) -> bool:
     conn = get_connection()
     try:
         try:
             cur = conn.execute(
                 """UPDATE product_types
-                   SET slug = ?, declared_unit = ?, weight_value = ?, weight_display = ?,
+                   SET slug = ?, variant = ?, declared_unit = ?, weight_value = ?, weight_display = ?,
                        weight_unit = ?, dimension_note = ?, layer_thickness = ?, density = ?,
                        status = ?, updated_by = ?, updated_at = ?
                    WHERE id = ?""",
-                (slug, declared_unit, weight_value, weight_display, weight_unit, dimension_note,
+                (slug, variant, declared_unit, weight_value, weight_display, weight_unit, dimension_note,
                  layer_thickness, density, status, updated_by, _now_iso(), type_id),
             )
         except sqlite3.IntegrityError as e:
             if "UNIQUE" in str(e):
-                raise DuplicateTypeError(f"A product type named '{slug}' already exists in this family.") from e
+                raise DuplicateTypeError(
+                    f"A product type named '{slug}'" + (f" (variant '{variant}')" if variant else "")
+                    + " already exists in this family."
+                ) from e
             raise
         conn.commit()
         return cur.rowcount > 0
@@ -595,11 +756,11 @@ def list_scenarios_with_impacts(product_type_id: int) -> list[dict]:
                 "SELECT module_code, value FROM impact_records WHERE scenario_id = ?", (s["id"],)
             ).fetchall()
             i18n_rows = conn.execute(
-                "SELECT lang, description, status FROM scenario_i18n WHERE scenario_id = ?", (s["id"],)
+                "SELECT lang, name, description, status FROM scenario_i18n WHERE scenario_id = ?", (s["id"],)
             ).fetchall()
-            i18n = {lang: {"description": None, "status": "missing"} for lang in VALID_LANG}
+            i18n = {lang: {"name": None, "description": None, "status": "missing"} for lang in VALID_LANG}
             for r in i18n_rows:
-                i18n[r["lang"]] = {"description": r["description"], "status": r["status"]}
+                i18n[r["lang"]] = {"name": r["name"], "description": r["description"], "status": r["status"]}
             out.append({**dict(s), "impacts": {r["module_code"]: r["value"] for r in rows}, "i18n": i18n})
         return out
     finally:
@@ -660,32 +821,36 @@ VALID_I18N_STATUS = ("missing", "draft", "reviewed")
 
 
 def get_scenario_i18n(scenario_id: int) -> dict:
-    """{lang: {description, status}} - immer beide Sprachen im Ergebnis,
-    fehlende Zeilen als {"description": None, "status": "missing"}
-    (Default aus scenario_i18n.status), damit das UI nicht zwischen
-    'noch nie gespeichert' und 'leer gespeichert' unterscheiden muss."""
+    """{lang: {name, description, status}} - immer beide Sprachen im
+    Ergebnis, fehlende Zeilen als {"name": None, "description": None,
+    "status": "missing"} (Default aus scenario_i18n.status), damit das UI
+    nicht zwischen 'noch nie gespeichert' und 'leer gespeichert'
+    unterscheiden muss. name ist die uebersetzte Scenario-Bezeichnung
+    ("Wiederverwendung" fuer lang='de') - unabhaengig von scenarios.name,
+    der sprachunabhaengigen Bezeichnung aus products.csv."""
     conn = get_connection()
     try:
         rows = conn.execute(
-            "SELECT lang, description, status FROM scenario_i18n WHERE scenario_id = ?",
+            "SELECT lang, name, description, status FROM scenario_i18n WHERE scenario_id = ?",
             (scenario_id,),
         ).fetchall()
-        out = {lang: {"description": None, "status": "missing"} for lang in VALID_LANG}
+        out = {lang: {"name": None, "description": None, "status": "missing"} for lang in VALID_LANG}
         for r in rows:
-            out[r["lang"]] = {"description": r["description"], "status": r["status"]}
+            out[r["lang"]] = {"name": r["name"], "description": r["description"], "status": r["status"]}
         return out
     finally:
         conn.close()
 
 
-def save_scenario_i18n(scenario_id: int, lang: str, description: str, status: str) -> None:
+def save_scenario_i18n(scenario_id: int, lang: str, name: str | None, description: str | None, status: str) -> None:
     conn = get_connection()
     try:
         conn.execute(
-            """INSERT INTO scenario_i18n (scenario_id, lang, description, status)
-               VALUES (?, ?, ?, ?)
-               ON CONFLICT (scenario_id, lang) DO UPDATE SET description = excluded.description, status = excluded.status""",
-            (scenario_id, lang, description, status),
+            """INSERT INTO scenario_i18n (scenario_id, lang, name, description, status)
+               VALUES (?, ?, ?, ?, ?)
+               ON CONFLICT (scenario_id, lang) DO UPDATE SET
+                 name = excluded.name, description = excluded.description, status = excluded.status""",
+            (scenario_id, lang, name, description, status),
         )
         conn.commit()
     finally:
@@ -827,6 +992,18 @@ def set_type_image(type_id: int, image_asset_id: int, updated_by: str) -> None:
         conn.execute(
             "UPDATE product_types SET image_asset_id = ?, updated_by = ?, updated_at = ? WHERE id = ?",
             (image_asset_id, updated_by, _now_iso(), type_id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def set_type_lca_report(type_id: int, lca_report_asset_id: int, updated_by: str) -> None:
+    conn = get_connection()
+    try:
+        conn.execute(
+            "UPDATE product_types SET lca_report_asset_id = ?, updated_by = ?, updated_at = ? WHERE id = ?",
+            (lca_report_asset_id, updated_by, _now_iso(), type_id),
         )
         conn.commit()
     finally:

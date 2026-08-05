@@ -35,12 +35,34 @@ class UnknownModuleError(Exception):
 
 def resolve_path(conn, module_id: str, kind: str, filename: str) -> Path:
     module = conn.execute(
-        "SELECT output_path, epd_subfolder FROM modules WHERE id = ?", (module_id,)
+        "SELECT output_path, epd_subfolder, lca_report_subfolder FROM modules WHERE id = ?", (module_id,)
     ).fetchone()
     if not module:
         raise UnknownModuleError(f"'{module_id}' is not a known module.")
     base = ROOT / module["output_path"]
-    return (base / module["epd_subfolder"] / filename) if kind == "epd-pdf" else (base / filename)
+
+    if kind == "epd-pdf":
+        subfolder = base / module["epd_subfolder"]
+    elif kind == "lca-report-pdf":
+        subfolder = base / (module["lca_report_subfolder"] or "")
+    else:
+        return base / filename
+
+    flat = subfolder / filename
+    if flat.exists():
+        return flat
+    # Some modules nest these documents one level deeper by product family
+    # (e.g. boden/epd/<Family>/<file>.pdf, boden/reports/<Family>/<file>.pdf)
+    # rather than flat under the subfolder - search immediate subdirectories
+    # for an exact filename match instead of requiring every caller to know
+    # the family up front.
+    if subfolder.is_dir():
+        for child in subfolder.iterdir():
+            if child.is_dir():
+                candidate = child / filename
+                if candidate.exists():
+                    return candidate
+    return flat  # doesn't exist anywhere - caller's exists() check reports this path
 
 
 def register(conn, module_id: str, kind: str, filename: str, uploaded_by: str) -> int:

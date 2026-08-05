@@ -96,7 +96,12 @@ def build_module_data(module_id: str) -> dict:
     """Liest alles Published fuer ein Modul aus admin.db und gibt die vier
     Zeilenlisten zurueck (noch nicht geschrieben) - getrennt von
     publish_module(), damit Tests/Preview dieselbe Pivot-Logik nutzen
-    koennen, ohne echte Dateien anzufassen."""
+    koennen, ohne echte Dateien anzufassen.
+
+    This is Clean Room's builder specifically (fixed 6-file/2-scenario/
+    EN15804-pivot shape) - see MODULE_BUILDERS below for how other modules
+    with a different native CSV schema plug in their own builder without
+    touching this one."""
     conn = db.get_connection()
     try:
         families = conn.execute(
@@ -170,11 +175,19 @@ def build_module_data(module_id: str) -> dict:
                 for s in scenarios:
                     for lang in LANGUAGES:
                         i18n = conn.execute(
-                            "SELECT description FROM scenario_i18n WHERE scenario_id = ? AND lang = ?",
+                            "SELECT name, description FROM scenario_i18n WHERE scenario_id = ? AND lang = ?",
                             (s["id"], lang),
                         ).fetchone()
-                        if i18n and i18n["description"]:
-                            scenario_info_rows[lang].append([pt["slug"], str(s["position"]), s["name"], i18n["description"]])
+                        if i18n and (i18n["name"] or i18n["description"]):
+                            # scenario_name is the TRANSLATED name when one has
+                            # been entered (scenario_i18n.name), falling back to
+                            # the language-independent scenarios.name (set by
+                            # products.csv) when no translation exists yet -
+                            # matches "German content doesn't need to be fully
+                            # implemented" for names, same as descriptions.
+                            display_name = i18n["name"] or s["name"]
+                            description = i18n["description"] or ""
+                            scenario_info_rows[lang].append([pt["slug"], str(s["position"]), display_name, description])
 
                 mod_descs = conn.execute(
                     "SELECT * FROM module_descriptions WHERE product_type_id = ? ORDER BY id",
@@ -212,22 +225,13 @@ def _get_module(module_id: str):
         conn.close()
 
 
-def _write_csv_files(data: dict, out_dir: Path) -> None:
-    """products.csv/filename.csv stay language-independent (no i18n data
-    involved). Narrative content is one file per language -
-    scenario_info_<lang>.csv, module_info_<lang>.csv - so a future German
-    rollout is a data problem, not a publisher redesign.
-
-    The legacy unsuffixed scenario_info.csv/module_info.csv are gone -
-    clean-room/script.js now fetches scenario_info_<lang>.csv/
-    module_info_<lang>.csv directly (see activeLang() in script.js),
-    so there's nothing left depending on the old names."""
+def _write_csv_files(files: dict, out_dir: Path) -> None:
+    """`files` is the generic {filename: (header, rows)} shape a module
+    builder returns (see MODULE_FILE_BUILDERS below) - this function itself
+    has no knowledge of which module or which filenames it's writing."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    _write_csv_atomic(out_dir / "products.csv", PRODUCTS_HEADER, data["products"])
-    _write_csv_atomic(out_dir / "filename.csv", FILENAME_HEADER, data["filename"])
-    for lang in LANGUAGES:
-        _write_csv_atomic(out_dir / f"scenario_info_{lang}.csv", SCENARIO_INFO_HEADER, data["scenario_info"][lang])
-        _write_csv_atomic(out_dir / f"module_info_{lang}.csv", MODULE_INFO_HEADER, data["module_info"][lang])
+    for filename, (header, rows) in files.items():
+        _write_csv_atomic(out_dir / filename, header, rows)
 
 
 GENERATED_CSV_NAMES = (
@@ -240,6 +244,292 @@ GENERATED_CSV_NAMES = (
 # the earlier compat-mirror design, there's no ambiguous "which name do I
 # upload to" case anymore, so this is just an alias of GENERATED_CSV_NAMES.
 UPLOADABLE_CSV_NAMES = GENERATED_CSV_NAMES
+
+
+def _clean_room_publish_set(module_id: str):
+    """Clean Room's builder: converts build_module_data()'s structured dict
+    into the generic {filename: (header, rows)} shape, plus the human
+    summary line recorded on the revisions row. Unchanged behavior from
+    before the registry refactor - just relocated so other modules can
+    register their own builder alongside it without forking this logic."""
+    data = build_module_data(module_id)
+    files = {
+        "products.csv": (PRODUCTS_HEADER, data["products"]),
+        "filename.csv": (FILENAME_HEADER, data["filename"]),
+        "scenario_info_en.csv": (SCENARIO_INFO_HEADER, data["scenario_info"]["en"]),
+        "scenario_info_de.csv": (SCENARIO_INFO_HEADER, data["scenario_info"]["de"]),
+        "module_info_en.csv": (MODULE_INFO_HEADER, data["module_info"]["en"]),
+        "module_info_de.csv": (MODULE_INFO_HEADER, data["module_info"]["de"]),
+    }
+    summary = (
+        f"{len(data['products'])} product type(s), "
+        f"{len(data['scenario_info']['en'])} scenario description(s) (EN)"
+        + (f" / {len(data['scenario_info']['de'])} (DE)" if data['scenario_info']['de'] else "")
+        + f", {len(data['module_info']['en'])} module description(s) (EN)"
+        + (f" / {len(data['module_info']['de'])} (DE)" if data['module_info']['de'] else "")
+    )
+    return files, summary
+
+
+# Per-module publish builders: module_id -> (module_id) -> (files, summary),
+# files being {filename: (header, rows)}. Each module's native CSV schema
+# can differ completely from Clean Room's (different filenames, different
+# columns, different scenario counts) - the builder is where that shape is
+# decided; everything downstream (staging, verification, atomic promotion,
+# revision recording) is generic and reused by every module unchanged.
+# Boden's native shape: 3-level product identity (floortype/producttype/
+# productvariant, unlike Clean Room's 2-level family/type), impacts split
+# into a separate wide-format file with up to 3 scenario positions, and EPD
+# metadata (epd.csv) split from the LCA report PDF (pdf_map.csv) - two
+# different documents, see db.py's lca_report_asset_id / 'lca-report-pdf'
+# media kind. Headers below are copied verbatim from the real committed
+# files (including their inconsistent header whitespace, e.g. " A4 " vs
+# "A5 ") since Publish's verification step requires an exact match.
+BODEN_PRODUCT_HEADER = [
+    "floortype", "producttype", "productvariant", "Layer thickness", "Density",
+    "declared unit", "Scenario 1", "Scenario 2", "Scenario 3",
+]
+BODEN_IMPACTS_HEADER = [
+    "floortype", "producttype", "productvariant",
+    "A1-A3", " A4 ", "A5 ",
+    "C1 ", "C1/1 ", "C1/2",
+    "C2 ", "C2/1 ", "C2/2",
+    "C3 ", "C3/1 ", "C3/2",
+    "C4 ", "C4/1", "C4/2",
+    " D ", "D/1", "D/2",
+    "(A1-C4)", "(A1-C4)/1", "(A1-C4)/2",
+]
+BODEN_EPD_HEADER = ["producttype", "", "epd ", "Issue date", "Valid to ", "image"]
+BODEN_PDF_MAP_HEADER = ["floortype", "producttype", "productvariant", "pdf"]
+
+# module_code -> (position-1 column, position-2 column, position-3 column or
+# None). A1-A3/A4/A5 have no /1 /2 suffixed column at all in Boden's file -
+# they're scenario-independent, stored under scenario position 1 (which
+# always exists for a published type) and read back from there only.
+_BODEN_IMPACT_COLUMNS = {
+    "A1-A3": ("A1-A3", None, None),
+    "A4": (" A4 ", None, None),
+    "A5": ("A5 ", None, None),
+    "C1": ("C1 ", "C1/1 ", "C1/2"),
+    "C2": ("C2 ", "C2/1 ", "C2/2"),
+    "C3": ("C3 ", "C3/1 ", "C3/2"),
+    "C4": ("C4 ", "C4/1", "C4/2"),
+    "D": (" D ", "D/1", "D/2"),
+}
+
+
+def _boden_publish_set(module_id: str):
+    conn = db.get_connection()
+    try:
+        families = conn.execute(
+            """SELECT id, slug, image_asset_id FROM product_families
+               WHERE module_id = ? AND status = 'published' ORDER BY id""",
+            (module_id,),
+        ).fetchall()
+
+        def asset_filename(asset_id):
+            if not asset_id:
+                return ""
+            row = conn.execute("SELECT filename FROM media_assets WHERE id = ?", (asset_id,)).fetchone()
+            return row["filename"] if row else ""
+
+        product_rows, impacts_rows, epd_rows, pdf_map_rows = [], [], [], []
+        # scenario_info.csv/module_info.csv are producttype-scoped (no
+        # variant column - boden/script.js's getScenarioInfo()/getModuleInfo()
+        # match by producttype alone, same as findEpdRecord()), but multiple
+        # variant-rows share a producttype and each carries its own copy of
+        # this content (written by the same fan-out at import time - see
+        # migrate_boden.py). Keyed by (type_slug, position)/(type_slug,
+        # module_code) so publish emits exactly one row per producttype,
+        # not one per variant.
+        scenario_info_seen = {lang: {} for lang in LANGUAGES}
+        module_info_seen = {lang: {} for lang in LANGUAGES}
+
+        for fam in families:
+            family_image = asset_filename(fam["image_asset_id"])  # image_convention='family' for Boden
+
+            types = conn.execute(
+                """SELECT * FROM product_types
+                   WHERE family_id = ? AND status = 'published' ORDER BY id""",
+                (fam["id"],),
+            ).fetchall()
+
+            for pt in types:
+                scenarios = conn.execute(
+                    """SELECT * FROM scenarios
+                       WHERE product_type_id = ? AND status = 'published' ORDER BY position""",
+                    (pt["id"],),
+                ).fetchall()
+                by_position = {s["position"]: s for s in scenarios}
+
+                def impacts_for(position):
+                    s = by_position.get(position)
+                    if not s:
+                        return {}
+                    rows = conn.execute(
+                        "SELECT module_code, value FROM impact_records WHERE scenario_id = ?",
+                        (s["id"],),
+                    ).fetchall()
+                    return {r["module_code"]: r["value"] for r in rows}
+
+                impacts_by_position = {pos: impacts_for(pos) for pos in (1, 2, 3)}
+
+                product_rows.append([
+                    fam["slug"], pt["slug"], pt["variant"],
+                    _fmt_number(pt["layer_thickness"]), _fmt_number(pt["density"]),
+                    pt["declared_unit"],
+                    by_position[1]["name"] if 1 in by_position else "",
+                    by_position[2]["name"] if 2 in by_position else "",
+                    by_position[3]["name"] if 3 in by_position else "",
+                ])
+
+                impacts_row = [fam["slug"], pt["slug"], pt["variant"]]
+                totals = {1: [], 2: [], 3: []}
+                for code in EN15804_MODULES:
+                    base_col, pos2_col, pos3_col = _BODEN_IMPACT_COLUMNS[code]
+                    value1 = impacts_by_position[1].get(code)
+                    impacts_row.append(_fmt_number(value1))
+                    if pos2_col is None and pos3_col is None:
+                        # Fixed module (A1-A3/A4/A5): no suffixed column of
+                        # its own, but it still contributes to every
+                        # position's (A1-C4) total, not only position 1's -
+                        # missing this was the original bug (totals[2]/[3]
+                        # came out short by exactly A1-A3+A4+A5).
+                        if code != "D":
+                            for pos in (1, 2, 3):
+                                totals[pos].append(value1)
+                        continue
+                    if code != "D":
+                        totals[1].append(value1)
+                    if pos2_col is not None:
+                        value2 = impacts_by_position[2].get(code)
+                        impacts_row.append(_fmt_number(value2))
+                        if code != "D":
+                            totals[2].append(value2)
+                    if pos3_col is not None:
+                        value3 = impacts_by_position[3].get(code)
+                        impacts_row.append(_fmt_number(value3))
+                        if code != "D":
+                            totals[3].append(value3)
+                for pos in (1, 2, 3):
+                    if pos not in by_position or any(v is None for v in totals[pos]):
+                        impacts_row.append("")
+                    else:
+                        # round() clears binary float summation noise (e.g.
+                        # 5.139000000000005) that _fmt_number()'s repr()
+                        # would otherwise print raw - 6dp is far finer than
+                        # the source data's own precision (3 sig figs).
+                        impacts_row.append(_fmt_number(round(sum(totals[pos]), 6)))
+                impacts_rows.append(impacts_row)
+
+                epd_row = conn.execute(
+                    """SELECT ed.issue_date, ed.valid_to_date, ma.filename
+                       FROM epd_product_links epl
+                       JOIN epd_documents ed ON ed.id = epl.epd_document_id
+                       JOIN media_assets ma ON ma.id = ed.media_asset_id
+                       WHERE epl.product_type_id = ? LIMIT 1""",
+                    (pt["id"],),
+                ).fetchone()
+                epd_rows.append([
+                    pt["slug"], pt["variant"],
+                    epd_row["filename"] if epd_row else "",
+                    epd_row["issue_date"] if epd_row else "",
+                    epd_row["valid_to_date"] if epd_row else "",
+                    family_image,
+                ])
+
+                pdf_map_rows.append([
+                    fam["slug"], pt["slug"], pt["variant"],
+                    asset_filename(pt["lca_report_asset_id"]),
+                ])
+
+                for s in scenarios:
+                    for lang in LANGUAGES:
+                        i18n = conn.execute(
+                            "SELECT name, description FROM scenario_i18n WHERE scenario_id = ? AND lang = ?",
+                            (s["id"], lang),
+                        ).fetchone()
+                        if i18n and (i18n["name"] or i18n["description"]):
+                            display_name = i18n["name"] or s["name"]
+                            description = i18n["description"] or ""
+                            key = (pt["slug"], s["position"])
+                            if key not in scenario_info_seen[lang]:
+                                scenario_info_seen[lang][key] = [pt["slug"], str(s["position"]), display_name, description]
+
+                mod_descs = conn.execute(
+                    "SELECT * FROM module_descriptions WHERE product_type_id = ? ORDER BY id",
+                    (pt["id"],),
+                ).fetchall()
+                for md in mod_descs:
+                    for lang in LANGUAGES:
+                        i18n = conn.execute(
+                            "SELECT * FROM module_descriptions_i18n WHERE module_description_id = ? AND lang = ?",
+                            (md["id"], lang),
+                        ).fetchone()
+                        if not i18n:
+                            continue
+                        key = (pt["slug"], md["module_code"])
+                        if key not in module_info_seen[lang]:
+                            module_info_seen[lang][key] = [
+                                pt["slug"], md["module_code"],
+                                i18n["general"] or "", i18n["a1"] or "", i18n["a2"] or "", i18n["a3"] or "",
+                                i18n["s1"] or "", i18n["s2"] or "", i18n["s3"] or "",
+                            ]
+
+        scenario_info_rows = {lang: list(scenario_info_seen[lang].values()) for lang in LANGUAGES}
+        module_info_rows = {lang: list(module_info_seen[lang].values()) for lang in LANGUAGES}
+
+        files = {
+            "product.csv": (BODEN_PRODUCT_HEADER, product_rows),
+            "epd.csv": (BODEN_EPD_HEADER, epd_rows),
+            "impacts.csv": (BODEN_IMPACTS_HEADER, impacts_rows),
+            "pdf_map.csv": (BODEN_PDF_MAP_HEADER, pdf_map_rows),
+            "scenario_info_en.csv": (SCENARIO_INFO_HEADER, scenario_info_rows["en"]),
+            "scenario_info_de.csv": (SCENARIO_INFO_HEADER, scenario_info_rows["de"]),
+            "module_info_en.csv": (MODULE_INFO_HEADER, module_info_rows["en"]),
+            "module_info_de.csv": (MODULE_INFO_HEADER, module_info_rows["de"]),
+        }
+        summary = (
+            f"{len(product_rows)} product variant(s), "
+            f"{len(scenario_info_rows['en'])} scenario description(s) (EN)"
+            + (f" / {len(scenario_info_rows['de'])} (DE)" if scenario_info_rows['de'] else "")
+            + f", {len(module_info_rows['en'])} module description(s) (EN)"
+            + (f" / {len(module_info_rows['de'])} (DE)" if module_info_rows['de'] else "")
+        )
+        return files, summary
+    finally:
+        conn.close()
+
+
+MODULE_FILE_BUILDERS = {
+    "clean-room": _clean_room_publish_set,
+    "boden": _boden_publish_set,
+}
+
+BODEN_CSV_NAMES = (
+    "product.csv", "epd.csv", "impacts.csv", "pdf_map.csv",
+    "scenario_info_en.csv", "scenario_info_de.csv",
+    "module_info_en.csv", "module_info_de.csv",
+)
+
+# module_id -> the filenames that module's builder produces, so routes that
+# need to validate/whitelist a requested CSV filename (Preview, CSV Manager
+# view/download) can do so without hardcoding Clean Room's names.
+MODULE_CSV_NAMES = {
+    "clean-room": GENERATED_CSV_NAMES,
+    "boden": BODEN_CSV_NAMES,
+}
+
+
+def csv_names_for_module(module_id: str) -> tuple:
+    return MODULE_CSV_NAMES.get(module_id, ())
+
+
+def _builder_for(module_id: str):
+    builder = MODULE_FILE_BUILDERS.get(module_id)
+    if not builder:
+        raise ValueError(f"No publish builder registered for module '{module_id}' yet.")
+    return builder
 
 
 class PublishVerificationError(Exception):
@@ -259,26 +549,17 @@ def _read_csv_raw(path: Path) -> tuple[list[str], list[list[str]]]:
     return (rows[0] if rows else [], rows[1:])
 
 
-def _verify_staged_files(staging_dir: Path, data: dict) -> None:
+def _verify_staged_files(staging_dir: Path, files: dict) -> None:
     """Reads back every file just written to the staging directory and
-    compares it, cell for cell, against `data` - the exact in-memory
-    structure that was read from admin.db moments earlier in this same
-    call and used to generate those files. This is deliberately compared
-    against that in-memory snapshot rather than a second live SQLite
-    query: admin.db is read through short-lived, unshared connections
-    (no transaction spans a whole publish call), so a second read could
-    race a concurrent edit and would verify "does the file match SQLite
-    *right now*" rather than "did the write survive intact," which is
-    the actual failure class this check exists to catch."""
-    expected = {
-        "products.csv": (PRODUCTS_HEADER, data["products"]),
-        "filename.csv": (FILENAME_HEADER, data["filename"]),
-        "scenario_info_en.csv": (SCENARIO_INFO_HEADER, data["scenario_info"]["en"]),
-        "scenario_info_de.csv": (SCENARIO_INFO_HEADER, data["scenario_info"]["de"]),
-        "module_info_en.csv": (MODULE_INFO_HEADER, data["module_info"]["en"]),
-        "module_info_de.csv": (MODULE_INFO_HEADER, data["module_info"]["de"]),
-    }
-    for filename, (expected_header, expected_rows) in expected.items():
+    compares it, cell for cell, against `files` - the exact in-memory
+    structure the module's builder produced moments earlier in this same
+    call. Compared against that in-memory snapshot rather than a second
+    live SQLite query: admin.db is read through short-lived, unshared
+    connections (no transaction spans a whole publish call), so a second
+    read could race a concurrent edit and would verify "does the file
+    match SQLite *right now*" rather than "did the write survive intact,"
+    which is the actual failure class this check exists to catch."""
+    for filename, (expected_header, expected_rows) in files.items():
         path = staging_dir / filename
         if not path.is_file():
             raise PublishVerificationError(f"{filename}: was not written to the staging directory.")
@@ -296,45 +577,38 @@ def _verify_staged_files(staging_dir: Path, data: dict) -> None:
 
 def stage_module(module_id: str) -> Path:
     """Schreibt die generierten CSVs in ein Staging-Verzeichnis statt in die
-    echten clean-room/*.csv - fuer die Preview-Route (Pass H). Beruehrt
-    weder die echten Dateien noch die revisions-Tabelle: Staging ist kein
+    echten Modul-CSVs - fuer die Preview-Route (Pass H). Beruehrt weder die
+    echten Dateien noch die revisions-Tabelle: Staging ist kein
     Publish-Ereignis."""
     if not _get_module(module_id):
         raise ValueError(f"Unknown module: {module_id}")
-    data = build_module_data(module_id)
+    files, _summary = _builder_for(module_id)(module_id)
     out_dir = PREVIEW_ROOT / module_id
-    _write_csv_files(data, out_dir)
+    _write_csv_files(files, out_dir)
     return out_dir
 
 
 def publish_module(module_id: str, published_by: str) -> dict:
-    """Synchronizes clean-room/ to admin.db's current state - see the
-    module docstring for the full stage/verify/promote/record sequence.
-    Raises PublishVerificationError (leaving clean-room/ and revisions
-    untouched) if the staged files don't reproduce the data they were
-    generated from."""
+    """Synchronizes the module's real output directory to admin.db's
+    current state - see the module docstring for the full
+    stage/verify/promote/record sequence. Raises PublishVerificationError
+    (leaving the real directory and revisions untouched) if the staged
+    files don't reproduce the data they were generated from."""
     module = _get_module(module_id)
     if not module:
         raise ValueError(f"Unknown module: {module_id}")
 
-    data = build_module_data(module_id)
+    files, summary = _builder_for(module_id)(module_id)
 
     staging_dir = PUBLISH_STAGING_ROOT / module_id
-    _write_csv_files(data, staging_dir)  # same generator stage_module() (Preview) uses
-    _verify_staged_files(staging_dir, data)  # read back + compare BEFORE clean-room/ is touched
+    _write_csv_files(files, staging_dir)  # same generator stage_module() (Preview) uses
+    _verify_staged_files(staging_dir, files)  # read back + compare BEFORE the real dir is touched
 
     real_dir = ROOT / module["output_path"]
     real_dir.mkdir(parents=True, exist_ok=True)
-    for filename in GENERATED_CSV_NAMES:
+    for filename in files:
         os.replace(staging_dir / filename, real_dir / filename)  # atomic rename, one file at a time
 
-    summary = (
-        f"{len(data['products'])} product type(s), "
-        f"{len(data['scenario_info']['en'])} scenario description(s) (EN)"
-        + (f" / {len(data['scenario_info']['de'])} (DE)" if data['scenario_info']['de'] else "")
-        + f", {len(data['module_info']['en'])} module description(s) (EN)"
-        + (f" / {len(data['module_info']['de'])} (DE)" if data['module_info']['de'] else "")
-    )
     conn = db.get_connection()
     try:
         conn.execute(
@@ -346,4 +620,4 @@ def publish_module(module_id: str, published_by: str) -> dict:
     finally:
         conn.close()
 
-    return {"module_id": module_id, "summary": summary, "files": list(GENERATED_CSV_NAMES)}
+    return {"module_id": module_id, "summary": summary, "files": list(files)}

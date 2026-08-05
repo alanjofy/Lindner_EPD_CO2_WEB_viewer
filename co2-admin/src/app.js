@@ -493,11 +493,12 @@ function renderTypeTable() {
   }
   wrap.innerHTML = `
     <table class="module-table">
-      <thead><tr><th>Slug</th><th>Weight</th><th>Status</th><th>Updated</th><th></th></tr></thead>
+      <thead><tr><th>Slug</th><th>Variant</th><th>Weight</th><th>Status</th><th>Updated</th><th></th></tr></thead>
       <tbody>
         ${state.types.map((t) => `
           <tr>
             <td><code>${escapeHtml(t.slug)}</code></td>
+            <td>${t.variant ? escapeHtml(t.variant) : "—"}</td>
             <td>${escapeHtml(formatWeight(t))}</td>
             <td><span class="pill ${t.status === "published" ? "declared" : "modeled"}">${escapeHtml(t.status)}</span></td>
             <td>${escapeHtml(t.updated_by || "—")}, ${formatTimestamp(t.updated_at)}</td>
@@ -576,6 +577,11 @@ function renderTypeForm() {
           style="border:1px solid var(--rule); border-radius:6px; padding:7px 9px; font-size:13px;">
       </label>
       <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; text-transform:uppercase; color:var(--ink-soft); font-weight:700;">
+        Variant (optional - only needed when a module has multiple variants per type, e.g. Boden)
+        <input name="variant" value="${escapeAttr(existing ? existing.variant || "" : "")}"
+          style="border:1px solid var(--rule); border-radius:6px; padding:7px 9px; font-size:13px;">
+      </label>
+      <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; text-transform:uppercase; color:var(--ink-soft); font-weight:700;">
         Weight (as in Gewicht column, e.g. "34.69 (1000x500)")
         <input name="weight_text" value="${escapeAttr(weightText(existing))}" placeholder="34.69 (1000x500)"
           style="border:1px solid var(--rule); border-radius:6px; padding:7px 9px; font-size:13px;">
@@ -603,6 +609,7 @@ function renderTypeForm() {
     const form = new FormData(e.target);
     const payload = {
       slug: form.get("slug"),
+      variant: form.get("variant"),
       weight_text: form.get("weight_text"),
       status: form.get("status"),
     };
@@ -760,6 +767,16 @@ function renderScenarioCards() {
       </div>
       <div style="display:grid; gap:10px; grid-template-columns:1fr 1fr;">
         <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; text-transform:uppercase; color:var(--ink-soft); font-weight:700;">
+          Scenario Name (EN) <span style="font-weight:400; text-transform:none; color:var(--ink-soft);">— blank uses the Position ${s.position} name above</span>
+          <input name="name_en" value="${escapeAttr(s.i18n.en.name || "")}"
+            style="border:1px solid var(--rule); border-radius:6px; padding:7px 9px; font-size:13px;">
+        </label>
+        <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; text-transform:uppercase; color:var(--ink-soft); font-weight:700;">
+          Scenario Name (DE) <span style="font-weight:400; text-transform:none; color:var(--ink-soft);">— e.g. "Wiederverwendung"</span>
+          <input name="name_de" value="${escapeAttr(s.i18n.de.name || "")}"
+            style="border:1px solid var(--rule); border-radius:6px; padding:7px 9px; font-size:13px;">
+        </label>
+        <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; text-transform:uppercase; color:var(--ink-soft); font-weight:700;">
           Description (EN)
           <textarea name="description_en" rows="2"
             style="border:1px solid var(--rule); border-radius:6px; padding:7px 9px; font-size:13px; font-family:inherit; resize:vertical;">${escapeHtml(s.i18n.en.description || "")}</textarea>
@@ -798,8 +815,8 @@ async function onSaveScenario(scenarioId, card) {
     await postJson(`/api/scenarios/${scenarioId}/edit`, { name: form.get("name"), status: form.get("status") });
     await postJson(`/api/scenarios/${scenarioId}/impacts`, impacts);
     await postJson(`/api/scenarios/${scenarioId}/description`, {
-      en: form.get("description_en") || null,
-      de: form.get("description_de") || null,
+      en: { name: form.get("name_en") || null, description: form.get("description_en") || null },
+      de: { name: form.get("name_de") || null, description: form.get("description_de") || null },
     });
   } catch (err) {
     errorEl.textContent = err.message;
@@ -1115,12 +1132,14 @@ async function loadTypeEpds() {
 // accepted for EN15804_MODULES between db.py/publish.py and this file).
 // The legacy unsuffixed scenario_info.csv/module_info.csv are gone -
 // every generated file is uploadable now, no exclusion list needed.
-const CSV_FILES = [
-  "products.csv", "filename.csv",
-  "scenario_info_en.csv", "scenario_info_de.csv",
-  "module_info_en.csv", "module_info_de.csv",
-];
-const UPLOADABLE_CSV_FILES = CSV_FILES;
+// Each module's generated CSV filenames can differ completely (Clean
+// Room's 6-file shape isn't universal - see publish.py's MODULE_FILE_BUILDERS)
+// - GET /api/modules includes csv_names per module so this reads the real
+// list for whichever module is currently selected instead of a fixed one.
+function csvNamesForSelectedModule() {
+  const module = state.modules.find((m) => m.id === state.selectedModuleId);
+  return (module && module.csv_names) || [];
+}
 
 // The full pipeline this page represents, in order - shown as a fixed
 // legend so it's always visible which stage comes next, per stage 7 of
@@ -1136,13 +1155,17 @@ const CSV_PIPELINE_STAGES = [
 
 async function renderCsvManager() {
   const moduleId = state.selectedModuleId;
+  const moduleCsvNames = csvNamesForSelectedModule();
+  if (!moduleCsvNames.includes(state.selectedCsvFile)) {
+    state.selectedCsvFile = moduleCsvNames[0] || "";
+  }
   dom.content.innerHTML = `
     <div class="panel">
       <div class="panel-head" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
         <span>CSV Manager — ${escapeHtml(moduleId || "")}</span>
         <div style="display:flex; gap:8px; align-items:center;">
           <select id="csvFileSelect" style="border:1px solid var(--rule); border-radius:6px; padding:7px 9px; font-size:13px;">
-            ${CSV_FILES.map((f) => `<option value="${f}" ${f === state.selectedCsvFile ? "selected" : ""}>${f}</option>`).join("")}
+            ${csvNamesForSelectedModule().map((f) => `<option value="${f}" ${f === state.selectedCsvFile ? "selected" : ""}>${f}</option>`).join("")}
           </select>
           <button type="button" class="app-btn" id="csvDownloadBtn" style="cursor:pointer;">Download</button>
         </div>
@@ -1158,7 +1181,7 @@ async function renderCsvManager() {
         </span>
       </div>
       <div style="padding:10px 16px 0; font-size:11px; text-transform:uppercase; color:var(--ink-soft); font-weight:700;">
-        Published CSV (live in clean-room/)
+        Published CSV (live in ${escapeHtml((state.modules.find((m) => m.id === moduleId) || {}).output_path || "")})
       </div>
       <div id="csvViewWrap"><div class="empty-panel">Loading…</div></div>
       <div id="csvUploadWrap"></div>
@@ -1181,7 +1204,7 @@ async function renderCsvManager() {
 function renderCsvUploadPanel() {
   const wrap = document.getElementById("csvUploadWrap");
   if (!wrap) return;
-  if (!UPLOADABLE_CSV_FILES.includes(state.selectedCsvFile)) {
+  if (!csvNamesForSelectedModule().includes(state.selectedCsvFile)) {
     wrap.innerHTML = `<div class="empty-panel">"${escapeHtml(state.selectedCsvFile)}" is a compatibility mirror of the "_en" file — upload to that file instead.</div>`;
     return;
   }

@@ -14,13 +14,21 @@ UPLOAD_DIR = Path(__file__).parent / "data" / "uploads"
 # Canonical (lowercase, whitespace-stripped) column names a file must have
 # to even be worth staging - matches script.js's own canonicalHeader() key
 # space, same as migrate_clean_room.py's real-column assumptions.
-REQUIRED_COLUMNS = {
-    "products.csv": {"produktfamilie", "produkttyp", "gewicht"},
-    "filename.csv": {"produktfamilie", "produkttyp"},
-    "scenario_info_en.csv": {"producttype", "position", "scenario_name"},
-    "scenario_info_de.csv": {"producttype", "position", "scenario_name"},
-    "module_info_en.csv": {"producttype", "module"},
-    "module_info_de.csv": {"producttype", "module"},
+#
+# Keyed by module_id first: each module can have a completely different
+# native CSV filename/column set (see publish.py's MODULE_FILE_BUILDERS
+# docstring) - this dict only defines Clean Room's shape today, other
+# modules register their own REQUIRED_COLUMNS/FILE_SPEC/IMPORTERS entry
+# under their module_id once their adapter is built.
+MODULE_REQUIRED_COLUMNS = {
+    "clean-room": {
+        "products.csv": {"produktfamilie", "produkttyp", "gewicht"},
+        "filename.csv": {"produktfamilie", "produkttyp"},
+        "scenario_info_en.csv": {"producttype", "position", "scenario_name"},
+        "scenario_info_de.csv": {"producttype", "position", "scenario_name"},
+        "module_info_en.csv": {"producttype", "module"},
+        "module_info_de.csv": {"producttype", "module"},
+    },
 }
 
 
@@ -41,7 +49,13 @@ class NoStagedUploadError(Exception):
 # same shape Publish would write - no separate CSV-text round trip.
 # data_key is either a top-level build_module_data() key, or (key, lang)
 # for the two narrative files that are now split by language.
-FILE_SPEC = {
+#
+# Clean Room only, same reasoning as MODULE_REQUIRED_COLUMNS above - this
+# is keyed to build_module_data()'s dict shape, which is Clean Room's
+# builder specifically (see publish.py). A module with its own builder
+# needs its own FILE_SPEC (or a different Compare strategy) registered
+# under MODULE_FILE_SPEC[module_id].
+_CLEAN_ROOM_FILE_SPEC = {
     "products.csv": {
         "header": publish.PRODUCTS_HEADER, "key": ("produktfamilie", "produkttyp"), "data_key": "products",
     },
@@ -66,6 +80,10 @@ FILE_SPEC = {
     },
 }
 
+MODULE_FILE_SPEC = {
+    "clean-room": _CLEAN_ROOM_FILE_SPEC,
+}
+
 
 def upload_path(module_id: str, filename: str) -> Path:
     return UPLOAD_DIR / module_id / filename
@@ -78,8 +96,8 @@ def stage_upload(module_id: str, filename: str, raw_bytes: bytes) -> dict:
     clobber the last good staged file with garbage - Compare/Import
     (Pass L/M) read from upload_path(), so that file has to stay the last
     successfully-validated upload, not whatever was POSTed most recently."""
-    if filename not in publish.UPLOADABLE_CSV_NAMES:
-        raise UnsupportedFilenameError(f"'{filename}' is not an uploadable CSV name.")
+    if filename not in publish.csv_names_for_module(module_id):
+        raise UnsupportedFilenameError(f"'{filename}' is not an uploadable CSV name for module '{module_id}'.")
 
     path = upload_path(module_id, filename)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -95,7 +113,7 @@ def stage_upload(module_id: str, filename: str, raw_bytes: bytes) -> dict:
         tmp.unlink(missing_ok=True)
         raise CsvStructureError("File is empty or has no header row.")
 
-    missing = REQUIRED_COLUMNS.get(filename, set()) - set(header)
+    missing = MODULE_REQUIRED_COLUMNS.get(module_id, {}).get(filename, set()) - set(header)
     if missing:
         tmp.unlink(missing_ok=True)
         raise CsvStructureError(f"Missing required column(s): {', '.join(sorted(missing))}")
@@ -110,7 +128,7 @@ def _current_rows(module_id: str, filename: str) -> dict:
     {key_tuple: {canonical_column: value}} - built straight from
     publish.build_module_data()'s row lists (already the exact strings
     Publish would write), not by generating and re-parsing a CSV."""
-    spec = FILE_SPEC[filename]
+    spec = MODULE_FILE_SPEC[module_id][filename]
     canonical_header = [csv_parse.canonical(h) for h in spec["header"]]
     key_cols = spec["key"]
 
@@ -130,13 +148,13 @@ def compare(module_id: str, filename: str) -> dict:
     """Diffs the staged upload for `filename` against what the database
     would currently publish. Never touches admin.db or the staged file -
     read-only, safe to call repeatedly while iterating on an upload."""
-    if filename not in FILE_SPEC:
-        raise UnsupportedFilenameError(f"'{filename}' is not an uploadable CSV name.")
+    if filename not in MODULE_FILE_SPEC.get(module_id, {}):
+        raise UnsupportedFilenameError(f"'{filename}' is not an uploadable CSV name for module '{module_id}'.")
     upload_file = upload_path(module_id, filename)
     if not upload_file.exists():
         raise NoStagedUploadError(f"No staged upload for '{filename}' - upload it first.")
 
-    spec = FILE_SPEC[filename]
+    spec = MODULE_FILE_SPEC[module_id][filename]
     canonical_header = [csv_parse.canonical(h) for h in spec["header"]]
     key_cols = spec["key"]
 
@@ -359,10 +377,10 @@ def import_scenario_info(module_id: str, filename: str, updated_by: str) -> dict
     for row in csv_parse.read_csv_by_canonical(path):
         type_slug = row.get("producttype", "").strip()
         position_text = row.get("position", "").strip()
-        scenario_name = row.get("scenario_name", "").strip()  # informational only, see below
+        scenario_name = (row.get("scenario_name") or "").strip()  # the TRANSLATED name, e.g. "Wiederverwendung"
         description = (row.get("description") or "").strip()
-        if not type_slug or not position_text or not description:
-            continue  # blank description = no change, never overwrites with blank
+        if not type_slug or not position_text or (not scenario_name and not description):
+            continue  # nothing to import from this row
 
         try:
             position = int(position_text)
@@ -375,13 +393,12 @@ def import_scenario_info(module_id: str, filename: str, updated_by: str) -> dict
             continue
 
         # Matched by position - the identity products.csv actually
-        # establishes for a scenario - never by scenario_name. A
-        # translated name ("Wiederverwendung" for the scenario named
-        # "Reuse") is real, expected content in a German file: script.js
-        # looks descriptions up by the language-independent name from
-        # products.csv (see the SCENARIO_INFO_HEADER note in publish.py),
-        # so matching by name here would silently drop every translated
-        # row instead of updating the scenario it's actually describing.
+        # establishes for a scenario - never by scenario_name. Unlike
+        # scenarios.name (language-independent, set only by products.csv),
+        # scenario_name here IS meant to be a translation ("Wiederverwendung"
+        # for the scenario positioned where products.csv says "Reuse") -
+        # stored as scenario_i18n.name and used by the frontend for display
+        # in that language, never written back to scenarios.name itself.
         scenario = db.get_scenario_by_position(ptype["id"], position)
         if not scenario:
             warnings.append(
@@ -389,23 +406,17 @@ def import_scenario_info(module_id: str, filename: str, updated_by: str) -> dict
                 f"import products.csv first (its Scenario 1/2 columns create scenarios)."
             )
             continue
-        if scenario_name and _cleanup_scenario_name(scenario_name) != _cleanup_scenario_name(scenario["name"]):
-            warnings.append(
-                f"'{type_slug}' position {position}: CSV says '{scenario_name}', stored scenario name is "
-                f"'{scenario['name']}' - description imported for position {position} regardless "
-                f"(scenario_name is informational, matching is by position)."
-            )
 
-        db.save_scenario_i18n(scenario["id"], lang, description, "reviewed")
+        # Read-merge-write: a blank name or description in the upload means
+        # "not provided," not "clear this" - same rule as module_info's
+        # per-field merge (get_module_description_i18n_row()).
+        current = db.get_scenario_i18n(scenario["id"])[lang]
+        merged_name = scenario_name or current["name"]
+        merged_description = description or current["description"]
+        db.save_scenario_i18n(scenario["id"], lang, merged_name, merged_description, "reviewed")
         stats["descriptions_written"] += 1
 
     return {"stats": stats, "warnings": warnings}
-
-
-def _cleanup_scenario_name(value: str) -> str:
-    """Loose compare for the informational mismatch warning above - not
-    a matching key, just avoids a noisy warning over case/whitespace only."""
-    return " ".join(value.split()).lower()
 
 
 def import_module_info(module_id: str, filename: str, updated_by: str) -> dict:
@@ -454,7 +465,7 @@ def import_module_info(module_id: str, filename: str, updated_by: str) -> dict:
     return {"stats": stats, "warnings": warnings}
 
 
-IMPORTERS = {
+_CLEAN_ROOM_IMPORTERS = {
     "products.csv": lambda module_id, filename, updated_by: import_products(module_id, updated_by),
     "filename.csv": lambda module_id, filename, updated_by: import_filename(module_id, updated_by),
     "scenario_info_en.csv": import_scenario_info,
@@ -463,8 +474,24 @@ IMPORTERS = {
     "module_info_de.csv": import_module_info,
 }
 
+# module_id -> {filename: importer(module_id, filename, updated_by)}. Each
+# module registers its own import functions for its own native filenames
+# alongside Clean Room's, once its adapter is built (see publish.py's
+# MODULE_FILE_BUILDERS docstring for the matching write-side registry).
+MODULE_IMPORTERS = {
+    "clean-room": _CLEAN_ROOM_IMPORTERS,
+    # Boden's Publish side is registered (publish.MODULE_FILE_BUILDERS) and
+    # its data was migrated into admin.db directly (migrate_boden.py, one-
+    # time script) rather than through the staged-upload path. CSV Manager
+    # upload/compare/import for Boden's own file shape (product.csv/
+    # impacts.csv/epd.csv/pdf_map.csv) is not implemented yet - a re-upload
+    # attempt fails with a clear UnsupportedFilenameError rather than
+    # silently no-op'ing or corrupting data.
+}
+
 
 def import_upload(module_id: str, filename: str, updated_by: str) -> dict:
-    if filename not in IMPORTERS:
-        raise UnsupportedFilenameError(f"'{filename}' is not an uploadable CSV name.")
-    return IMPORTERS[filename](module_id, filename, updated_by)
+    importers = MODULE_IMPORTERS.get(module_id, {})
+    if filename not in importers:
+        raise UnsupportedFilenameError(f"'{filename}' is not an uploadable CSV name for module '{module_id}'.")
+    return importers[filename](module_id, filename, updated_by)
