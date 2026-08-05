@@ -29,7 +29,7 @@ const NAV = [
   { group: "System", items: [
     { id: "validation", label: "Validation & Publish", real: true },
     { id: "csvManager", label: "CSV Manager", real: true },
-    { id: "versions", label: "Version History" },
+    { id: "versions", label: "Version History", real: true },
   ]},
 ];
 
@@ -74,6 +74,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (state.route === "types") { state.selectedFamilyId = null; renderTypes(); }
     if (state.route === "validation") renderValidation();
     if (state.route === "csvManager") renderCsvManager();
+    if (state.route === "versions") renderVersionHistory();
   });
 
   loadModules(); // populates the module switcher and the Dashboard's module table
@@ -123,6 +124,8 @@ function setRoute(routeId) {
     renderValidation();
   } else if (routeId === "csvManager") {
     renderCsvManager();
+  } else if (routeId === "versions") {
+    renderVersionHistory();
   } else {
     renderStub(item ? item.label : routeId);
   }
@@ -1289,6 +1292,44 @@ function renderCsvTable(wrap) {
         </tbody>
       </table>
     </div>
+  `;
+}
+
+/* =========================== Version History =============================== */
+
+async function renderVersionHistory() {
+  const moduleId = state.selectedModuleId;
+  dom.content.innerHTML = `
+    <div class="panel">
+      <div class="panel-head">Version History — ${escapeHtml(moduleId || "")}</div>
+      <div id="revisionsWrap"><div class="empty-panel">Loading…</div></div>
+    </div>
+  `;
+  const wrap = document.getElementById("revisionsWrap");
+  let revisions;
+  try {
+    revisions = await authedFetch(`/api/modules/${encodeURIComponent(moduleId)}/revisions`);
+  } catch (err) {
+    wrap.innerHTML = `<div class="empty-panel">Could not load revisions: ${escapeHtml(err.message)}</div>`;
+    return;
+  }
+  if (!revisions.length) {
+    wrap.innerHTML = `<div class="empty-panel">No publishes yet for this module.</div>`;
+    return;
+  }
+  wrap.innerHTML = `
+    <table class="module-table">
+      <thead><tr><th>Published</th><th>By</th><th>Summary</th></tr></thead>
+      <tbody>
+        ${revisions.map((r) => `
+          <tr>
+            <td style="white-space:nowrap;">${formatTimestamp(r.published_at)}</td>
+            <td>${escapeHtml(r.published_by)}</td>
+            <td>${escapeHtml(r.summary)}</td>
+          </tr>
+        `).join("")}
+      </tbody>
+    </table>
   `;
 }
 

@@ -50,6 +50,7 @@ CSV_VIEW_RE = re.compile(r"^/api/modules/([\w-]+)/csv/([\w.\-]+)$")
 CSV_UPLOAD_RE = re.compile(r"^/api/modules/([\w-]+)/csv/([\w.\-]+)/upload$")
 CSV_COMPARE_RE = re.compile(r"^/api/modules/([\w-]+)/csv/([\w.\-]+)/compare$")
 CSV_IMPORT_RE = re.compile(r"^/api/modules/([\w-]+)/csv/([\w.\-]+)/import$")
+REVISIONS_RE = re.compile(r"^/api/modules/([\w-]+)/revisions$")
 
 _PREVIEW_MIME = {
     ".html": "text/html; charset=utf-8", ".js": "application/javascript",
@@ -218,6 +219,10 @@ class Handler(BaseHTTPRequestHandler):
             if self._require_auth():
                 m = CSV_VIEW_RE.match(path)
                 self._handle_csv_view(m.group(1), m.group(2))
+        elif REVISIONS_RE.match(path):
+            if self._require_auth():
+                m = REVISIONS_RE.match(path)
+                self._send_json(HTTPStatus.OK, db.list_revisions(m.group(1)))
         else:
             self._send(HTTPStatus.NOT_FOUND, b"Nicht gefunden", "text/plain")
 

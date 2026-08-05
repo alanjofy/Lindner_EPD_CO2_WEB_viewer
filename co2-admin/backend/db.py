@@ -403,6 +403,25 @@ def get_product_type(type_id: int) -> dict | None:
         conn.close()
 
 
+def list_revisions(module_id: str | None = None) -> list[dict]:
+    conn = get_connection()
+    try:
+        if module_id:
+            rows = conn.execute(
+                """SELECT id, module_id, published_by, published_at, summary, snapshot_path
+                   FROM revisions WHERE module_id = ? ORDER BY published_at DESC""",
+                (module_id,),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                """SELECT id, module_id, published_by, published_at, summary, snapshot_path
+                   FROM revisions ORDER BY published_at DESC"""
+            ).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        conn.close()
+
+
 def find_family_by_slug(module_id: str, slug: str) -> dict | None:
     """Exact-match lookup (not canonical) - CSV import (Pass M) needs this
     to find-or-create rows from an uploaded products.csv."""
