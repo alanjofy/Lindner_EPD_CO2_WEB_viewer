@@ -19,6 +19,14 @@ CLEAN_ROOM = ROOT / "clean-room"
 PREVIEW_ROOT = Path(__file__).parent / "data" / "preview"
 
 EN15804_MODULES = ["A1-A3", "A4", "A5", "C1", "C2", "C3", "C4", "D"]
+
+# Narrative content (scenario_info, module_info) is language-specific;
+# products.csv/filename.csv are not - see the architecture note on
+# _write_csv_files() below. German content doesn't need to be fully
+# populated yet (scenario_i18n/module_descriptions_i18n already support
+# lang='de' since Pass E), but the publisher always emits both files so
+# the shape doesn't need revisiting once DE content exists.
+LANGUAGES = ("en", "de")
 SCENARIO2_COLUMN = {  # EN15804-Modul -> Spaltenname fuer Scenario-2-Wert
     "A1-A3": "A1-A3.1", "A4": "A4.1", "A5": "A5.1", "C1": "C1.1",
     "C2": "C2/1", "C3": "C3/1", "C4": "C4/1", "D": "D/1",
@@ -72,7 +80,9 @@ def build_module_data(module_id: str) -> dict:
             (module_id,),
         ).fetchall()
 
-        products_rows, filename_rows, scenario_info_rows, module_info_rows = [], [], [], []
+        products_rows, filename_rows = [], []
+        scenario_info_rows = {lang: [] for lang in LANGUAGES}
+        module_info_rows = {lang: [] for lang in LANGUAGES}
 
         for fam in families:
             types = conn.execute(
@@ -133,29 +143,31 @@ def build_module_data(module_id: str) -> dict:
                 filename_rows.append([fam["slug"], pt["slug"], gewicht_text, epd_row["filename"] if epd_row else ""])
 
                 for s in scenarios:
-                    i18n = conn.execute(
-                        "SELECT description FROM scenario_i18n WHERE scenario_id = ? AND lang = 'en'",
-                        (s["id"],),
-                    ).fetchone()
-                    if i18n and i18n["description"]:
-                        scenario_info_rows.append([pt["slug"], s["name"], i18n["description"]])
+                    for lang in LANGUAGES:
+                        i18n = conn.execute(
+                            "SELECT description FROM scenario_i18n WHERE scenario_id = ? AND lang = ?",
+                            (s["id"], lang),
+                        ).fetchone()
+                        if i18n and i18n["description"]:
+                            scenario_info_rows[lang].append([pt["slug"], s["name"], i18n["description"]])
 
                 mod_descs = conn.execute(
                     "SELECT * FROM module_descriptions WHERE product_type_id = ? ORDER BY id",
                     (pt["id"],),
                 ).fetchall()
                 for md in mod_descs:
-                    i18n = conn.execute(
-                        "SELECT * FROM module_descriptions_i18n WHERE module_description_id = ? AND lang = 'en'",
-                        (md["id"],),
-                    ).fetchone()
-                    if not i18n:
-                        continue
-                    module_info_rows.append([
-                        pt["slug"], md["module_code"],
-                        i18n["general"] or "", i18n["a1"] or "", i18n["a2"] or "", i18n["a3"] or "",
-                        i18n["s1"] or "", i18n["s2"] or "", i18n["s3"] or "",
-                    ])
+                    for lang in LANGUAGES:
+                        i18n = conn.execute(
+                            "SELECT * FROM module_descriptions_i18n WHERE module_description_id = ? AND lang = ?",
+                            (md["id"], lang),
+                        ).fetchone()
+                        if not i18n:
+                            continue
+                        module_info_rows[lang].append([
+                            pt["slug"], md["module_code"],
+                            i18n["general"] or "", i18n["a1"] or "", i18n["a2"] or "", i18n["a3"] or "",
+                            i18n["s1"] or "", i18n["s2"] or "", i18n["s3"] or "",
+                        ])
 
         return {
             "products": products_rows,
@@ -176,11 +188,35 @@ def _get_module(module_id: str):
 
 
 def _write_csv_files(data: dict, out_dir: Path) -> None:
+    """products.csv/filename.csv stay language-independent (no i18n data
+    involved). Narrative content is split one file per language -
+    scenario_info_<lang>.csv, module_info_<lang>.csv - so a future German
+    rollout is a data problem, not a publisher redesign.
+
+    scenario_info.csv/module_info.csv (unsuffixed) are ALSO written, as
+    plain copies of the English content: clean-room/script.js still does
+    fetchCsv("scenario_info.csv")/fetchCsv("module_info.csv") by that
+    exact name (with a silent .catch(() => []) fallback - a rename
+    without this compatibility copy wouldn't crash the live app, it would
+    just make every scenario/module description quietly disappear). Drop
+    these two once script.js is taught to fetch the per-language files
+    directly; nothing else depends on them."""
     out_dir.mkdir(parents=True, exist_ok=True)
     _write_csv_atomic(out_dir / "products.csv", PRODUCTS_HEADER, data["products"])
     _write_csv_atomic(out_dir / "filename.csv", FILENAME_HEADER, data["filename"])
-    _write_csv_atomic(out_dir / "scenario_info.csv", SCENARIO_INFO_HEADER, data["scenario_info"])
-    _write_csv_atomic(out_dir / "module_info.csv", MODULE_INFO_HEADER, data["module_info"])
+    for lang in LANGUAGES:
+        _write_csv_atomic(out_dir / f"scenario_info_{lang}.csv", SCENARIO_INFO_HEADER, data["scenario_info"][lang])
+        _write_csv_atomic(out_dir / f"module_info_{lang}.csv", MODULE_INFO_HEADER, data["module_info"][lang])
+    _write_csv_atomic(out_dir / "scenario_info.csv", SCENARIO_INFO_HEADER, data["scenario_info"]["en"])
+    _write_csv_atomic(out_dir / "module_info.csv", MODULE_INFO_HEADER, data["module_info"]["en"])
+
+
+GENERATED_CSV_NAMES = (
+    "products.csv", "filename.csv",
+    "scenario_info.csv", "module_info.csv",
+    "scenario_info_en.csv", "scenario_info_de.csv",
+    "module_info_en.csv", "module_info_de.csv",
+)
 
 
 def stage_module(module_id: str) -> Path:
@@ -207,8 +243,10 @@ def publish_module(module_id: str, published_by: str) -> dict:
 
     summary = (
         f"{len(data['products'])} product type(s), "
-        f"{len(data['scenario_info'])} scenario description(s), "
-        f"{len(data['module_info'])} module description(s)"
+        f"{len(data['scenario_info']['en'])} scenario description(s) (EN)"
+        + (f" / {len(data['scenario_info']['de'])} (DE)" if data['scenario_info']['de'] else "")
+        + f", {len(data['module_info']['en'])} module description(s) (EN)"
+        + (f" / {len(data['module_info']['de'])} (DE)" if data['module_info']['de'] else "")
     )
     conn = db.get_connection()
     try:
@@ -221,4 +259,4 @@ def publish_module(module_id: str, published_by: str) -> dict:
     finally:
         conn.close()
 
-    return {"module_id": module_id, "summary": summary, "files": ["products.csv", "filename.csv", "scenario_info.csv", "module_info.csv"]}
+    return {"module_id": module_id, "summary": summary, "files": list(GENERATED_CSV_NAMES)}

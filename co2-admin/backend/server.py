@@ -48,7 +48,6 @@ _PREVIEW_MIME = {
     ".css": "text/css", ".csv": "text/csv", ".png": "image/png",
     ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".pdf": "application/pdf",
 }
-_GENERATED_CSV_NAMES = ("products.csv", "filename.csv", "scenario_info.csv", "module_info.csv")
 MODULE_DESC_CONTENT_RE = re.compile(r"^/api/module-descriptions/(\d+)/content$")
 MODULE_DESC_DELETE_RE = re.compile(r"^/api/module-descriptions/(\d+)/delete$")
 PUBLISH_RE = re.compile(r"^/api/modules/([\w-]+)/publish$")
@@ -234,7 +233,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(HTTPStatus.NOT_FOUND, b"Unknown module", "text/plain")
             return
 
-        if subpath in _GENERATED_CSV_NAMES:
+        if subpath in publish.GENERATED_CSV_NAMES:
             base = publish.PREVIEW_ROOT / module_id
         else:
             base = publish.ROOT / module["output_path"]
@@ -246,7 +245,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(HTTPStatus.FORBIDDEN, b"Invalid path", "text/plain")
             return
         if not candidate.is_file():
-            hint = b" - run POST /api/modules/<id>/preview first" if subpath in _GENERATED_CSV_NAMES else b""
+            hint = b" - run POST /api/modules/<id>/preview first" if subpath in publish.GENERATED_CSV_NAMES else b""
             self._send(HTTPStatus.NOT_FOUND, b"Not found" + hint, "text/plain")
             return
 
