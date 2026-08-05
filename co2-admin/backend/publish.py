@@ -189,42 +189,32 @@ def _get_module(module_id: str):
 
 def _write_csv_files(data: dict, out_dir: Path) -> None:
     """products.csv/filename.csv stay language-independent (no i18n data
-    involved). Narrative content is split one file per language -
+    involved). Narrative content is one file per language -
     scenario_info_<lang>.csv, module_info_<lang>.csv - so a future German
     rollout is a data problem, not a publisher redesign.
 
-    scenario_info.csv/module_info.csv (unsuffixed) are ALSO written, as
-    plain copies of the English content: clean-room/script.js still does
-    fetchCsv("scenario_info.csv")/fetchCsv("module_info.csv") by that
-    exact name (with a silent .catch(() => []) fallback - a rename
-    without this compatibility copy wouldn't crash the live app, it would
-    just make every scenario/module description quietly disappear). Drop
-    these two once script.js is taught to fetch the per-language files
-    directly; nothing else depends on them."""
+    The legacy unsuffixed scenario_info.csv/module_info.csv are gone -
+    clean-room/script.js now fetches scenario_info_<lang>.csv/
+    module_info_<lang>.csv directly (see activeLang() in script.js),
+    so there's nothing left depending on the old names."""
     out_dir.mkdir(parents=True, exist_ok=True)
     _write_csv_atomic(out_dir / "products.csv", PRODUCTS_HEADER, data["products"])
     _write_csv_atomic(out_dir / "filename.csv", FILENAME_HEADER, data["filename"])
     for lang in LANGUAGES:
         _write_csv_atomic(out_dir / f"scenario_info_{lang}.csv", SCENARIO_INFO_HEADER, data["scenario_info"][lang])
         _write_csv_atomic(out_dir / f"module_info_{lang}.csv", MODULE_INFO_HEADER, data["module_info"][lang])
-    _write_csv_atomic(out_dir / "scenario_info.csv", SCENARIO_INFO_HEADER, data["scenario_info"]["en"])
-    _write_csv_atomic(out_dir / "module_info.csv", MODULE_INFO_HEADER, data["module_info"]["en"])
 
 
 GENERATED_CSV_NAMES = (
     "products.csv", "filename.csv",
-    "scenario_info.csv", "module_info.csv",
     "scenario_info_en.csv", "scenario_info_de.csv",
     "module_info_en.csv", "module_info_de.csv",
 )
 
-# Subset of GENERATED_CSV_NAMES that Upload/Compare/Import (Pass K-M) accept.
-# scenario_info.csv/module_info.csv are excluded: they're compatibility
-# mirrors of the _en files (see _write_csv_files() above), not independent
-# data - uploading to them would be ambiguous with uploading to _en.csv.
-UPLOADABLE_CSV_NAMES = tuple(
-    n for n in GENERATED_CSV_NAMES if n not in ("scenario_info.csv", "module_info.csv")
-)
+# CSV Manager (Pass K-M) accepts uploads for every generated file - unlike
+# the earlier compat-mirror design, there's no ambiguous "which name do I
+# upload to" case anymore, so this is just an alias of GENERATED_CSV_NAMES.
+UPLOADABLE_CSV_NAMES = GENERATED_CSV_NAMES
 
 
 def stage_module(module_id: str) -> Path:

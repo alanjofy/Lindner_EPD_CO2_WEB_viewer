@@ -105,6 +105,14 @@ function tL(key, fallback, vars) {
   if (window.L10n && typeof window.L10n.loadNamespace === "function") {
     window.L10n.loadNamespace("impact");
     window.L10n.loadNamespace("dashboard");
+    // Scenario/module descriptions (getScenarioInfo/getModuleInfo etc.) are
+    // pulled on demand from state.scenarioInfo/state.moduleInfo, not baked
+    // into a persistent render - re-fetching on language change is enough
+    // for the next popup/PDF export/lookup to show the right language,
+    // no forced re-render needed.
+    if (typeof window.L10n.on === "function") {
+      window.L10n.on("change", () => { loadData(); });
+    }
   } else if (tries < 50) {
     setTimeout(() => loadL10nNamespaces(tries + 1), 100);
   }
@@ -197,13 +205,26 @@ function updateDashboardVisibility() {
   if (dom.welcomePanel) dom.welcomePanel.classList.toggle("hidden-until-ready", ready);
 }
 
+// Narrative content (scenario_info/module_info) is published one file per
+// language - scenario_info_en.csv/scenario_info_de.csv, module_info_en.csv/
+// module_info_de.csv - the legacy unsuffixed names no longer exist. Falls
+// back to "en" whenever window.L10n isn't ready yet or reports an
+// unsupported value: German content is still sparse/optional (co2-admin's
+// Description forms populate it), so "en" is always the safe default, not
+// a broken state.
+function activeLang() {
+  const lang = window.L10n && window.L10n.lang;
+  return lang === "de" ? "de" : "en";
+}
+
 async function loadData() {
+  const lang = activeLang();
   try {
     const [products, filenames, scenarioInfo, moduleInfo] = await Promise.all([
       fetchCsv("products.csv"),
       fetchCsv("filename.csv"),
-      fetchCsv("scenario_info.csv").catch(() => []),
-      fetchCsv("module_info.csv").catch(() => [])
+      fetchCsv(`scenario_info_${lang}.csv`).catch(() => []),
+      fetchCsv(`module_info_${lang}.csv`).catch(() => [])
     ]);
     state.products = products;
     state.filenames = filenames;

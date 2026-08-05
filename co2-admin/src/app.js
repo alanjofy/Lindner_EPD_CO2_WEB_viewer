@@ -1110,19 +1110,17 @@ async function loadTypeEpds() {
 
 /* ============================ CSV Manager ================================= */
 
-// Mirrors backend publish.GENERATED_CSV_NAMES / UPLOADABLE_CSV_NAMES (no
-// shared-constant mechanism across the Python/JS boundary — same
-// duplication already accepted for EN15804_MODULES between db.py/
-// publish.py and this file).
+// Mirrors backend publish.GENERATED_CSV_NAMES (no shared-constant
+// mechanism across the Python/JS boundary — same duplication already
+// accepted for EN15804_MODULES between db.py/publish.py and this file).
+// The legacy unsuffixed scenario_info.csv/module_info.csv are gone -
+// every generated file is uploadable now, no exclusion list needed.
 const CSV_FILES = [
   "products.csv", "filename.csv",
-  "scenario_info.csv", "module_info.csv",
   "scenario_info_en.csv", "scenario_info_de.csv",
   "module_info_en.csv", "module_info_de.csv",
 ];
-const UPLOADABLE_CSV_FILES = CSV_FILES.filter(
-  (f) => f !== "scenario_info.csv" && f !== "module_info.csv"
-);
+const UPLOADABLE_CSV_FILES = CSV_FILES;
 
 async function renderCsvManager() {
   const moduleId = state.selectedModuleId;

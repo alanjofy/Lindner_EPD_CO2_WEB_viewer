@@ -71,8 +71,13 @@ def migrate():
 
     products = read_csv_by_canonical(CLEAN_ROOM / "products.csv")
     filenames = read_csv_by_canonical(CLEAN_ROOM / "filename.csv")
-    scenario_info = read_csv_by_canonical(CLEAN_ROOM / "scenario_info.csv")
-    module_info = read_csv_by_canonical(CLEAN_ROOM / "module_info.csv")
+    # Source is English-only (matches the hardcoded lang='en' writes below) -
+    # scenario_info.csv/module_info.csv were retired in favor of the
+    # per-language split; scenario_info_de.csv/module_info_de.csv exist as
+    # real files but stay empty until content is added via the Description
+    # forms or CSV Manager import, so migration has nothing to read from them.
+    scenario_info = read_csv_by_canonical(CLEAN_ROOM / "scenario_info_en.csv")
+    module_info = read_csv_by_canonical(CLEAN_ROOM / "module_info_en.csv")
 
     conn = db.get_connection()
     stats = {"families": 0, "types": 0, "scenarios": 0, "impacts": 0, "epds": 0, "images": 0, "descriptions": 0}
