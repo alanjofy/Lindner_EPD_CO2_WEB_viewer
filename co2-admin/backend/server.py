@@ -48,6 +48,7 @@ MODULE_DESC_DELETE_RE = re.compile(r"^/api/module-descriptions/(\d+)/delete$")
 PUBLISH_RE = re.compile(r"^/api/modules/([\w-]+)/publish$")
 CSV_VIEW_RE = re.compile(r"^/api/modules/([\w-]+)/csv/([\w.\-]+)$")
 CSV_UPLOAD_RE = re.compile(r"^/api/modules/([\w-]+)/csv/([\w.\-]+)/upload$")
+CSV_COMPARE_RE = re.compile(r"^/api/modules/([\w-]+)/csv/([\w.\-]+)/compare$")
 
 _PREVIEW_MIME = {
     ".html": "text/html; charset=utf-8", ".js": "application/javascript",
@@ -208,6 +209,10 @@ class Handler(BaseHTTPRequestHandler):
             if self._require_auth():
                 m = PREVIEW_SERVE_RE.match(path)
                 self._serve_preview(m.group(1), m.group(2))
+        elif CSV_COMPARE_RE.match(path):
+            if self._require_auth():
+                m = CSV_COMPARE_RE.match(path)
+                self._handle_csv_compare(m.group(1), m.group(2))
         elif CSV_VIEW_RE.match(path):
             if self._require_auth():
                 m = CSV_VIEW_RE.match(path)
@@ -290,6 +295,14 @@ class Handler(BaseHTTPRequestHandler):
             rows = list(csv.reader(f))
         header = rows[0] if rows else []
         self._send_json(HTTPStatus.OK, {"filename": filename, "header": header, "rows": rows[1:]})
+
+    def _handle_csv_compare(self, module_id: str, filename: str):
+        try:
+            result = csv_import.compare(module_id, filename)
+        except (csv_import.UnsupportedFilenameError, csv_import.NoStagedUploadError) as e:
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": str(e)})
+            return
+        self._send_json(HTTPStatus.OK, result)
 
     def _handle_csv_upload(self, module_id: str, filename: str):
         """CSV Manager (Pass K): raw request body = file bytes, no

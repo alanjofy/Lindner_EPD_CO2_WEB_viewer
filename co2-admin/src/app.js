@@ -1161,10 +1161,52 @@ function renderCsvUploadPanel() {
     <div style="padding:16px; border-top:1px solid var(--rule); display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
       <input type="file" id="csvUploadInput" accept=".csv" style="font-size:13px;">
       <button type="button" class="app-btn primary" id="csvUploadBtn" style="cursor:pointer;">Upload &amp; Validate</button>
+      <button type="button" class="app-btn" id="csvCompareBtn" style="cursor:pointer;">Compare Changes</button>
       <span id="csvUploadResult" style="font-size:13px;"></span>
     </div>
+    <div id="csvCompareWrap"></div>
   `;
   document.getElementById("csvUploadBtn").addEventListener("click", onUploadCsv);
+  document.getElementById("csvCompareBtn").addEventListener("click", onCompareCsv);
+}
+
+async function onCompareCsv() {
+  const wrap = document.getElementById("csvCompareWrap");
+  wrap.innerHTML = `<div class="empty-panel">Comparing…</div>`;
+  let result;
+  try {
+    result = await authedFetch(`/api/modules/${encodeURIComponent(state.selectedModuleId)}/csv/${encodeURIComponent(state.selectedCsvFile)}/compare`);
+  } catch (err) {
+    wrap.innerHTML = `<div class="empty-panel">${escapeHtml(err.message)}</div>`;
+    return;
+  }
+  if (!result.findings.length) {
+    wrap.innerHTML = `<div class="empty-panel">No differences — the uploaded file matches what the database would currently publish.</div>`;
+    return;
+  }
+  wrap.innerHTML = `
+    <div style="padding:0 16px 16px; font-size:13px; color:var(--ink-soft);">
+      ${result.new_count} new, ${result.changed_count} changed, ${result.unmatched_count} in the database but missing from the upload (not deleted — remove those explicitly if intended).
+    </div>
+    <table class="module-table">
+      <thead><tr><th>Type</th><th>Row</th><th>Detail</th></tr></thead>
+      <tbody>
+        ${result.findings.map((f) => `
+          <tr>
+            <td><span class="pill ${f.type === "new_row" ? "declared" : f.type === "unmatched_existing_row" ? "modeled" : ""}">${escapeHtml(f.type.replace(/_/g, " "))}</span></td>
+            <td><code>${escapeHtml(f.key.join(" / "))}</code></td>
+            <td>${
+              f.type === "changed_row"
+                ? f.changes.map((c) => `<div><b>${escapeHtml(c.field)}</b>: <code>${escapeHtml(c.old)}</code> → <code>${escapeHtml(c.new)}</code></div>`).join("")
+                : f.type === "new_row"
+                ? "New row in the uploaded file."
+                : "Exists in the database, not present in the uploaded file."
+            }</td>
+          </tr>
+        `).join("")}
+      </tbody>
+    </table>
+  `;
 }
 
 async function onUploadCsv() {
@@ -1183,8 +1225,9 @@ async function onUploadCsv() {
       `/api/modules/${encodeURIComponent(state.selectedModuleId)}/csv/${encodeURIComponent(state.selectedCsvFile)}/upload`,
       { method: "POST", body: file }
     );
-    resultEl.textContent = `Staged: ${result.row_count} row(s), ${result.header.length} column(s). (Compare & Import land in the next pass.)`;
+    resultEl.textContent = `Staged: ${result.row_count} row(s), ${result.header.length} column(s). Use "Compare Changes" to see what it would change.`;
     resultEl.style.color = "var(--ok, #1a7f37)";
+    document.getElementById("csvCompareWrap").innerHTML = "";
   } catch (err) {
     resultEl.textContent = `Rejected: ${err.message}`;
     resultEl.style.color = "var(--bad)";
