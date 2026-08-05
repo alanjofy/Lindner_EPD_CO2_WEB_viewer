@@ -390,12 +390,20 @@ function findFilenameRecord() {
 }
 
 /* ── Module / scenario info lookups (ported from boden/script.js) ──── */
-function getScenarioInfo(productType, scenarioName) {
-  const row = state.scenarioInfo.find((r) =>
+function getScenarioInfoRow(productType, position) {
+  return state.scenarioInfo.find((r) =>
     cleanKeyText(field(r, "producttype")) === cleanKeyText(productType) &&
-    cleanKeyText(field(r, "scenario_name")) === cleanKeyText(scenarioName)
+    String(field(r, "position")) === String(position)
   );
+}
+function getScenarioInfo(productType, position) {
+  const row = getScenarioInfoRow(productType, position);
   return row ? field(row, "description") : null;
+}
+function scenarioDisplayName(productType, position, fallbackName) {
+  const row = getScenarioInfoRow(productType, position);
+  const localized = row && field(row, "scenario_name");
+  return localized || fallbackName;
 }
 
 function getModuleInfo(productType, module, scenarioIndex) {
@@ -474,11 +482,12 @@ function updateSelectionSummary() {
 
 /* ── Scenarios (guarded against the "TODO" placeholder marker) ──── */
 function getAvailableScenarios(product) {
+  const productType = product ? field(product, "Produkttyp") : "";
   return [1, 2, 3]
     .map((id) => {
       const name = field(product, `Scenario ${id}`);
       if (isPlaceholder(name)) return null;
-      return { id, name };
+      return { id, name: scenarioDisplayName(productType, id, name) };
     })
     .filter(Boolean);
 }

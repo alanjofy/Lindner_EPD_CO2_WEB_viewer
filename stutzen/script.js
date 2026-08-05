@@ -470,7 +470,7 @@ function findSelectedRecord() {
 function getScenario() {
   return {
     id: 1,
-    name: "95% Recycling · 5% landfilling"
+    name: scenarioDisplayName(1, "95% Recycling · 5% landfilling")
   };
 }
 
@@ -563,25 +563,25 @@ function renderTechnicalDetails(record) {
 }
 
 function renderScenarios(scenario) {
-  const hasInfo = !!getScenarioInfo(scenario.name);
+  const hasInfo = !!getScenarioInfo(scenario.id);
   dom.scenarioList.classList.remove("empty-grid");
   dom.scenarioList.innerHTML = `
     <div class="scenario-info-card selected">
       <div class="scenario-title-row">
         <div class="scenario-name">${scenario.name}</div>
-        ${hasInfo ? `<button class="info-icon-btn" data-scenario-name="${escapeHtml(scenario.name)}" aria-label="Learn more" data-i18n-attr="aria-label:stutzen.info.learn_more">
+        ${hasInfo ? `<button class="info-icon-btn" data-scenario-id="${scenario.id}" aria-label="Learn more" data-i18n-attr="aria-label:stutzen.info.learn_more">
           <svg viewBox="0 0 20 20" fill="none" width="16" height="16"><circle cx="10" cy="10" r="9" stroke="currentColor" stroke-width="1.6"/><text x="10" y="14.5" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor" font-family="Helvetica,Arial,sans-serif">i</text></svg>
         </button>` : ""}
       </div>
     </div>
   `;
   applyL10n(dom.scenarioList);
-  dom.scenarioList.querySelectorAll(".info-icon-btn[data-scenario-name]").forEach(btn => {
+  dom.scenarioList.querySelectorAll(".info-icon-btn[data-scenario-id]").forEach(btn => {
     btn.addEventListener("click", e => {
       e.stopPropagation();
-      const name = btn.dataset.scenarioName;
-      const desc = getScenarioInfo(name);
-      if (desc) openInfoPopup(name, "i", "info-badge-scenario", `<p>${desc}</p>`);
+      const scenarioId = Number(btn.dataset.scenarioId);
+      const desc = getScenarioInfo(scenarioId);
+      if (desc) openInfoPopup(scenario.name, "i", "info-badge-scenario", `<p>${desc}</p>`);
     });
   });
 
@@ -809,11 +809,20 @@ function createTotalTile(values, scenario) {
   `;
 }
 /* ─── Info lookups (producttype is always "ALL" for stutzen) ─── */
-function getScenarioInfo(scenarioName) {
-  const row = state.scenarioInfo.find(r =>
-    cleanKeyText(field(r, "scenario_name")) === cleanKeyText(scenarioName)
+function getScenarioInfoRow(position) {
+  return state.scenarioInfo.find(r =>
+    cleanKeyText(field(r, "producttype")) === "all" &&
+    String(field(r, "position")) === String(position)
   );
+}
+function getScenarioInfo(position) {
+  const row = getScenarioInfoRow(position);
   return row ? field(row, "description") : null;
+}
+function scenarioDisplayName(position, fallbackName) {
+  const row = getScenarioInfoRow(position);
+  const localized = row && field(row, "scenario_name");
+  return localized || fallbackName;
 }
 function getModuleInfo(module) {
   const row = state.moduleInfo.find(r =>
@@ -1918,7 +1927,7 @@ async function exportPdf() {
     getModule: (col, s) => values[col] ?? null,
     getFixed:  col => values[col] ?? null,
     buildModGroups: () => buildModuleChartGroups(values, scenario),
-    getScenarioDesc: s => getScenarioInfo(s.name) || "",
+    getScenarioDesc: s => getScenarioInfo(s.id) || "",
     filename: `CarbonReport_${(variant || "pedestal").replace(/\s+/g, "_")}_${today.replace(/\s/g, "")}.pdf`
   });
 }
@@ -2038,7 +2047,7 @@ function buildStutzenAriaContext() {
 
   ctx.scenario = {
     name: scenario.name,
-    description: getScenarioInfo(scenario.name) || ''
+    description: getScenarioInfo(scenario.id) || ''
   };
 
   if (values) {

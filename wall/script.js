@@ -608,6 +608,7 @@ function getScenarioEmoji(name) {
 }
 
 function getAvailableScenarios(record) {
+  const productType = record ? field(record, "product") : "";
   return [1, 2, 3]
     .map((id) => {
       const name = field(record, `Scenario ${id}`);
@@ -615,7 +616,7 @@ function getAvailableScenarios(record) {
 
       return {
         id,
-        name,
+        name: scenarioDisplayName(productType, id, name),
         emoji: getScenarioEmoji(name)
       };
     })
@@ -636,25 +637,25 @@ function renderScenarios(scenarios) {
   dom.scenarioList.classList.remove("empty-grid");
   dom.scenarioList.innerHTML = scenarios.map(scenario => {
     const active = state.selectedScenarios.includes(scenario.id);
-    const hasInfo = !!getScenarioInfo(productType, scenario.name);
+    const hasInfo = !!getScenarioInfo(productType, scenario.id);
     return `
       <div class="scenario-info-card ${active ? "selected" : ""}">
         <div class="scenario-title-row">
           <div class="scenario-name">${scenario.emoji} ${scenario.name}</div>
-          ${hasInfo ? `<button class="info-icon-btn" data-scenario-name="${escapeHtml(scenario.name)}" data-product-type="${escapeHtml(productType)}" aria-label="Learn more" data-i18n-attr="aria-label:wall.info.learn_more">
+          ${hasInfo ? `<button class="info-icon-btn" data-scenario-id="${scenario.id}" data-product-type="${escapeHtml(productType)}" aria-label="Learn more" data-i18n-attr="aria-label:wall.info.learn_more">
             <svg viewBox="0 0 20 20" fill="none" width="16" height="16"><circle cx="10" cy="10" r="9" stroke="currentColor" stroke-width="1.6"/><text x="10" y="14.5" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor" font-family="Helvetica,Arial,sans-serif">i</text></svg>
           </button>` : ""}
         </div>
       </div>`;
   }).join("");
 
-  dom.scenarioList.querySelectorAll(".info-icon-btn[data-scenario-name]").forEach(btn => {
+  dom.scenarioList.querySelectorAll(".info-icon-btn[data-scenario-id]").forEach(btn => {
     btn.addEventListener("click", e => {
       e.stopPropagation();
-      const name = btn.dataset.scenarioName, pType = btn.dataset.productType;
-      const desc = getScenarioInfo(pType, name);
-      const scenario = scenarios.find(s => s.name === name);
-      if (desc) openInfoPopup(name, scenario?.emoji || "i", "info-badge-scenario", `<p>${desc}</p>`);
+      const scenarioId = Number(btn.dataset.scenarioId), pType = btn.dataset.productType;
+      const scenario = scenarios.find(s => s.id === scenarioId);
+      const desc = getScenarioInfo(pType, scenarioId);
+      if (desc) openInfoPopup(scenario?.name, scenario?.emoji || "i", "info-badge-scenario", `<p>${desc}</p>`);
     });
   });
 
@@ -2233,12 +2234,20 @@ function cmpRenderChart(impact, selected) {
   applyL10n(chart);
 }
 /* ─── INFO LOOKUPS ─── */
-function getScenarioInfo(productType, scenarioName) {
-  const row = state.scenarioInfo.find(r =>
+function getScenarioInfoRow(productType, position) {
+  return state.scenarioInfo.find(r =>
     cleanKeyText(field(r, "producttype")) === cleanKeyText(productType) &&
-    cleanKeyText(field(r, "scenario_name")) === cleanKeyText(scenarioName)
+    String(field(r, "position")) === String(position)
   );
+}
+function getScenarioInfo(productType, position) {
+  const row = getScenarioInfoRow(productType, position);
   return row ? field(row, "description") : null;
+}
+function scenarioDisplayName(productType, position, fallbackName) {
+  const row = getScenarioInfoRow(productType, position);
+  const localized = row && field(row, "scenario_name");
+  return localized || fallbackName;
 }
 function getModuleInfo(productType, module) {
   const row = state.moduleInfo.find(r =>
@@ -2363,7 +2372,7 @@ async function exportPdf() {
     },
     getFixed:  col => toNumber(field(impact, col)),
     buildModGroups: () => buildModuleChartGroups(impact, selected),
-    getScenarioDesc: s => getScenarioInfo(product, s.name) || "",
+    getScenarioDesc: s => getScenarioInfo(product, s.id) || "",
     filename: `CarbonReport_${(product || "product").replace(/\s+/g, "_")}_${today.replace(/\s/g, "")}.pdf`
   });
 }
@@ -2529,7 +2538,7 @@ function buildWallAriaContext() {
   if (state.scenarioInfo?.length) {
     ctx.scenarioDescriptions = {};
     scenarios.forEach(s => {
-      const desc = getScenarioInfo(productType, s.name);
+      const desc = getScenarioInfo(productType, s.id);
       if (desc) ctx.scenarioDescriptions[s.name] = desc;
     });
   }

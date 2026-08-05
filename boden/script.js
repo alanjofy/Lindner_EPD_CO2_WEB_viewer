@@ -368,12 +368,22 @@ function closeInfoPopup() {
   overlay.classList.remove("open");
 }
 
-function getScenarioInfo(productType, scenarioName) {
-  const row = state.scenarioInfo.find(r =>
+function getScenarioInfoRow(productType, position) {
+  return state.scenarioInfo.find(r =>
     cleanKeyText(field(r, "producttype")) === cleanKeyText(productType) &&
-    cleanKeyText(field(r, "scenario_name")) === cleanKeyText(scenarioName)
+    String(field(r, "position")) === String(position)
   );
+}
+
+function getScenarioInfo(productType, position) {
+  const row = getScenarioInfoRow(productType, position);
   return row ? field(row, "description") : null;
+}
+
+function scenarioDisplayName(productType, position, fallbackName) {
+  const row = getScenarioInfoRow(productType, position);
+  const localized = row && field(row, "scenario_name");
+  return localized || fallbackName;
 }
 
 function getModuleInfo(productType, module, scenarioIndex) {
@@ -793,11 +803,13 @@ function getScenarioEmoji(name) {
 }
 
 function getAvailableScenarios(product) {
+  const productType = product ? field(product, "producttype") : "";
   return [1, 2, 3]
     .map((id) => {
       const name = field(product, `Scenario ${id}`);
       if (!name) return null;
-      return { id, name, emoji: getScenarioEmoji(name) };
+      const displayName = scenarioDisplayName(productType, id, name);
+      return { id, name: displayName, emoji: getScenarioEmoji(name) };
     })
     .filter(Boolean);
 }
@@ -815,12 +827,12 @@ function renderScenarios(scenarios) {
   dom.scenarioList.classList.remove("empty-grid");
   dom.scenarioList.innerHTML = scenarios.map((scenario) => {
     const active = state.selectedScenarios.includes(scenario.id);
-    const hasInfo = !!getScenarioInfo(productType, scenario.name);
+    const hasInfo = !!getScenarioInfo(productType, scenario.id);
     return `
       <div class="scenario-info-card ${active ? "selected" : ""}">
         <div class="scenario-title-row">
           <div class="scenario-name">${scenario.name}</div>
-          ${hasInfo ? `<button class="info-icon-btn" data-scenario-name="${escapeHtml(scenario.name)}" data-product-type="${escapeHtml(productType)}" aria-label="Learn more about this scenario" data-i18n-attr="aria-label:boden.info.learn_more">
+          ${hasInfo ? `<button class="info-icon-btn" data-scenario-id="${scenario.id}" data-product-type="${escapeHtml(productType)}" aria-label="Learn more about this scenario" data-i18n-attr="aria-label:boden.info.learn_more">
             <svg viewBox="0 0 20 20" fill="none" width="16" height="16"><circle cx="10" cy="10" r="9" stroke="currentColor" stroke-width="1.6"/><text x="10" y="14.5" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor" font-family="Helvetica,Arial,sans-serif">i</text></svg>
           </button>` : ""}
         </div>
@@ -828,15 +840,15 @@ function renderScenarios(scenarios) {
   }).join("");
 
   applyL10n(dom.scenarioList);
-  dom.scenarioList.querySelectorAll(".info-icon-btn[data-scenario-name]").forEach(btn => {
+  dom.scenarioList.querySelectorAll(".info-icon-btn[data-scenario-id]").forEach(btn => {
     btn.addEventListener("click", e => {
       e.stopPropagation();
-      const name = btn.dataset.scenarioName;
+      const scenarioId = Number(btn.dataset.scenarioId);
       const pType = btn.dataset.productType;
-      const desc = getScenarioInfo(pType, name);
-      const scenario = scenarios.find(s => s.name === name);
+      const scenario = scenarios.find(s => s.id === scenarioId);
+      const desc = getScenarioInfo(pType, scenarioId);
       if (desc) {
-        openInfoPopup(name, scenario?.emoji || "i", "info-badge-scenario", `<p>${desc}</p>`);
+        openInfoPopup(scenario?.name, scenario?.emoji || "i", "info-badge-scenario", `<p>${desc}</p>`);
       }
     });
   });
@@ -2030,7 +2042,7 @@ async function exportPdf() {
     getModule: (col, s) => FloorEngine.getImpact(impact, s.id)[col],
     getFixed:  col => toNumber(field(impact, col)),
     buildModGroups: () => buildModuleChartGroups(impact, selected),
-    getScenarioDesc: s => getScenarioInfo(field(product, "producttype"), s.name) || "",
+    getScenarioDesc: s => getScenarioInfo(field(product, "producttype"), s.id) || "",
     filename: `CarbonReport_${(prodType || "product").replace(/\s+/g, "_")}_${today.replace(/\s/g, "")}.pdf`
   });
 }
@@ -2850,7 +2862,7 @@ function buildBodenAriaContext() {
   if (state.scenarioInfo?.length) {
     ctx.scenarioDescriptions = {};
     scenarios.forEach(s => {
-      const desc = getScenarioInfo(field(product, 'producttype'), s.name);
+      const desc = getScenarioInfo(field(product, 'producttype'), s.id);
       if (desc) ctx.scenarioDescriptions[s.name] = desc;
     });
   }
