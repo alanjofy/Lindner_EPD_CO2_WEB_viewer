@@ -28,7 +28,7 @@ const NAV = [
   ]},
   { group: "System", items: [
     { id: "validation", label: "Validation & Publish", real: true },
-    { id: "publishing", label: "Publishing" },
+    { id: "csvManager", label: "CSV Manager", real: true },
     { id: "versions", label: "Version History" },
   ]},
 ];
@@ -53,6 +53,8 @@ const state = {
   selectedTypeId: null,
   scenarios: [],
   moduleDescriptions: [],
+  selectedCsvFile: "products.csv",
+  csvView: null, // {filename, header, rows} | null
 };
 
 const dom = {};
@@ -71,6 +73,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (state.route === "families") renderFamilies();
     if (state.route === "types") { state.selectedFamilyId = null; renderTypes(); }
     if (state.route === "validation") renderValidation();
+    if (state.route === "csvManager") renderCsvManager();
   });
 
   loadModules(); // populates the module switcher and the Dashboard's module table
@@ -118,6 +121,8 @@ function setRoute(routeId) {
     renderTypeMedia();
   } else if (routeId === "validation") {
     renderValidation();
+  } else if (routeId === "csvManager") {
+    renderCsvManager();
   } else {
     renderStub(item ? item.label : routeId);
   }
@@ -1098,6 +1103,79 @@ async function loadTypeEpds() {
       await loadTypeEpds();
     });
   });
+}
+
+/* ============================ CSV Manager ================================= */
+
+// Mirrors backend publish.GENERATED_CSV_NAMES (no shared-constant mechanism
+// across the Python/JS boundary — same duplication already accepted for
+// EN15804_MODULES between db.py/publish.py and this file).
+const CSV_FILES = [
+  "products.csv", "filename.csv",
+  "scenario_info.csv", "module_info.csv",
+  "scenario_info_en.csv", "scenario_info_de.csv",
+  "module_info_en.csv", "module_info_de.csv",
+];
+
+async function renderCsvManager() {
+  const moduleId = state.selectedModuleId;
+  dom.content.innerHTML = `
+    <div class="panel">
+      <div class="panel-head" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+        <span>CSV Manager — ${escapeHtml(moduleId || "")}</span>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <select id="csvFileSelect" style="border:1px solid var(--rule); border-radius:6px; padding:7px 9px; font-size:13px;">
+            ${CSV_FILES.map((f) => `<option value="${f}" ${f === state.selectedCsvFile ? "selected" : ""}>${f}</option>`).join("")}
+          </select>
+          <button type="button" class="app-btn" id="csvDownloadBtn" style="cursor:pointer;">Download</button>
+        </div>
+      </div>
+      <div id="csvViewWrap"><div class="empty-panel">Loading…</div></div>
+    </div>
+  `;
+  document.getElementById("csvFileSelect").addEventListener("change", (e) => {
+    state.selectedCsvFile = e.target.value;
+    loadCsvView();
+  });
+  document.getElementById("csvDownloadBtn").addEventListener("click", () => {
+    window.open(`/api/modules/${encodeURIComponent(moduleId)}/csv/${encodeURIComponent(state.selectedCsvFile)}?download=1`, "_blank");
+  });
+  await loadCsvView();
+}
+
+async function loadCsvView() {
+  const wrap = document.getElementById("csvViewWrap");
+  wrap.innerHTML = `<div class="empty-panel">Loading…</div>`;
+  try {
+    state.csvView = await authedFetch(`/api/modules/${encodeURIComponent(state.selectedModuleId)}/csv/${encodeURIComponent(state.selectedCsvFile)}`);
+  } catch (err) {
+    wrap.innerHTML = `<div class="empty-panel">${escapeHtml(err.message)}</div>`;
+    return;
+  }
+  renderCsvTable(wrap);
+}
+
+function renderCsvTable(wrap) {
+  const { header, rows } = state.csvView;
+  if (!rows.length) {
+    wrap.innerHTML = `
+      <table class="module-table">
+        <thead><tr>${header.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead>
+      </table>
+      <div class="empty-panel">No rows.</div>
+    `;
+    return;
+  }
+  wrap.innerHTML = `
+    <div style="overflow-x:auto;">
+      <table class="module-table">
+        <thead><tr>${header.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead>
+        <tbody>
+          ${rows.map((row) => `<tr>${row.map((cell) => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>`).join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
 }
 
 /* ========================= Validation & Publish ============================ */

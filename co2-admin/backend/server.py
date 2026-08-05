@@ -14,6 +14,7 @@ oder die Datenbank selbst.
 
 Aufruf (aus co2-admin/):   python -m backend.server
 """
+import csv
 import json
 import re
 import sys
@@ -42,15 +43,16 @@ TYPE_EPD_RE = re.compile(r"^/api/product-types/(\d+)/epd$")
 TYPE_EPD_UNLINK_RE = re.compile(r"^/api/product-types/(\d+)/epd/(\d+)/unlink$")
 PREVIEW_STAGE_RE = re.compile(r"^/api/modules/([\w-]+)/preview$")
 PREVIEW_SERVE_RE = re.compile(r"^/preview/([\w-]+)/(.*)$")
+MODULE_DESC_CONTENT_RE = re.compile(r"^/api/module-descriptions/(\d+)/content$")
+MODULE_DESC_DELETE_RE = re.compile(r"^/api/module-descriptions/(\d+)/delete$")
+PUBLISH_RE = re.compile(r"^/api/modules/([\w-]+)/publish$")
+CSV_VIEW_RE = re.compile(r"^/api/modules/([\w-]+)/csv/([\w.\-]+)$")
 
 _PREVIEW_MIME = {
     ".html": "text/html; charset=utf-8", ".js": "application/javascript",
     ".css": "text/css", ".csv": "text/csv", ".png": "image/png",
     ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".pdf": "application/pdf",
 }
-MODULE_DESC_CONTENT_RE = re.compile(r"^/api/module-descriptions/(\d+)/content$")
-MODULE_DESC_DELETE_RE = re.compile(r"^/api/module-descriptions/(\d+)/delete$")
-PUBLISH_RE = re.compile(r"^/api/modules/([\w-]+)/publish$")
 
 VALID_STATUS = ("draft", "published")
 
@@ -205,6 +207,10 @@ class Handler(BaseHTTPRequestHandler):
             if self._require_auth():
                 m = PREVIEW_SERVE_RE.match(path)
                 self._serve_preview(m.group(1), m.group(2))
+        elif CSV_VIEW_RE.match(path):
+            if self._require_auth():
+                m = CSV_VIEW_RE.match(path)
+                self._handle_csv_view(m.group(1), m.group(2))
         else:
             self._send(HTTPStatus.NOT_FOUND, b"Nicht gefunden", "text/plain")
 
@@ -251,6 +257,38 @@ class Handler(BaseHTTPRequestHandler):
 
         content_type = _PREVIEW_MIME.get(candidate.suffix.lower(), "application/octet-stream")
         self._send(HTTPStatus.OK, candidate.read_bytes(), content_type)
+
+    def _handle_csv_view(self, module_id: str, filename: str):
+        """CSV Manager (Pass J): view/download a real, already-published
+        module CSV. filename is checked against the fixed whitelist
+        publish.GENERATED_CSV_NAMES before touching the filesystem, so
+        there's no path-traversal surface here the way the Preview route
+        has to guard against - the value can never be anything but one of
+        the 8 known names."""
+        if filename not in publish.GENERATED_CSV_NAMES:
+            self._send(HTTPStatus.NOT_FOUND, b"Unknown CSV file", "text/plain")
+            return
+        module = db.get_module(module_id)
+        if not module:
+            self._send(HTTPStatus.NOT_FOUND, b"Unknown module", "text/plain")
+            return
+        path = publish.ROOT / module["output_path"] / filename
+        if not path.is_file():
+            self._send(HTTPStatus.NOT_FOUND, b"Not published yet", "text/plain")
+            return
+
+        query = parse_qs(urlsplit(self.path).query)
+        if query.get("download", ["0"])[0] == "1":
+            self._send(
+                HTTPStatus.OK, path.read_bytes(), "text/csv",
+                {"Content-Disposition": f'attachment; filename="{filename}"'},
+            )
+            return
+
+        with path.open(encoding="utf-8", newline="") as f:
+            rows = list(csv.reader(f))
+        header = rows[0] if rows else []
+        self._send_json(HTTPStatus.OK, {"filename": filename, "header": header, "rows": rows[1:]})
 
     # -- POST -------------------------------------------------------------
     def do_POST(self):
