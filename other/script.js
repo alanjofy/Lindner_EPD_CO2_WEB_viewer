@@ -159,14 +159,19 @@ function updateDashboardVisibility() {
 
 /* ── Data loading ──────────────────────────────────────────────── */
 async function loadData() {
+  // Narrative content (scenario_info/module_info) is published one file
+  // per language - see platform/localization/csv-language.js, the one
+  // shared place every CO2 Compass module resolves this instead of each
+  // carrying its own copy. products/epds/impacts/filename stay language-independent.
+  const lang = window.CO2Lang.activeLang();
   try {
     const [products, epds, impacts, filenames, scenarioInfo, moduleInfo] = await Promise.all([
       fetchCsv("products.csv"),
       fetchCsv("epd.csv"),
       fetchCsv("impacts.csv"),
       fetchCsv("filename.csv"),
-      fetchCsv("scenario_info.csv").catch(() => []),
-      fetchCsv("module_info.csv").catch(() => [])
+      fetchCsv(`scenario_info_${lang}.csv`).catch(() => []),
+      fetchCsv(`module_info_${lang}.csv`).catch(() => [])
     ]);
     state.products = products;
     state.epds = epds;
@@ -179,6 +184,13 @@ async function loadData() {
     dom.selectionSummary.textContent = "Unable to load CSV files. Ensure all CSVs are present and you are running via a local server.";
   }
 }
+
+// index.html's L10n boot calls this on every language switch (and once
+// right after boot resolves) - reloads scenario_info_<lang>.csv/
+// module_info_<lang>.csv so the next description lookup uses the new
+// language. Pull-based lookups (state.scenarioInfo/state.moduleInfo read
+// on demand), so refreshing the state is enough; no forced re-render.
+window.__otherOnLangChange = function () { loadData(); };
 
 async function fetchCsv(path) {
   const response = await fetch(path);

@@ -182,6 +182,7 @@
 <script src="../pdf-engine/pdf-engine.js"></script>
 
 <!-- Main app script -->
+<script src="/platform/localization/csv-language.js"></script>
 <script src="script.js"></script>
 
 <!-- ARIA — Sustainability Intelligence -->
@@ -207,6 +208,8 @@
       L10n.loadNamespace("other"),
     ]);
     new DomBinder(L10n).bind();
+    L10n.on("change", () => { if (window.__otherOnLangChange) window.__otherOnLangChange(); });
+    if (window.__otherOnLangChange) window.__otherOnLangChange();
   });
 </script>
 

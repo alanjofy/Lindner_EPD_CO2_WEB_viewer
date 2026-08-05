@@ -205,20 +205,14 @@ function updateDashboardVisibility() {
   if (dom.welcomePanel) dom.welcomePanel.classList.toggle("hidden-until-ready", ready);
 }
 
-// Narrative content (scenario_info/module_info) is published one file per
-// language - scenario_info_en.csv/scenario_info_de.csv, module_info_en.csv/
-// module_info_de.csv - the legacy unsuffixed names no longer exist. Falls
-// back to "en" whenever window.L10n isn't ready yet or reports an
-// unsupported value: German content is still sparse/optional (co2-admin's
-// Description forms populate it), so "en" is always the safe default, not
-// a broken state.
-function activeLang() {
-  const lang = window.L10n && window.L10n.lang;
-  return lang === "de" ? "de" : "en";
-}
-
 async function loadData() {
-  const lang = activeLang();
+  // Narrative content (scenario_info/module_info) is published one file
+  // per language - scenario_info_en.csv/scenario_info_de.csv, module_info_
+  // en.csv/module_info_de.csv - the legacy unsuffixed names no longer
+  // exist. window.CO2Lang.activeLang() (platform/localization/
+  // csv-language.js) is the one shared place every CO2 Compass module
+  // resolves this, instead of each module carrying its own copy.
+  const lang = window.CO2Lang.activeLang();
   try {
     const [products, filenames, scenarioInfo, moduleInfo] = await Promise.all([
       fetchCsv("products.csv"),
