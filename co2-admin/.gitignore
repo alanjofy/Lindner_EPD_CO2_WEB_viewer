@@ -4,6 +4,7 @@
 backend/data/*.db
 backend/data/media/
 backend/data/preview/
+backend/data/uploads/
 
 # Generated build output (python build.py), deterministic from src/ - not
 # committed, same reasoning as the .db exclusion above.

@@ -218,6 +218,14 @@ GENERATED_CSV_NAMES = (
     "module_info_en.csv", "module_info_de.csv",
 )
 
+# Subset of GENERATED_CSV_NAMES that Upload/Compare/Import (Pass K-M) accept.
+# scenario_info.csv/module_info.csv are excluded: they're compatibility
+# mirrors of the _en files (see _write_csv_files() above), not independent
+# data - uploading to them would be ambiguous with uploading to _en.csv.
+UPLOADABLE_CSV_NAMES = tuple(
+    n for n in GENERATED_CSV_NAMES if n not in ("scenario_info.csv", "module_info.csv")
+)
+
 
 def stage_module(module_id: str) -> Path:
     """Schreibt die generierten CSVs in ein Staging-Verzeichnis statt in die

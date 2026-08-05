@@ -12,12 +12,10 @@ Idempotent: verweigert den Lauf, wenn bereits Clean-Room-Families existieren
 (kein stilles Doppel-Import), matching migrate_data.py's Vorsicht in
 Service Hub.
 """
-import csv
-import re
 import sys
 from pathlib import Path
 
-from . import db, gewicht, media
+from . import csv_parse, db, gewicht, media
 
 ROOT = Path(__file__).parent.parent.parent  # repo root
 CLEAN_ROOM = ROOT / "clean-room"
@@ -32,31 +30,8 @@ SCENARIO2_SUFFIX = {
     "C2": "/1", "C3": "/1", "C4": "/1", "D": "/1",
 }
 
-
-def canonical(header: str) -> str:
-    """Identisch zu script.js's canonicalHeader(): lowercase, aller Whitespace entfernt."""
-    return re.sub(r"\s+", "", header.strip().lower())
-
-
-def read_csv_by_canonical(path: Path) -> list[dict]:
-    """Liest eine CSV und liefert Zeilen als dict, Keys = canonical(header).
-    Leere Zeilen (alle Zellen leer) werden uebersprungen, wie parseCsv()
-    es in script.js auch tut."""
-    with path.open(encoding="utf-8-sig", newline="") as f:
-        reader = csv.reader(f)
-        rows = list(reader)
-    if not rows:
-        return []
-    headers = [canonical(h) for h in rows[0]]
-    out = []
-    for row in rows[1:]:
-        if not any(cell.strip() for cell in row):
-            continue
-        record = {}
-        for i, h in enumerate(headers):
-            record[h] = row[i].strip() if i < len(row) else ""
-        out.append(record)
-    return out
+canonical = csv_parse.canonical
+read_csv_by_canonical = csv_parse.read_csv_by_canonical
 
 
 def to_number(value: str) -> float | None:

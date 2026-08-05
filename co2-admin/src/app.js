@@ -1107,15 +1107,19 @@ async function loadTypeEpds() {
 
 /* ============================ CSV Manager ================================= */
 
-// Mirrors backend publish.GENERATED_CSV_NAMES (no shared-constant mechanism
-// across the Python/JS boundary — same duplication already accepted for
-// EN15804_MODULES between db.py/publish.py and this file).
+// Mirrors backend publish.GENERATED_CSV_NAMES / UPLOADABLE_CSV_NAMES (no
+// shared-constant mechanism across the Python/JS boundary — same
+// duplication already accepted for EN15804_MODULES between db.py/
+// publish.py and this file).
 const CSV_FILES = [
   "products.csv", "filename.csv",
   "scenario_info.csv", "module_info.csv",
   "scenario_info_en.csv", "scenario_info_de.csv",
   "module_info_en.csv", "module_info_de.csv",
 ];
+const UPLOADABLE_CSV_FILES = CSV_FILES.filter(
+  (f) => f !== "scenario_info.csv" && f !== "module_info.csv"
+);
 
 async function renderCsvManager() {
   const moduleId = state.selectedModuleId;
@@ -1131,16 +1135,60 @@ async function renderCsvManager() {
         </div>
       </div>
       <div id="csvViewWrap"><div class="empty-panel">Loading…</div></div>
+      <div id="csvUploadWrap"></div>
     </div>
   `;
   document.getElementById("csvFileSelect").addEventListener("change", (e) => {
     state.selectedCsvFile = e.target.value;
     loadCsvView();
+    renderCsvUploadPanel();
   });
   document.getElementById("csvDownloadBtn").addEventListener("click", () => {
     window.open(`/api/modules/${encodeURIComponent(moduleId)}/csv/${encodeURIComponent(state.selectedCsvFile)}?download=1`, "_blank");
   });
+  renderCsvUploadPanel();
   await loadCsvView();
+}
+
+function renderCsvUploadPanel() {
+  const wrap = document.getElementById("csvUploadWrap");
+  if (!wrap) return;
+  if (!UPLOADABLE_CSV_FILES.includes(state.selectedCsvFile)) {
+    wrap.innerHTML = `<div class="empty-panel">"${escapeHtml(state.selectedCsvFile)}" is a compatibility mirror of the "_en" file — upload to that file instead.</div>`;
+    return;
+  }
+  wrap.innerHTML = `
+    <div style="padding:16px; border-top:1px solid var(--rule); display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      <input type="file" id="csvUploadInput" accept=".csv" style="font-size:13px;">
+      <button type="button" class="app-btn primary" id="csvUploadBtn" style="cursor:pointer;">Upload &amp; Validate</button>
+      <span id="csvUploadResult" style="font-size:13px;"></span>
+    </div>
+  `;
+  document.getElementById("csvUploadBtn").addEventListener("click", onUploadCsv);
+}
+
+async function onUploadCsv() {
+  const input = document.getElementById("csvUploadInput");
+  const resultEl = document.getElementById("csvUploadResult");
+  const file = input.files[0];
+  if (!file) {
+    resultEl.textContent = "Choose a file first.";
+    resultEl.style.color = "var(--bad)";
+    return;
+  }
+  resultEl.textContent = "Uploading…";
+  resultEl.style.color = "";
+  try {
+    const result = await authedFetch(
+      `/api/modules/${encodeURIComponent(state.selectedModuleId)}/csv/${encodeURIComponent(state.selectedCsvFile)}/upload`,
+      { method: "POST", body: file }
+    );
+    resultEl.textContent = `Staged: ${result.row_count} row(s), ${result.header.length} column(s). (Compare & Import land in the next pass.)`;
+    resultEl.style.color = "var(--ok, #1a7f37)";
+  } catch (err) {
+    resultEl.textContent = `Rejected: ${err.message}`;
+    resultEl.style.color = "var(--bad)";
+  }
 }
 
 async function loadCsvView() {

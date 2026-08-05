@@ -23,7 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from . import auth, config, db, gewicht, media, publish, validate
+from . import auth, config, csv_import, db, gewicht, media, publish, validate
 
 ROOT = Path(__file__).parent.parent
 DIST_INDEX = ROOT / "dist" / "index.html"
@@ -47,6 +47,7 @@ MODULE_DESC_CONTENT_RE = re.compile(r"^/api/module-descriptions/(\d+)/content$")
 MODULE_DESC_DELETE_RE = re.compile(r"^/api/module-descriptions/(\d+)/delete$")
 PUBLISH_RE = re.compile(r"^/api/modules/([\w-]+)/publish$")
 CSV_VIEW_RE = re.compile(r"^/api/modules/([\w-]+)/csv/([\w.\-]+)$")
+CSV_UPLOAD_RE = re.compile(r"^/api/modules/([\w-]+)/csv/([\w.\-]+)/upload$")
 
 _PREVIEW_MIME = {
     ".html": "text/html; charset=utf-8", ".js": "application/javascript",
@@ -290,6 +291,22 @@ class Handler(BaseHTTPRequestHandler):
         header = rows[0] if rows else []
         self._send_json(HTTPStatus.OK, {"filename": filename, "header": header, "rows": rows[1:]})
 
+    def _handle_csv_upload(self, module_id: str, filename: str):
+        """CSV Manager (Pass K): raw request body = file bytes, no
+        multipart parsing (http.server has none, and this project takes
+        no new dependency just to get one). Stages the file and checks
+        structure only - no database write. See csv_import.stage_upload()."""
+        raw = self._read_body()
+        if not raw:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Empty upload body"})
+            return
+        try:
+            result = csv_import.stage_upload(module_id, filename, raw)
+        except (csv_import.UnsupportedFilenameError, csv_import.CsvStructureError) as e:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(e)})
+            return
+        self._send_json(HTTPStatus.OK, result)
+
     # -- POST -------------------------------------------------------------
     def do_POST(self):
         try:
@@ -418,6 +435,12 @@ class Handler(BaseHTTPRequestHandler):
         if m:
             if self._require_admin_post():
                 self._handle_type_epd_unlink(int(m.group(1)), int(m.group(2)))
+            return
+
+        m = CSV_UPLOAD_RE.match(path)
+        if m:
+            if self._require_admin_post():
+                self._handle_csv_upload(m.group(1), m.group(2))
             return
 
         self._send(HTTPStatus.NOT_FOUND, b"Nicht gefunden", "text/plain")
