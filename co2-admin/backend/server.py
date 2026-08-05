@@ -47,6 +47,7 @@ MODULE_DESC_CONTENT_RE = re.compile(r"^/api/module-descriptions/(\d+)/content$")
 MODULE_DESC_DELETE_RE = re.compile(r"^/api/module-descriptions/(\d+)/delete$")
 PUBLISH_RE = re.compile(r"^/api/modules/([\w-]+)/publish$")
 CSV_VIEW_RE = re.compile(r"^/api/modules/([\w-]+)/csv/([\w.\-]+)$")
+CSV_STAGED_VIEW_RE = re.compile(r"^/api/modules/([\w-]+)/csv/([\w.\-]+)/staged$")
 CSV_UPLOAD_RE = re.compile(r"^/api/modules/([\w-]+)/csv/([\w.\-]+)/upload$")
 CSV_COMPARE_RE = re.compile(r"^/api/modules/([\w-]+)/csv/([\w.\-]+)/compare$")
 CSV_IMPORT_RE = re.compile(r"^/api/modules/([\w-]+)/csv/([\w.\-]+)/import$")
@@ -215,6 +216,10 @@ class Handler(BaseHTTPRequestHandler):
             if self._require_auth():
                 m = CSV_COMPARE_RE.match(path)
                 self._handle_csv_compare(m.group(1), m.group(2))
+        elif CSV_STAGED_VIEW_RE.match(path):
+            if self._require_auth():
+                m = CSV_STAGED_VIEW_RE.match(path)
+                self._handle_csv_staged_view(m.group(1), m.group(2))
         elif CSV_VIEW_RE.match(path):
             if self._require_auth():
                 m = CSV_VIEW_RE.match(path)
@@ -297,6 +302,24 @@ class Handler(BaseHTTPRequestHandler):
             )
             return
 
+        with path.open(encoding="utf-8", newline="") as f:
+            rows = list(csv.reader(f))
+        header = rows[0] if rows else []
+        self._send_json(HTTPStatus.OK, {"filename": filename, "header": header, "rows": rows[1:]})
+
+    def _handle_csv_staged_view(self, module_id: str, filename: str):
+        """CSV Manager: view the STAGED upload (Pass K), not the real
+        published file - _handle_csv_view() only ever reads from the real
+        module directory, so the CSV Manager UI had no way to show what
+        was just uploaded before Import/Publish makes it live. Same shape
+        as _handle_csv_view()'s response, different source file."""
+        if filename not in publish.UPLOADABLE_CSV_NAMES:
+            self._send(HTTPStatus.NOT_FOUND, b"Unknown CSV file", "text/plain")
+            return
+        path = csv_import.upload_path(module_id, filename)
+        if not path.is_file():
+            self._send(HTTPStatus.NOT_FOUND, b"No staged upload for this file - upload it first.", "text/plain")
+            return
         with path.open(encoding="utf-8", newline="") as f:
             rows = list(csv.reader(f))
         header = rows[0] if rows else []

@@ -181,10 +181,25 @@ def compare(module_id: str, filename: str) -> dict:
 # Compare is a report, not an instruction; removing a row stays a
 # deliberate CRUD-UI action). A blank cell in an uploaded row means
 # "not provided," not "clear this" - it never overwrites an existing DB
-# value with blank. New families/types/scenarios created by import always
-# start as status='draft' - importing data is not the same act as
-# publishing it, matches the same safety-first default the interactive
-# CRUD forms already use for brand-new rows.
+# value with blank.
+#
+# New families/types/scenarios created by import start as status='published',
+# NOT 'draft'. This looks unsafe next to the interactive CRUD forms (which
+# default brand-new rows to 'draft'), but the two paths aren't equivalent:
+# a CSV import already has its own pre-commit review gate - Compare, which
+# runs before Import and shows every new/changed/unmatched row - plus
+# Preview and the Validation gate still sit between Import and a real
+# Publish. A form's "New Type" button has no such review step, so 'draft'
+# is the right default there. build_module_data() (publish.py) only
+# includes status='published' rows; defaulting a fresh import to 'draft'
+# meant it could pass Compare, Import cleanly, and then silently vanish
+# from every published CSV with no error anywhere - the exact bug this
+# comment now warns against reintroducing.
+#
+# Existing rows keep their current status when updated (see
+# update_product_type()/update_scenario() calls below) - import never
+# promotes an admin's own explicit draft to published behind their back,
+# it only defaults *new* rows it creates itself.
 #
 # Every write function below is idempotent: re-importing the exact same
 # unchanged file a second time must not create new rows or change any
@@ -229,7 +244,7 @@ def import_products(module_id: str, updated_by: str) -> dict:
 
         family = db.find_family_by_slug(module_id, family_slug)
         if not family:
-            family_id = db.create_product_family(module_id, family_slug, family_slug, "draft", updated_by)
+            family_id = db.create_product_family(module_id, family_slug, family_slug, "published", updated_by)
             stats["families_created"] += 1
         else:
             family_id = family["id"]
@@ -239,7 +254,7 @@ def import_products(module_id: str, updated_by: str) -> dict:
         if not ptype:
             type_id = db.create_product_type(
                 family_id, type_slug, "kg", weight_value, weight_display, weight_unit,
-                dimension_note, None, None, "draft", updated_by,
+                dimension_note, None, None, "published", updated_by,
             )
             stats["types_created"] += 1
         else:
@@ -264,7 +279,7 @@ def import_products(module_id: str, updated_by: str) -> dict:
             scenario = db.get_scenario_by_position(type_id, position)
             uploaded_name = row.get(f"scenario{position}", "").strip()
             if not scenario:
-                scenario_id = db.create_scenario(type_id, position, uploaded_name or default_name, "draft")
+                scenario_id = db.create_scenario(type_id, position, uploaded_name or default_name, "published")
                 stats["scenarios_created"] += 1
             else:
                 scenario_id = scenario["id"]

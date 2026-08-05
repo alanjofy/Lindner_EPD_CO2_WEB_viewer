@@ -1165,10 +1165,32 @@ function renderCsvUploadPanel() {
       <button type="button" class="app-btn" id="csvCompareBtn" style="cursor:pointer;">Compare Changes</button>
       <span id="csvUploadResult" style="font-size:13px;"></span>
     </div>
+    <div id="csvStagedWrap"></div>
     <div id="csvCompareWrap"></div>
   `;
   document.getElementById("csvUploadBtn").addEventListener("click", onUploadCsv);
   document.getElementById("csvCompareBtn").addEventListener("click", onCompareCsv);
+  loadStagedCsvView(); // show whatever's already staged, e.g. after navigating back to this page
+}
+
+async function loadStagedCsvView() {
+  const wrap = document.getElementById("csvStagedWrap");
+  if (!wrap) return;
+  let staged;
+  try {
+    staged = await authedFetch(`/api/modules/${encodeURIComponent(state.selectedModuleId)}/csv/${encodeURIComponent(state.selectedCsvFile)}/staged`);
+  } catch {
+    wrap.innerHTML = ""; // nothing staged yet - not an error, just nothing to show
+    return;
+  }
+  wrap.innerHTML = `
+    <div style="padding:12px 16px 0; font-size:11px; text-transform:uppercase; color:var(--ink-soft); font-weight:700;">
+      Staged upload (not yet imported)
+    </div>
+  `;
+  const tableWrap = document.createElement("div");
+  wrap.appendChild(tableWrap);
+  renderCsvTable(tableWrap, staged);
 }
 
 async function onCompareCsv() {
@@ -1252,6 +1274,7 @@ async function onUploadCsv() {
     resultEl.textContent = `Staged: ${result.row_count} row(s), ${result.header.length} column(s). Use "Compare Changes" to see what it would change.`;
     resultEl.style.color = "var(--ok, #1a7f37)";
     document.getElementById("csvCompareWrap").innerHTML = "";
+    await loadStagedCsvView();
   } catch (err) {
     resultEl.textContent = `Rejected: ${err.message}`;
     resultEl.style.color = "var(--bad)";
@@ -1267,11 +1290,11 @@ async function loadCsvView() {
     wrap.innerHTML = `<div class="empty-panel">${escapeHtml(err.message)}</div>`;
     return;
   }
-  renderCsvTable(wrap);
+  renderCsvTable(wrap, state.csvView);
 }
 
-function renderCsvTable(wrap) {
-  const { header, rows } = state.csvView;
+function renderCsvTable(wrap, data) {
+  const { header, rows } = data;
   if (!rows.length) {
     wrap.innerHTML = `
       <table class="module-table">
