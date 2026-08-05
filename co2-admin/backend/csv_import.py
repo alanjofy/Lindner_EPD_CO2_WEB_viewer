@@ -17,8 +17,8 @@ UPLOAD_DIR = Path(__file__).parent / "data" / "uploads"
 REQUIRED_COLUMNS = {
     "products.csv": {"produktfamilie", "produkttyp", "gewicht"},
     "filename.csv": {"produktfamilie", "produkttyp"},
-    "scenario_info_en.csv": {"producttype", "scenario_name"},
-    "scenario_info_de.csv": {"producttype", "scenario_name"},
+    "scenario_info_en.csv": {"producttype", "position", "scenario_name"},
+    "scenario_info_de.csv": {"producttype", "position", "scenario_name"},
     "module_info_en.csv": {"producttype", "module"},
     "module_info_de.csv": {"producttype", "module"},
 }
@@ -49,11 +49,11 @@ FILE_SPEC = {
         "header": publish.FILENAME_HEADER, "key": ("produktfamilie", "produkttyp"), "data_key": "filename",
     },
     "scenario_info_en.csv": {
-        "header": publish.SCENARIO_INFO_HEADER, "key": ("producttype", "scenario_name"),
+        "header": publish.SCENARIO_INFO_HEADER, "key": ("producttype", "position"),
         "data_key": ("scenario_info", "en"),
     },
     "scenario_info_de.csv": {
-        "header": publish.SCENARIO_INFO_HEADER, "key": ("producttype", "scenario_name"),
+        "header": publish.SCENARIO_INFO_HEADER, "key": ("producttype", "position"),
         "data_key": ("scenario_info", "de"),
     },
     "module_info_en.csv": {
@@ -358,26 +358,54 @@ def import_scenario_info(module_id: str, filename: str, updated_by: str) -> dict
 
     for row in csv_parse.read_csv_by_canonical(path):
         type_slug = row.get("producttype", "").strip()
-        scenario_name = row.get("scenario_name", "").strip()
+        position_text = row.get("position", "").strip()
+        scenario_name = row.get("scenario_name", "").strip()  # informational only, see below
         description = (row.get("description") or "").strip()
-        if not type_slug or not scenario_name or not description:
+        if not type_slug or not position_text or not description:
             continue  # blank description = no change, never overwrites with blank
+
+        try:
+            position = int(position_text)
+        except ValueError:
+            warnings.append(f"'{position_text}' on '{type_slug}' is not a valid position (must be 1 or 2) - skipped.")
+            continue
 
         ptype = _resolve_unique_type(module_id, type_slug, warnings)
         if not ptype:
             continue
-        scenario = db.find_scenario_by_name(ptype["id"], scenario_name)
+
+        # Matched by position - the identity products.csv actually
+        # establishes for a scenario - never by scenario_name. A
+        # translated name ("Wiederverwendung" for the scenario named
+        # "Reuse") is real, expected content in a German file: script.js
+        # looks descriptions up by the language-independent name from
+        # products.csv (see the SCENARIO_INFO_HEADER note in publish.py),
+        # so matching by name here would silently drop every translated
+        # row instead of updating the scenario it's actually describing.
+        scenario = db.get_scenario_by_position(ptype["id"], position)
         if not scenario:
             warnings.append(
-                f"No scenario named '{scenario_name}' on '{type_slug}' - "
+                f"No scenario at position {position} on '{type_slug}' - "
                 f"import products.csv first (its Scenario 1/2 columns create scenarios)."
             )
             continue
+        if scenario_name and _cleanup_scenario_name(scenario_name) != _cleanup_scenario_name(scenario["name"]):
+            warnings.append(
+                f"'{type_slug}' position {position}: CSV says '{scenario_name}', stored scenario name is "
+                f"'{scenario['name']}' - description imported for position {position} regardless "
+                f"(scenario_name is informational, matching is by position)."
+            )
 
         db.save_scenario_i18n(scenario["id"], lang, description, "reviewed")
         stats["descriptions_written"] += 1
 
     return {"stats": stats, "warnings": warnings}
+
+
+def _cleanup_scenario_name(value: str) -> str:
+    """Loose compare for the informational mismatch warning above - not
+    a matching key, just avoids a noisy warning over case/whitespace only."""
+    return " ".join(value.split()).lower()
 
 
 def import_module_info(module_id: str, filename: str, updated_by: str) -> dict:

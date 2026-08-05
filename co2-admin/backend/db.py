@@ -487,20 +487,6 @@ def get_scenario_by_position(product_type_id: int, position: int) -> dict | None
         conn.close()
 
 
-def find_scenario_by_name(product_type_id: int, name: str) -> dict | None:
-    """scenario_info.csv keys rows by (producttype, scenario_name), not
-    position - used by CSV import for that file only."""
-    conn = get_connection()
-    try:
-        row = conn.execute(
-            "SELECT id, product_type_id, position, name, status FROM scenarios WHERE product_type_id = ? AND name = ?",
-            (product_type_id, name),
-        ).fetchone()
-        return dict(row) if row else None
-    finally:
-        conn.close()
-
-
 def find_module_description(product_type_id: int, module_code: str) -> dict | None:
     conn = get_connection()
     try:

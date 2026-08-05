@@ -55,7 +55,16 @@ PRODUCTS_HEADER = (
     + ["Scenario 1", "Scenario 2", "image"]
 )
 FILENAME_HEADER = ["Produktfamilie", "Produkttyp", "Gewicht", "lca-specific"]
-SCENARIO_INFO_HEADER = ["producttype", "scenario_name", "description"]
+# "position" (1 or 2) is the real identity products.csv establishes for a
+# scenario - "scenario_name" alone is NOT a safe match key across
+# languages: script.js's own getScenarioInfo() looks up a description by
+# the language-independent name from products.csv (see clean-room/
+# script.js), so scenario_name here must stay that same canonical string
+# in every language file, never a translation. A German admin CAN still
+# write a translated name in this column for their own reference when
+# editing in Excel - it's read back as an informational label only,
+# import matches by position and never uses it as a lookup key.
+SCENARIO_INFO_HEADER = ["producttype", "position", "scenario_name", "description"]
 MODULE_INFO_HEADER = [
     "producttype", "module", "description_general",
     "description_a1", "description_a2", "description_a3",
@@ -165,7 +174,7 @@ def build_module_data(module_id: str) -> dict:
                             (s["id"], lang),
                         ).fetchone()
                         if i18n and i18n["description"]:
-                            scenario_info_rows[lang].append([pt["slug"], s["name"], i18n["description"]])
+                            scenario_info_rows[lang].append([pt["slug"], str(s["position"]), s["name"], i18n["description"]])
 
                 mod_descs = conn.execute(
                     "SELECT * FROM module_descriptions WHERE product_type_id = ? ORDER BY id",
