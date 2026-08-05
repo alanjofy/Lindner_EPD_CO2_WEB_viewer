@@ -1122,6 +1122,18 @@ const CSV_FILES = [
 ];
 const UPLOADABLE_CSV_FILES = CSV_FILES;
 
+// The full pipeline this page represents, in order - shown as a fixed
+// legend so it's always visible which stage comes next, per stage 7 of
+// the Clean Room finalization spec ("users should always understand
+// where data currently lives"). SQLite has no separate UI state of its
+// own here (it's the database everything else reads from/writes to);
+// Preview/Publish/Revision History are deliberate links into the
+// Validation & Publish / Version History pages rather than a second
+// copy of those buttons - one implementation, not two.
+const CSV_PIPELINE_STAGES = [
+  "Published CSV", "Uploaded CSV", "Compare", "Import", "SQLite", "Preview", "Publish",
+];
+
 async function renderCsvManager() {
   const moduleId = state.selectedModuleId;
   dom.content.innerHTML = `
@@ -1135,10 +1147,25 @@ async function renderCsvManager() {
           <button type="button" class="app-btn" id="csvDownloadBtn" style="cursor:pointer;">Download</button>
         </div>
       </div>
+      <div style="padding:10px 16px; border-bottom:1px solid var(--rule); display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-family:ui-monospace,monospace; font-size:11.5px; color:var(--ink-soft);">
+        ${CSV_PIPELINE_STAGES.map((s, i) => `
+          <span style="padding:3px 8px; border-radius:5px; background:var(--mono-bg, rgba(127,127,127,.12));">${escapeHtml(s)}</span>
+          ${i < CSV_PIPELINE_STAGES.length - 1 ? '<span aria-hidden="true">→</span>' : ""}
+        `).join("")}
+        <span style="margin-left:auto; display:flex; gap:8px;">
+          <a href="#" id="csvGotoValidation" style="font-size:12px;">Preview / Publish →</a>
+          <a href="#" id="csvGotoVersions" style="font-size:12px;">Revision History →</a>
+        </span>
+      </div>
+      <div style="padding:10px 16px 0; font-size:11px; text-transform:uppercase; color:var(--ink-soft); font-weight:700;">
+        Published CSV (live in clean-room/)
+      </div>
       <div id="csvViewWrap"><div class="empty-panel">Loading…</div></div>
       <div id="csvUploadWrap"></div>
     </div>
   `;
+  document.getElementById("csvGotoValidation").addEventListener("click", (e) => { e.preventDefault(); setRoute("validation"); });
+  document.getElementById("csvGotoVersions").addEventListener("click", (e) => { e.preventDefault(); setRoute("versions"); });
   document.getElementById("csvFileSelect").addEventListener("change", (e) => {
     state.selectedCsvFile = e.target.value;
     loadCsvView();
