@@ -330,11 +330,9 @@ function field(record, key, occurrence = 1) {
   return record?.[actualKey] ?? "";
 }
 
-function toNumber(value) {
-  if (value === null || value === undefined || value === "") return null;
-  const parsed = Number(String(value).replace(/,/g, ""));
-  return Number.isFinite(parsed) ? parsed : null;
-}
+// toNumber/sumValues now come from platform/services/numeric.js, exposed
+// as window.toNumber/window.sumValues by clean-room/index.html's module
+// block (loaded before DOMContentLoaded, same bridge pattern as L10n).
 function parseWeight(value) {
   // Extracts the leading number from "7.16 (1000×500)" → 7.16
   const m = String(value ?? "").match(/-?\d+(\.\d+)?/);
@@ -550,10 +548,23 @@ function getAvailableScenarios() {
   // "Scenario 2" column (plus the matching .1/"/1"-suffixed impact columns)
   // is enough - no code change needed here.
   const record = findSelectedProductRecord();
+  const productType = record ? field(record, "Produkttyp") : "";
   return [
-    { id: 1, name: (record && field(record, "Scenario 1")) || "Recycling", emoji: "🔄" },
-    { id: 2, name: (record && field(record, "Scenario 2")) || "Reuse", emoji: "♻️" }
+    { id: 1, name: scenarioDisplayName(productType, 1, (record && field(record, "Scenario 1")) || "Recycling"), emoji: "🔄" },
+    { id: 2, name: scenarioDisplayName(productType, 2, (record && field(record, "Scenario 2")) || "Reuse"), emoji: "♻️" }
   ].filter((scenario) => scenarioHasData(record, scenario.id));
+}
+
+// The displayed Scenario Name comes from the active-language
+// scenario_info_<lang>.csv (matched by position, see getScenarioInfoRow),
+// not from products.csv - products.csv is language-independent by design
+// and its "Scenario 1"/"Scenario 2" text is only the fallback for a
+// position scenario_info_<lang>.csv doesn't have a row for yet (German
+// content is still being filled in product by product).
+function scenarioDisplayName(productType, position, fallbackName) {
+  const row = getScenarioInfoRow(productType, position);
+  const localized = row && field(row, "scenario_name");
+  return localized || fallbackName;
 }
 
 function getScenarioModuleValue(record, base, scenarioId) {
@@ -723,12 +734,12 @@ function renderScenarios(scenarios) {
   dom.scenarioList.innerHTML = scenarios
     .map((scenario) => {
       const active = state.selectedScenarios.includes(scenario.id);
-      const hasInfo = !!getScenarioInfo(productType, scenario.name);
+      const hasInfo = !!getScenarioInfo(productType, scenario.id);
       return `
         <div class="scenario-info-card ${active ? "selected" : ""}">
           <div class="scenario-title-row">
             <div class="scenario-name">${scenario.emoji} ${scenario.name}</div>
-            ${hasInfo ? `<button class="info-icon-btn" data-scenario-name="${escapeHtml(scenario.name)}" data-product-type="${escapeHtml(productType)}" aria-label="Learn more">
+            ${hasInfo ? `<button class="info-icon-btn" data-scenario-id="${scenario.id}" data-scenario-name="${escapeHtml(scenario.name)}" data-product-type="${escapeHtml(productType)}" aria-label="Learn more">
               <svg viewBox="0 0 20 20" fill="none" width="16" height="16"><circle cx="10" cy="10" r="9" stroke="currentColor" stroke-width="1.6"/><text x="10" y="14.5" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor" font-family="Helvetica,Arial,sans-serif">i</text></svg>
             </button>` : ""}
           </div>
@@ -736,13 +747,14 @@ function renderScenarios(scenarios) {
     })
     .join("");
 
-  dom.scenarioList.querySelectorAll(".info-icon-btn[data-scenario-name]").forEach(btn => {
+  dom.scenarioList.querySelectorAll(".info-icon-btn[data-scenario-id]").forEach(btn => {
     btn.addEventListener("click", e => {
       e.stopPropagation();
+      const scenarioId = Number(btn.dataset.scenarioId);
       const name = btn.dataset.scenarioName;
       const pType = btn.dataset.productType;
-      const desc = getScenarioInfo(pType, name);
-      const scenario = scenarios.find(s => s.name === name);
+      const desc = getScenarioInfo(pType, scenarioId);
+      const scenario = scenarios.find(s => s.id === scenarioId);
       if (desc) openInfoPopup(name, scenario?.emoji || "i", "info-badge-scenario", `<p>${desc}</p>`);
     });
   });
@@ -1101,12 +1113,6 @@ function createTotalTile(record, selectedScenarios) {
       </div>
     </div>
   `;
-}
-
-function sumValues(values) {
-  const numbers = values.map((value) => (typeof value === "number" ? value : toNumber(value))).filter((value) => value !== null);
-  if (!numbers.length) return null;
-  return numbers.reduce((sum, value) => sum + value, 0);
 }
 
 function renderEmptyState(message) {
@@ -2331,11 +2337,20 @@ document.addEventListener("click", e => {
   }
 });
 /* ─── INFO LOOKUPS ─── */
-function getScenarioInfo(productType, scenarioName) {
-  const row = state.scenarioInfo.find(r =>
+function getScenarioInfoRow(productType, position) {
+  // Matched by position, not scenario_name - scenario_name is the one
+  // column scenario_info_<lang>.csv translates (e.g. "Reuse" vs
+  // "Wiederverwendung" for the same scenario), so it can never be a safe
+  // lookup key across languages. position is the identity products.csv
+  // actually establishes (Scenario 1/Scenario 2 columns) and is the same
+  // matching key co2-admin's CSV import already uses for this file.
+  return state.scenarioInfo.find(r =>
     cleanKeyText(field(r, "producttype")) === cleanKeyText(productType) &&
-    cleanKeyText(field(r, "scenario_name")) === cleanKeyText(scenarioName)
+    String(field(r, "position")) === String(position)
   );
+}
+function getScenarioInfo(productType, position) {
+  const row = getScenarioInfoRow(productType, position);
   return row ? field(row, "description") : null;
 }
 function getModuleInfo(productType, module) {
@@ -2446,7 +2461,7 @@ async function exportPdf() {
     },
     getFixed:  col => toNumber(field(record, col)),
     buildModGroups: () => buildModuleChartGroups(record, selected),
-    getScenarioDesc: s => getScenarioInfo(prodType, s.name) || "",
+    getScenarioDesc: s => getScenarioInfo(prodType, s.id) || "",
     filename: `CarbonReport_${(prodType || "product").replace(/\s+/g, "_")}_${today.replace(/\s/g, "")}.pdf`
   });
 }
@@ -2593,7 +2608,7 @@ function buildCleanRoomAriaContext() {
   if (state.scenarioInfo?.length) {
     ctx.scenarioDescriptions = {};
     scenarios.forEach(s => {
-      const desc = getScenarioInfo(prodType, s.name);
+      const desc = getScenarioInfo(prodType, s.id);
       if (desc) ctx.scenarioDescriptions[s.name] = desc;
     });
   }
