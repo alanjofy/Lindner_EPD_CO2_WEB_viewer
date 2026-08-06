@@ -244,11 +244,9 @@ function cleanKeyText(value) {
 }
 function canonicalHeader(value) { return normalizeText(value).toLowerCase().replace(/\s+/g, ""); }
 function field(record, key) { return record?.[canonicalHeader(key)] ?? ""; }
-function toNumber(value) {
-  if (value === null || value === undefined || value === "") return null;
-  const parsed = Number(String(value).replace(/,/g, ""));
-  return Number.isFinite(parsed) ? parsed : null;
-}
+// toNumber/sumValues now come from platform/services/numeric.js, exposed
+// as window.toNumber/window.sumValues by other/index.html's module
+// block (loaded before DOMContentLoaded, same bridge pattern as L10n).
 function formatMetric(value) {
   const n = typeof value === "number" ? value : toNumber(value);
   if (n === null) return "—";
@@ -256,11 +254,6 @@ function formatMetric(value) {
   if (abs === 0) return "0.00";
   if (abs >= 10000 || abs < 0.01) return n.toExponential(2);
   return n.toFixed(2);
-}
-function sumValues(values) {
-  const numbers = values.map((v) => (typeof v === "number" ? v : toNumber(v))).filter((v) => v !== null);
-  if (!numbers.length) return null;
-  return numbers.reduce((sum, v) => sum + v, 0);
 }
 
 /* FloorEngine's A1-C4 total reads a precomputed "(A1-C4)" column, which

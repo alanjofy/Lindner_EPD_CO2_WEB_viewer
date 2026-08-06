@@ -333,11 +333,9 @@ function field(record, key) {
   return record?.[base] ?? "";
 }
 
-function toNumber(value) {
-  if (value === null || value === undefined || value === "") return null;
-  const parsed = Number(String(value).replace(/,/g, ""));
-  return Number.isFinite(parsed) ? parsed : null;
-}
+// toNumber/sumValues now come from platform/services/numeric.js, exposed
+// as window.toNumber/window.sumValues by ceiling/index.html's module
+// block (loaded before DOMContentLoaded, same bridge pattern as L10n).
 function parseWeight(value) {
   // Extracts the leading number from "7.16 (1000×500)" → 7.16
   const m = String(value ?? "").match(/-?\d+(\.\d+)?/);
@@ -1066,12 +1064,6 @@ function createTotalTile(record, selectedScenarios) {
       </div>
     </div>
   `;
-}
-
-function sumValues(values) {
-  const numbers = values.map((value) => (typeof value === "number" ? value : toNumber(value))).filter((value) => value !== null);
-  if (!numbers.length) return null;
-  return numbers.reduce((sum, value) => sum + value, 0);
 }
 
 function renderEmptyState(message) {

@@ -199,6 +199,9 @@
 <script type="module">
   import { boot } from "/platform/localization/boot.js";
   import { DomBinder } from "/platform/localization/dom-binder.js";
+  import { toNumber, sumValues } from "/platform/services/numeric.js";
+  window.toNumber = toNumber;
+  window.sumValues = sumValues;
   boot().then(async ({ L10n }) => {
     await Promise.all([
       L10n.loadNamespace("common"),

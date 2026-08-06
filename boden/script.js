@@ -533,11 +533,9 @@ function field(record, key) {
   return record?.[canonicalHeader(key)] ?? "";
 }
 
-function toNumber(value) {
-  if (value === null || value === undefined || value === "") return null;
-  const parsed = Number(String(value).replace(/,/g, ""));
-  return Number.isFinite(parsed) ? parsed : null;
-}
+// toNumber/sumValues now come from platform/services/numeric.js, exposed
+// as window.toNumber/window.sumValues by boden/index.html's module block
+// (loaded before DOMContentLoaded, same bridge pattern used for L10n).
 
 function formatMetric(value) {
   const number = typeof value === "number" ? value : toNumber(value);
@@ -1161,12 +1159,6 @@ function createTotalTile(impact, selectedScenarios) {
         ${cards || `<div class="dash-empty" data-i18n="boden.empty.no_total">No total values available.</div>`}
       </div>
     </div>`;
-}
-
-function sumValues(values) {
-  const numbers = values.map(toNumber).filter((value) => value !== null);
-  if (!numbers.length) return null;
-  return numbers.reduce((sum, value) => sum + value, 0);
 }
 
 function impactColumnForScenario(base, scenarioId) {

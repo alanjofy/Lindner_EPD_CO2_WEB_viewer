@@ -170,11 +170,9 @@ function normalizeText(v) { return String(v??"").normalize("NFKC").replace(/\u00
 function cleanKeyText(v)   { return normalizeText(v).toLowerCase().replace(/[®™]/g,"").replace(/\s+/g," ").trim(); }
 function canonicalHeader(v){ return normalizeText(v).toLowerCase().replace(/\s+/g,""); }
 function field(rec,key)    { return rec?.[canonicalHeader(key)]??""; }
-function toNumber(v) {
-  if (v===null||v===undefined||v==="") return null;
-  const n=Number(String(v).replace(/,/g,""));
-  return Number.isFinite(n)?n:null;
-}
+// toNumber/sumValues now come from platform/services/numeric.js, exposed
+// as window.toNumber/window.sumValues by competitor_index.html's module
+// block (loaded before DOMContentLoaded, same bridge pattern as L10n).
 function formatMetric(v) {
   const n=typeof v==="number"?v:toNumber(v); if (n===null) return "—";
   const a=Math.abs(n); if (a===0) return "0.00";
@@ -183,10 +181,6 @@ function formatMetric(v) {
 }
 function uniqueSorted(arr) { return [...new Set(arr.filter(Boolean))].sort((a,b)=>a.localeCompare(b)); }
 function escapeHtml(v) { return String(v??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;"); }
-function sumValues(vals) {
-  const ns=vals.map(toNumber).filter(n=>n!==null);
-  return ns.length?ns.reduce((s,n)=>s+n,0):null;
-}
 
 // ── Record finders ─────────────────────────────────────────────
 function buildKey(a,b) { return [a,b].map(cleanKeyText).join("||"); }

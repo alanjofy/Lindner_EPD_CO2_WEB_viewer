@@ -316,16 +316,9 @@ function field(record, key) {
   return record?.[canonicalHeader(key)] ?? "";
 }
 
-function toNumber(value) {
-  if (value === null || value === undefined || value === "") return null;
-  const parsed = Number(String(value).replace(/,/g, ""));
-  return Number.isFinite(parsed) ? parsed : null;
-}
-function sumValues(values) {
-  const numbers = values.map(toNumber).filter((value) => value !== null);
-  if (!numbers.length) return null;
-  return numbers.reduce((sum, value) => sum + value, 0);
-}
+// toNumber/sumValues now come from platform/services/numeric.js, exposed
+// as window.toNumber/window.sumValues by stutzen/index.html's module
+// block (loaded before DOMContentLoaded, same bridge pattern as L10n).
 function formatMetric(value) {
   const number = typeof value === "number" ? value : toNumber(value);
   if (number === null) return "—";
