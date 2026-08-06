@@ -8,30 +8,16 @@ const state = {
 };
 const dom = {};
 
-/* ── Localization bridge (presentation-only; mirrors Wall/Boden pattern) ──
-   Resolve at call time; pre-boot falls back to the English literal.
-   setDynText tracks textContent nodes so a language switch refreshes them
-   without re-rendering. Generated innerHTML uses data-i18n + applyL10n.
-   No calculations, CSV, PDF or formatters touched. */
-const _dynTextEls = new Set();
-function _l10n() { return (typeof window !== "undefined" && window.L10n) || null; }
-function tKey(key, fallback) { const r = _l10n(); return (r && r.has(key)) ? r.t(key) : fallback; }
-function tVars(key, vars, fallback) { const r = _l10n(); return (r && r.has(key)) ? r.t(key, vars) : fallback; }
-function setDynText(el, key, vars, fallback) {
-  if (!el) return;
-  el.__l10nKey = key; el.__l10nVars = vars || null; el.__l10nFallback = fallback;
-  _dynTextEls.add(el);
-  el.textContent = tVars(key, vars, fallback);
-}
-function refreshDynamicText() {
-  _dynTextEls.forEach((el) => {
-    if (typeof document !== "undefined" && document.contains(el)) {
-      el.textContent = tVars(el.__l10nKey, el.__l10nVars, el.__l10nFallback);
-    } else { _dynTextEls.delete(el); }
-  });
-}
-function applyL10n(el) { const f = (typeof window !== "undefined") && window.__l10nApply; if (f) f(el || document); }
-if (typeof window !== "undefined") window.__competitorOnLangChange = refreshDynamicText;
+// tKey/tVars/setDynText/refreshDynamicText/applyL10n now come from
+// platform/services/localization.js's createL10nBridge(), exposed as
+// window.* by competitor_index.html's module block. Unlike boden/wall/
+// stutzen, this assignment is competitor's real (not shadowed) lang-
+// change hook - competitor has no per-language CSV to reload, so
+// refreshDynamicText genuinely is the whole handler. Wrapped in a
+// closure (not a bare reference) because this line runs at script.js's
+// synchronous top-level parse time, before the deferred module bridge
+// has necessarily set window.refreshDynamicText.
+if (typeof window !== "undefined") window.__competitorOnLangChange = () => window.refreshDynamicText();
 
 const COMMON_MODULES = [
   { key:"A1-A3", code:"A1-A3", title:"Product stage",    desc:"Raw materials, transport and manufacturing.", titleKey:"impact.stage.a1a3", descKey:"impact.desc.a1a3", stdKey:"standards.a1a3", area:"area-a13", tone:"tone-production",   codeClass:"code-production"  },

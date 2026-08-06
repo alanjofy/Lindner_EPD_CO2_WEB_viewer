@@ -453,6 +453,7 @@
   import { DomBinder } from "/platform/localization/dom-binder.js";
   import { toNumber, sumValues } from "/platform/services/numeric.js";
   import { fetchCsv, csvToRows, normalizeText, canonicalHeader, cleanKeyTextPlain, field, parseCsv } from "/platform/services/csv.js";
+  import { wireDynamicReload } from "/platform/services/localization.js";
   window.toNumber = toNumber;
   window.sumValues = sumValues;
   window.fetchCsv = fetchCsv;
@@ -478,10 +479,7 @@
     ]);
     const binder = new DomBinder(L10n);
     binder.bind();
-    window.__l10nApply = (el) => binder.apply(el || document);
-    L10n.on("change", () => { if (window.__rfsOnLangChange) window.__rfsOnLangChange(); });
-    binder.apply(document);
-    if (window.__rfsOnLangChange) window.__rfsOnLangChange();
+    wireDynamicReload(L10n, binder, "rfs");
   });
 </script>
 </body>

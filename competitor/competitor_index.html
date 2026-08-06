@@ -162,6 +162,7 @@
   import { DomBinder } from "/platform/localization/dom-binder.js";
   import { toNumber, sumValues } from "/platform/services/numeric.js";
   import { fetchCsv, csvToRows, normalizeText, canonicalHeader, cleanKeyText, field, parseCsv } from "/platform/services/csv.js";
+  import { createL10nBridge, wireDynamicReload } from "/platform/services/localization.js";
   window.toNumber = toNumber;
   window.sumValues = sumValues;
   window.fetchCsv = fetchCsv;
@@ -171,6 +172,12 @@
   window.cleanKeyText = cleanKeyText;
   window.field = field;
   window.parseCsv = parseCsv;
+  const _l10nBridge = createL10nBridge();
+  window.tKey = _l10nBridge.tKey;
+  window.tVars = _l10nBridge.tVars;
+  window.setDynText = _l10nBridge.setDynText;
+  window.refreshDynamicText = _l10nBridge.refreshDynamicText;
+  window.applyL10n = _l10nBridge.applyL10n;
   boot().then(async ({ L10n }) => {
     await Promise.all([
       L10n.loadNamespace("common"),
@@ -181,10 +188,7 @@
     ]);
     const binder = new DomBinder(L10n);
     binder.bind();
-    window.__l10nApply = (el) => binder.apply(el || document);
-    L10n.on("change", () => { if (window.__competitorOnLangChange) window.__competitorOnLangChange(); });
-    binder.apply(document);
-    if (window.__competitorOnLangChange) window.__competitorOnLangChange();
+    wireDynamicReload(L10n, binder, "competitor");
   });
 </script>
 </body>
