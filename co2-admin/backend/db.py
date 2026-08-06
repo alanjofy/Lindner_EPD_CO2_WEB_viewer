@@ -187,7 +187,12 @@ CREATE TABLE IF NOT EXISTS aria_welcome_chips (
 MODULES_SEED = [
     # id,            name,           output_path,      epd_subfolder,     lca_report_subfolder, image_convention, data_source_type
     ("boden",        "Boden",        "boden/",         "epd/",            "reports/", "family",  "declared"),
-    ("wall",         "Wall",         "wall/",           "report/",         None,       "per-type", "declared"),
+    # epd_subfolder was "report/" - wrong: wall/epd/ holds the real EPD PDFs
+    # (matched from pdf_map.csv's "epd" column), wall/report/ holds a
+    # separate per-product LCA report (types.csv's "lca" column) - same
+    # two-document split as Boden, confirmed against the real folders and
+    # wall/script.js's own buildPath("epd", ...) / buildPath("report", ...) calls.
+    ("wall",         "Wall",         "wall/",           "epd/",            "report/", "per-type", "declared"),
     ("ceiling",      "Ceiling",      "ceiling/",        "lca-specific/",   None,       "family",  "declared"),
     ("clean-room",   "Clean Room",   "clean-room/",     "lca-specific/",   None,       "per-type", "declared"),
     ("stutzen",      "Stutzen",      "stutzen/",        "report/",         None,       "family",  "modeled"),
@@ -215,12 +220,19 @@ def _seed_modules(conn: sqlite3.Connection):
            VALUES (?, ?, ?, ?, ?, ?, ?)""",
         MODULES_SEED,
     )
-    # INSERT OR IGNORE is a no-op on a row that already exists (e.g. an
-    # admin.db created before lca_report_subfolder existed) - backfill it
-    # explicitly so modules with this convention don't stay NULL forever.
+    # MODULES_SEED is static platform reference config, not admin-editable
+    # data (see the docstring above) - unlike product data, it's always
+    # safe to resync an existing row to the current MODULES_SEED values.
+    # INSERT OR IGNORE alone only helps a module that didn't exist yet;
+    # this UPDATE is what lets a correction to MODULES_SEED (e.g. wall's
+    # epd_subfolder/lca_report_subfolder fix) actually reach an admin.db
+    # that already had the old, wrong values.
     conn.executemany(
-        "UPDATE modules SET lca_report_subfolder = ? WHERE id = ? AND lca_report_subfolder IS NULL",
-        [(row[4], row[0]) for row in MODULES_SEED if row[4] is not None],
+        """UPDATE modules SET name = ?, output_path = ?, epd_subfolder = ?,
+               lca_report_subfolder = ?, image_convention = ?, data_source_type = ?
+           WHERE id = ?""",
+        [(name, output_path, epd_subfolder, lca_report_subfolder, image_convention, data_source_type, module_id)
+         for module_id, name, output_path, epd_subfolder, lca_report_subfolder, image_convention, data_source_type in MODULES_SEED],
     )
 
 

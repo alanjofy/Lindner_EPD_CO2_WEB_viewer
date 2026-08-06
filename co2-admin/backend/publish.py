@@ -657,10 +657,193 @@ CEILING_CSV_NAMES = (
 )
 
 
+# Wall's identity is 2-level (type=family, product=type - genuinely no
+# 3rd dimension, unlike Boden/Ceiling), matching Clean Room, but its impact
+# columns are Boden's exact shape (A1-A3/A4/A5 fixed, C1/C2/C3/C4/D vary by
+# up to 3 scenario positions) split across two files: types.csv (identity +
+# scenario names + Grammage/dU/Layer-thickness + the "lca" per-product
+# report PDF + per-type "image") and results.csv (impacts only, keyed by
+# "product" alone - unambiguous, no family collision in the real data).
+# pdf_map.csv holds the real EPD PDF (shared across several products, e.g.
+# one EPD for 6 different Glass-partition-wall products) - the same dual-
+# PDF-kind split as Boden's epd.csv/pdf_map.csv, just with the two files'
+# roles swapped in naming (see db.MODULES_SEED's wall row fix above).
+WALL_TYPES_HEADER = [
+    "type", "product", "Scenario 1", "Scenario 2", "Scenario 3", "lca",
+    "Grammage  (kg/m2)", "dU (m2)", "Layer thickness (mm) ", "image",
+]
+WALL_RESULTS_HEADER = [
+    "product",
+    "A1-A3", " A4 ", "A5 ",
+    "C1 ", "C1/1 ", "C1/2",
+    "C2 ", "C2/1 ", "C2/2",
+    "C3 ", "C3/1 ", "C3/2",
+    "C4 ", "C4/1", "C4/2",
+    " D ", "D/1", "D/2",
+    "(A1-C4)", "(A1-C4)/1", "(A1-C4)/2",
+]
+WALL_PDF_MAP_HEADER = ["product", "epd"]
+_WALL_IMPACT_COLUMNS = _BODEN_IMPACT_COLUMNS  # identical shape/split
+
+
+def _wall_publish_set(module_id: str):
+    conn = db.get_connection()
+    try:
+        families = conn.execute(
+            """SELECT id, slug FROM product_families
+               WHERE module_id = ? AND status = 'published' ORDER BY id""",
+            (module_id,),
+        ).fetchall()
+
+        def asset_filename(asset_id):
+            if not asset_id:
+                return ""
+            row = conn.execute("SELECT filename FROM media_assets WHERE id = ?", (asset_id,)).fetchone()
+            return row["filename"] if row else ""
+
+        types_rows, results_rows, pdf_map_rows = [], [], []
+        scenario_info_rows = {lang: [] for lang in LANGUAGES}
+        module_info_rows = {lang: [] for lang in LANGUAGES}
+
+        for fam in families:
+            types = conn.execute(
+                """SELECT * FROM product_types
+                   WHERE family_id = ? AND status = 'published' ORDER BY id""",
+                (fam["id"],),
+            ).fetchall()
+
+            for pt in types:
+                scenarios = conn.execute(
+                    """SELECT * FROM scenarios
+                       WHERE product_type_id = ? AND status = 'published' ORDER BY position""",
+                    (pt["id"],),
+                ).fetchall()
+                by_position = {s["position"]: s for s in scenarios}
+
+                def impacts_for(position):
+                    s = by_position.get(position)
+                    if not s:
+                        return {}
+                    rows = conn.execute(
+                        "SELECT module_code, value FROM impact_records WHERE scenario_id = ?",
+                        (s["id"],),
+                    ).fetchall()
+                    return {r["module_code"]: r["value"] for r in rows}
+
+                impacts_by_position = {pos: impacts_for(pos) for pos in (1, 2, 3)}
+
+                types_rows.append([
+                    fam["slug"], pt["slug"],
+                    by_position[1]["name"] if 1 in by_position else "",
+                    by_position[2]["name"] if 2 in by_position else "",
+                    by_position[3]["name"] if 3 in by_position else "",
+                    asset_filename(pt["lca_report_asset_id"]),
+                    _fmt_number(pt["density"]), pt["declared_unit"], _fmt_number(pt["layer_thickness"]),
+                    asset_filename(pt["image_asset_id"]),
+                ])
+
+                results_row = [pt["slug"]]
+                totals = {1: [], 2: [], 3: []}
+                for code in EN15804_MODULES:
+                    base_col, pos2_col, pos3_col = _WALL_IMPACT_COLUMNS[code]
+                    value1 = impacts_by_position[1].get(code)
+                    results_row.append(_fmt_number(value1))
+                    if pos2_col is None and pos3_col is None:
+                        if code != "D":
+                            for pos in (1, 2, 3):
+                                totals[pos].append(value1)
+                        continue
+                    if code != "D":
+                        totals[1].append(value1)
+                    if pos2_col is not None:
+                        value2 = impacts_by_position[2].get(code)
+                        results_row.append(_fmt_number(value2))
+                        if code != "D":
+                            totals[2].append(value2)
+                    if pos3_col is not None:
+                        value3 = impacts_by_position[3].get(code)
+                        results_row.append(_fmt_number(value3))
+                        if code != "D":
+                            totals[3].append(value3)
+                for pos in (1, 2, 3):
+                    if pos not in by_position or any(v is None for v in totals[pos]):
+                        results_row.append("")
+                    else:
+                        results_row.append(_fmt_number(round(sum(totals[pos]), 6)))
+                results_rows.append(results_row)
+
+                epd_row = conn.execute(
+                    """SELECT ma.filename FROM epd_product_links epl
+                       JOIN epd_documents ed ON ed.id = epl.epd_document_id
+                       JOIN media_assets ma ON ma.id = ed.media_asset_id
+                       WHERE epl.product_type_id = ? LIMIT 1""",
+                    (pt["id"],),
+                ).fetchone()
+                if epd_row:
+                    pdf_map_rows.append([pt["slug"], epd_row["filename"]])
+
+                for s in scenarios:
+                    for lang in LANGUAGES:
+                        i18n = conn.execute(
+                            "SELECT name, description FROM scenario_i18n WHERE scenario_id = ? AND lang = ?",
+                            (s["id"], lang),
+                        ).fetchone()
+                        if i18n and (i18n["name"] or i18n["description"]):
+                            display_name = i18n["name"] or s["name"]
+                            description = i18n["description"] or ""
+                            scenario_info_rows[lang].append([pt["slug"], str(s["position"]), display_name, description])
+
+                mod_descs = conn.execute(
+                    "SELECT * FROM module_descriptions WHERE product_type_id = ? ORDER BY id",
+                    (pt["id"],),
+                ).fetchall()
+                for md in mod_descs:
+                    for lang in LANGUAGES:
+                        i18n = conn.execute(
+                            "SELECT * FROM module_descriptions_i18n WHERE module_description_id = ? AND lang = ?",
+                            (md["id"], lang),
+                        ).fetchone()
+                        if not i18n:
+                            continue
+                        module_info_rows[lang].append([
+                            pt["slug"], md["module_code"],
+                            i18n["general"] or "", i18n["a1"] or "", i18n["a2"] or "", i18n["a3"] or "",
+                            i18n["s1"] or "", i18n["s2"] or "", i18n["s3"] or "",
+                        ])
+
+        files = {
+            "types.csv": (WALL_TYPES_HEADER, types_rows),
+            "results.csv": (WALL_RESULTS_HEADER, results_rows),
+            "pdf_map.csv": (WALL_PDF_MAP_HEADER, pdf_map_rows),
+            "scenario_info_en.csv": (SCENARIO_INFO_HEADER, scenario_info_rows["en"]),
+            "scenario_info_de.csv": (SCENARIO_INFO_HEADER, scenario_info_rows["de"]),
+            "module_info_en.csv": (MODULE_INFO_HEADER, module_info_rows["en"]),
+            "module_info_de.csv": (MODULE_INFO_HEADER, module_info_rows["de"]),
+        }
+        summary = (
+            f"{len(types_rows)} product(s), "
+            f"{len(scenario_info_rows['en'])} scenario description(s) (EN)"
+            + (f" / {len(scenario_info_rows['de'])} (DE)" if scenario_info_rows['de'] else "")
+            + f", {len(module_info_rows['en'])} module description(s) (EN)"
+            + (f" / {len(module_info_rows['de'])} (DE)" if module_info_rows['de'] else "")
+        )
+        return files, summary
+    finally:
+        conn.close()
+
+
+WALL_CSV_NAMES = (
+    "types.csv", "results.csv", "pdf_map.csv",
+    "scenario_info_en.csv", "scenario_info_de.csv",
+    "module_info_en.csv", "module_info_de.csv",
+)
+
+
 MODULE_FILE_BUILDERS = {
     "clean-room": _clean_room_publish_set,
     "boden": _boden_publish_set,
     "ceiling": _ceiling_publish_set,
+    "wall": _wall_publish_set,
 }
 
 # module_id -> the filenames that module's builder produces, so routes that
@@ -670,6 +853,7 @@ MODULE_CSV_NAMES = {
     "clean-room": GENERATED_CSV_NAMES,
     "boden": BODEN_CSV_NAMES,
     "ceiling": CEILING_CSV_NAMES,
+    "wall": WALL_CSV_NAMES,
 }
 
 
