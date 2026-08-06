@@ -1413,9 +1413,8 @@ const CMP_EOL_MODULES = [
     area: "area-c4", tone: "tone-endlife", codeClass: "code-endlife" }
 ];
 
-function cmpImpactCol(base, id) {
-  return id === 1 ? base : `${base}/${id - 1}`;
-}
+// cmpImpactCol now comes from platform/services/comparison.js,
+// exposed as window.cmpImpactCol by index.html's module block.
 
 function toggleCompetitorPanel(open) {
   const cmpBtn = document.getElementById("competitorTabBtn");
@@ -1493,19 +1492,8 @@ async function initEmbeddedCompetitor() {
   cmpDom.productVariantSelect.addEventListener("change", onCmpVariantChange);
 }
 
-function cmpSetOpts(sel, items, placeholder, enabled) {
-  sel.innerHTML = "";
-  const blank = document.createElement("option");
-  blank.value = "";
-  blank.textContent = placeholder;
-  sel.appendChild(blank);
-  items.forEach(item => {
-    const o = document.createElement("option");
-    o.value = o.textContent = item;
-    sel.appendChild(o);
-  });
-  sel.disabled = !enabled;
-}
+// cmpSetOpts now comes from platform/services/comparison.js,
+// exposed as window.cmpSetOpts by index.html's module block.
 
 function onCmpFamilyChange() {
   const fam = cmpDom.productFamilySelect.value;
