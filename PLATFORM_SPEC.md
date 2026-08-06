@@ -56,9 +56,10 @@ Lifecycle order (fixed, generic, no module knowledge inside it):
 1. **CONFIGURE** — load config, nothing module-specific.
 2. **REGISTER** — modules/services register themselves via `registry.add()` /
    `services.register()`. No side effects yet.
-3. **INIT_SERVICES** — each registered service's `init()` runs.
-4. **INIT_MODULES** — each registered adapter's `init()` runs (see 2.5).
-5. **READY** — `bus.emit("platform:ready")`.
+3. **INIT_MODULES** — each registered adapter's `init()` runs (see 2.6).
+   Services stay lazy (`ServiceContainer#get` instantiates on first use) so
+   there is no separate eager service-init pass.
+4. **READY** — `bus.emit("platform:ready")`.
 
 ### 2.2 Module Registry (`platform/core/module-registry.js`)
 
