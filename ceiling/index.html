@@ -365,8 +365,20 @@
   import { boot } from "/platform/localization/boot.js";
   import { DomBinder } from "/platform/localization/dom-binder.js";
   import { toNumber, sumValues } from "/platform/services/numeric.js";
+  import { fetchCsv, csvToRows, normalizeText, canonicalHeader, cleanKeyText, field, parseCsvUniqueHeaders, buildUniqueHeaders } from "/platform/services/csv.js";
   window.toNumber = toNumber;
   window.sumValues = sumValues;
+  // ceiling's own headers can repeat, so it always parsed with the
+  // uniqueHeaders variant - preserve that exactly (its fetchCsv() call
+  // sites never pass a 2nd arg, so the default matters here).
+  window.fetchCsv = (path) => fetchCsv(path, parseCsvUniqueHeaders);
+  window.csvToRows = csvToRows;
+  window.normalizeText = normalizeText;
+  window.canonicalHeader = canonicalHeader;
+  window.cleanKeyText = cleanKeyText;
+  window.field = field;
+  window.parseCsv = parseCsvUniqueHeaders;
+  window.buildUniqueHeaders = buildUniqueHeaders;
   boot().then(async ({ L10n }) => {
     await Promise.all([
       L10n.loadNamespace("common"),

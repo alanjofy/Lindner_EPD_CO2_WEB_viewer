@@ -137,39 +137,9 @@ async function loadData() {
   }
 }
 
-async function fetchCsv(path) {
-  const res = await fetch(path);
-  if (!res.ok) throw new Error("Failed to load " + path);
-  return parseCsv(await res.text());
-}
-
-function parseCsv(text) {
-  const rows = csvToRows(text.replace(/^\uFEFF/, ""));
-  if (!rows.length) return [];
-  const headers = rows[0].map(canonicalHeader);
-  return rows.slice(1).filter(r => r.some(c => normalizeText(c) !== ""))
-    .map(r => { const o = {}; headers.forEach((h,i) => { o[h] = normalizeText(r[i]??""); }); return o; });
-}
-
-function csvToRows(text) {
-  const rows=[]; let row=[],cell="",inQ=false;
-  for (let i=0;i<text.length;i++) {
-    const ch=text[i],nx=text[i+1];
-    if (ch==='"') { inQ&&nx==='"'?(cell+='"',i++):(inQ=!inQ); }
-    else if (ch===","&&!inQ) { row.push(cell); cell=""; }
-    else if ((ch==="\n"||ch==="\r")&&!inQ) {
-      if (ch==="\r"&&nx==="\n") i++;
-      row.push(cell); rows.push(row); row=[]; cell="";
-    } else { cell+=ch; }
-  }
-  if (cell.length||row.length) { row.push(cell); rows.push(row); }
-  return rows;
-}
-
-function normalizeText(v) { return String(v??"").normalize("NFKC").replace(/\u00A0/g," ").replace(/\s+/g," ").trim(); }
-function cleanKeyText(v)   { return normalizeText(v).toLowerCase().replace(/[®™]/g,"").replace(/\s+/g," ").trim(); }
-function canonicalHeader(v){ return normalizeText(v).toLowerCase().replace(/\s+/g,""); }
-function field(rec,key)    { return rec?.[canonicalHeader(key)]??""; }
+// fetchCsv/csvToRows/normalizeText/canonicalHeader/cleanKeyText/field/
+// parseCsv now come from platform/services/csv.js, exposed as window.*
+// by competitor_index.html's module block.
 // toNumber/sumValues now come from platform/services/numeric.js, exposed
 // as window.toNumber/window.sumValues by competitor_index.html's module
 // block (loaded before DOMContentLoaded, same bridge pattern as L10n).

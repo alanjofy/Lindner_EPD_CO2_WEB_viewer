@@ -452,8 +452,18 @@
   import { boot } from "/platform/localization/boot.js";
   import { DomBinder } from "/platform/localization/dom-binder.js";
   import { toNumber, sumValues } from "/platform/services/numeric.js";
+  import { fetchCsv, csvToRows, normalizeText, canonicalHeader, cleanKeyTextPlain, field, parseCsv } from "/platform/services/csv.js";
   window.toNumber = toNumber;
   window.sumValues = sumValues;
+  window.fetchCsv = fetchCsv;
+  window.csvToRows = csvToRows;
+  window.normalizeText = normalizeText;
+  window.canonicalHeader = canonicalHeader;
+  // raised-floor-system never strips (R)/(TM) when matching, same as
+  // stutzen - wired to cleanKeyTextPlain to preserve that exactly.
+  window.cleanKeyText = cleanKeyTextPlain;
+  window.field = field;
+  window.parseCsv = parseCsv;
   boot().then(async ({ L10n }) => {
     await Promise.all([
       L10n.loadNamespace("common"),
