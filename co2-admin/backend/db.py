@@ -140,11 +140,23 @@ CREATE TABLE IF NOT EXISTS epd_product_links (
 CREATE TABLE IF NOT EXISTS competitor_products (
     id               INTEGER PRIMARY KEY,
     family_id        INTEGER NOT NULL REFERENCES product_families(id),
+    product_family   TEXT,
     competitor_brand TEXT NOT NULL,
     product_name     TEXT NOT NULL,
     declared_unit    TEXT NOT NULL,
     layer_thickness  NUMERIC,
     density          NUMERIC,
+    scenario_1_name  TEXT,
+    scenario_2_name  TEXT,
+    scenario_3_name  TEXT,
+    epd_pdf_filename    TEXT,
+    epd_issue_date      TEXT,
+    epd_valid_to        TEXT,
+    image_filename      TEXT,
+    lca_report_filename TEXT,
+    a1c4_total_1     NUMERIC,
+    a1c4_total_2     NUMERIC,
+    a1c4_total_3     NUMERIC,
     status           TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','published'))
 );
 
@@ -281,6 +293,33 @@ def _migrate_schema(conn: sqlite3.Connection) -> None:
         pass  # column already exists
     _migrate_media_kind_check(conn)
     _migrate_product_type_unique(conn)
+    # Competitor: publish-only for now (no CRUD/UI yet, see the module
+    # rollout notes) - plain pass-through text columns rather than the
+    # media_assets/epd_documents machinery, since none of the competitor
+    # brand PDFs/images exist on disk yet to register. product_family
+    # holds the CSV's own second identity level (division is the family;
+    # competitor_products has no room for a 3rd level otherwise).
+    # Scenario names are stored flat (no scenarios/scenario_i18n table
+    # involvement) - competitor entries have no narrative descriptions,
+    # only names, so the full scenario/i18n apparatus would be unused.
+    for column, ddl in (
+        ("product_family", "TEXT"),
+        ("scenario_1_name", "TEXT"), ("scenario_2_name", "TEXT"), ("scenario_3_name", "TEXT"),
+        ("epd_pdf_filename", "TEXT"), ("epd_issue_date", "TEXT"), ("epd_valid_to", "TEXT"),
+        ("image_filename", "TEXT"), ("lca_report_filename", "TEXT"),
+        # (A1-C4) is stored verbatim from the source, not derived by
+        # summing the 7 modules at publish time: for ~12 rows the source's
+        # own total doesn't match a standard EN15804 A1-A3+A4+A5+C1+C2+C3+C4
+        # sum by far more than rounding noise (up to ~50% off), and
+        # competitor_script.js reads this column directly (not client-side
+        # recomputed) - re-deriving it would silently change a declared
+        # environmental figure without knowing the source's own method.
+        ("a1c4_total_1", "NUMERIC"), ("a1c4_total_2", "NUMERIC"), ("a1c4_total_3", "NUMERIC"),
+    ):
+        try:
+            conn.execute(f"ALTER TABLE competitor_products ADD COLUMN {column} {ddl}")
+        except sqlite3.OperationalError:
+            pass  # column already exists
 
 
 def _migrate_media_kind_check(conn: sqlite3.Connection) -> None:

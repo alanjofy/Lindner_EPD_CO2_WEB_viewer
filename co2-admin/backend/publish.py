@@ -967,12 +967,139 @@ STUTZEN_CSV_NAMES = (
 )
 
 
+# Competitor is publish-only for now (see the module rollout notes - no
+# CRUD/UI, plain pass-through columns on competitor_products instead of
+# the media_assets/scenarios machinery every other module uses). A single
+# shared cross-module comparison dataset, not owned by one product
+# catalog: "division" is the family (Floor Panels/Floor Pedestals/Metal
+# Ceilings/Partition Wall Systems, corresponding to Boden/Stutzen/Ceiling/
+# Wall respectively), "competitor" is the brand. Same Boden-shaped impact
+# columns (A1-A3/A4/A5 fixed, C1/C2/C3/C4/D vary by up to 3 positions),
+# split the same way: competitor_product.csv (identity + scenario names +
+# Layer thickness/Density/declared unit) and floor_comparison_impacts.csv
+# (impacts only, plus a "No of scenarios" column absent everywhere else -
+# a simple count of populated Scenario N names).
+COMPETITOR_PRODUCT_HEADER = [
+    "division", "product_family", "competitor", "productvariant_comparable",
+    "Layer thickness", "Density", "declared unit",
+    "Scenario 1", "Scenario 2", "Scenario 3",
+]
+COMPETITOR_IMPACTS_HEADER = [
+    "division", "product_family", "producttype_comparable", "productvariant_comparable",
+    "Scenario 1", "Scenario 2", "Scenario 3", "No of scenarios",
+    "A1-A3", " A4 ", "A5 ",
+    "C1 ", "C1/1 ", "C1/2",
+    "C2 ", "C2/1 ", "C2/2",
+    "C3 ", "C3/1 ", "C3/2",
+    "C4 ", "C4/1", "C4/2",
+    " D ", "D/1", "D/2",
+    "(A1-C4)", "(A1-C4)/1", "(A1-C4)/2",
+]
+COMPETITOR_EPD_HEADER = ["division", "product_family", "competitor", "epd", "Issue date", "Valid to", "image"]
+COMPETITOR_PDF_MAP_HEADER = ["division", "product_family", "competitor", "productvariant_comparable", "pdf"]
+_COMPETITOR_IMPACT_COLUMNS = _BODEN_IMPACT_COLUMNS  # identical shape/split
+
+
+def _competitor_publish_set(module_id: str):
+    conn = db.get_connection()
+    try:
+        families = conn.execute(
+            """SELECT id, slug FROM product_families
+               WHERE module_id = ? AND status = 'published' ORDER BY id""",
+            (module_id,),
+        ).fetchall()
+
+        product_rows, impacts_rows, pdf_map_rows = [], [], []
+        # competitor_epd.csv is scoped per (division, product_family,
+        # competitor) brand-group, not per individual product - 25 real
+        # rows cover 29 products (several variants share one EPD) -
+        # dedupe by that key instead of emitting once per product.
+        epd_seen = {}
+
+        for fam in families:
+            products = conn.execute(
+                """SELECT * FROM competitor_products
+                   WHERE family_id = ? AND status = 'published' ORDER BY id""",
+                (fam["id"],),
+            ).fetchall()
+
+            for cp in products:
+                scenario_names = [cp["scenario_1_name"], cp["scenario_2_name"], cp["scenario_3_name"]]
+                product_rows.append([
+                    fam["slug"], cp["product_family"], cp["competitor_brand"], cp["product_name"],
+                    _fmt_number(cp["layer_thickness"]), _fmt_number(cp["density"]), cp["declared_unit"],
+                    scenario_names[0] or "", scenario_names[1] or "", scenario_names[2] or "",
+                ])
+
+                impacts_by_position = {}
+                for pos in (1, 2, 3):
+                    rows = conn.execute(
+                        "SELECT module_code, value FROM competitor_impact_records WHERE competitor_product_id = ? AND scenario_position = ?",
+                        (cp["id"], pos),
+                    ).fetchall()
+                    impacts_by_position[pos] = {r["module_code"]: r["value"] for r in rows}
+
+                impacts_row = [fam["slug"], cp["product_family"], cp["competitor_brand"], cp["product_name"]]
+                impacts_row += [scenario_names[0] or "", scenario_names[1] or "", scenario_names[2] or ""]
+                impacts_row.append(str(sum(1 for n in scenario_names if n)))
+                for code in EN15804_MODULES:
+                    base_col, pos2_col, pos3_col = _COMPETITOR_IMPACT_COLUMNS[code]
+                    impacts_row.append(_fmt_number(impacts_by_position[1].get(code)))
+                    if pos2_col is None and pos3_col is None:
+                        continue
+                    if pos2_col is not None:
+                        impacts_row.append(_fmt_number(impacts_by_position[2].get(code)))
+                    if pos3_col is not None:
+                        impacts_row.append(_fmt_number(impacts_by_position[3].get(code)))
+                # (A1-C4) stored verbatim from the source, not re-derived -
+                # see db.py's a1c4_total_1/2/3 comment for why.
+                a1c4_totals = [cp["a1c4_total_1"], cp["a1c4_total_2"], cp["a1c4_total_3"]]
+                for pos in (1, 2, 3):
+                    if not scenario_names[pos - 1]:
+                        impacts_row.append("")
+                    else:
+                        impacts_row.append(_fmt_number(a1c4_totals[pos - 1]))
+                impacts_rows.append(impacts_row)
+
+                if cp["epd_pdf_filename"]:
+                    epd_key = (fam["slug"], cp["product_family"], cp["competitor_brand"])
+                    if epd_key not in epd_seen:
+                        epd_seen[epd_key] = [
+                            fam["slug"], cp["product_family"], cp["competitor_brand"],
+                            cp["epd_pdf_filename"], cp["epd_issue_date"] or "", cp["epd_valid_to"] or "",
+                            cp["image_filename"] or "",
+                        ]
+                if cp["lca_report_filename"]:
+                    pdf_map_rows.append([
+                        fam["slug"], cp["product_family"], cp["competitor_brand"], cp["product_name"],
+                        cp["lca_report_filename"],
+                    ])
+
+        files = {
+            "competitor_product.csv": (COMPETITOR_PRODUCT_HEADER, product_rows),
+            "floor_comparison_impacts.csv": (COMPETITOR_IMPACTS_HEADER, impacts_rows),
+            "competitor_epd.csv": (COMPETITOR_EPD_HEADER, list(epd_seen.values())),
+            "competitor_pdf_map.csv": (COMPETITOR_PDF_MAP_HEADER, pdf_map_rows),
+        }
+        summary = f"{len(product_rows)} competitor product(s) across {len(families)} division(s)"
+        return files, summary
+    finally:
+        conn.close()
+
+
+COMPETITOR_CSV_NAMES = (
+    "competitor_product.csv", "floor_comparison_impacts.csv",
+    "competitor_epd.csv", "competitor_pdf_map.csv",
+)
+
+
 MODULE_FILE_BUILDERS = {
     "clean-room": _clean_room_publish_set,
     "boden": _boden_publish_set,
     "ceiling": _ceiling_publish_set,
     "wall": _wall_publish_set,
     "stutzen": _stutzen_publish_set,
+    "competitor": _competitor_publish_set,
 }
 
 # module_id -> the filenames that module's builder produces, so routes that
@@ -984,6 +1111,7 @@ MODULE_CSV_NAMES = {
     "ceiling": CEILING_CSV_NAMES,
     "wall": WALL_CSV_NAMES,
     "stutzen": STUTZEN_CSV_NAMES,
+    "competitor": COMPETITOR_CSV_NAMES,
 }
 
 
