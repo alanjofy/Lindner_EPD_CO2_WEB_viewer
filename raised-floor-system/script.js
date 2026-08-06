@@ -208,14 +208,19 @@ function applyL10n(el) {
    ──────────────────────────────────────────────────────────────────── */
 
 async function loadData() {
+  // Narrative content (scenario_info/module_info) is published one file
+  // per language - same convention as boden/wall/ceiling/stutzen/clean-room/
+  // other. window.CO2Lang.activeLang() (platform/localization/
+  // csv-language.js) is the one shared place every module resolves this.
+  const lang = window.CO2Lang.activeLang();
   try {
     const [products, impacts, epds, pdfMap, scenarioInfo, moduleInfo, pedestalRows] = await Promise.all([
       fetchCsv("../boden/product.csv"),
       fetchCsv("../boden/impacts.csv"),
       fetchCsv("../boden/epd.csv"),
       fetchCsv("../boden/pdf_map.csv"),
-      fetchCsv("../boden/scenario_info.csv").catch(() => []),
-      fetchCsv("../boden/module_info.csv").catch(() => []),
+      fetchCsv(`../boden/scenario_info_${lang}.csv`).catch(() => []),
+      fetchCsv(`../boden/module_info_${lang}.csv`).catch(() => []),
       fetchCsv("../stutzen/typesTable.csv")
     ]);
     state.floor.products = products;
@@ -705,12 +710,12 @@ function renderScenarios(ctx, scenarios) {
   ctx.dom.scenarioList.classList.remove("empty-grid");
   ctx.dom.scenarioList.innerHTML = scenarios.map((scenario) => {
     const active = ctx.state.selectedScenarios.includes(scenario.id);
-    const hasInfo = !!getScenarioInfo(scenarioInfoRows, productType, scenario.name);
+    const hasInfo = !!getScenarioInfo(scenarioInfoRows, productType, scenario.id);
     return `
       <div class="scenario-info-card ${active ? "selected" : ""}">
         <div class="scenario-title-row">
           <div class="scenario-name">${scenario.name}</div>
-          ${hasInfo ? `<button class="info-icon-btn" data-scenario-name="${escapeHtml(scenario.name)}" data-product-type="${escapeHtml(productType)}" aria-label="Learn more about this scenario" data-i18n-attr="aria-label:boden.info.learn_more">
+          ${hasInfo ? `<button class="info-icon-btn" data-scenario-id="${scenario.id}" data-scenario-name="${escapeHtml(scenario.name)}" data-product-type="${escapeHtml(productType)}" aria-label="Learn more about this scenario" data-i18n-attr="aria-label:boden.info.learn_more">
             <svg viewBox="0 0 20 20" fill="none" width="16" height="16"><circle cx="10" cy="10" r="9" stroke="currentColor" stroke-width="1.6"/><text x="10" y="14.5" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor" font-family="Helvetica,Arial,sans-serif">i</text></svg>
           </button>` : ""}
         </div>
@@ -718,13 +723,14 @@ function renderScenarios(ctx, scenarios) {
   }).join("");
 
   applyL10n(ctx.dom.scenarioList);
-  ctx.dom.scenarioList.querySelectorAll(".info-icon-btn[data-scenario-name]").forEach(btn => {
+  ctx.dom.scenarioList.querySelectorAll(".info-icon-btn[data-scenario-id]").forEach(btn => {
     btn.addEventListener("click", e => {
       e.stopPropagation();
+      const scenarioId = Number(btn.dataset.scenarioId);
       const name = btn.dataset.scenarioName;
       const pType = btn.dataset.productType;
-      const desc = getScenarioInfo(scenarioInfoRows, pType, name);
-      const scenario = scenarios.find(s => s.name === name);
+      const desc = getScenarioInfo(scenarioInfoRows, pType, scenarioId);
+      const scenario = scenarios.find(s => s.id === scenarioId);
       if (desc) {
         openInfoPopup(name, scenario ? getScenarioEmoji(scenario.name) : "i", "info-badge-scenario", `<p>${desc}</p>`);
       }
@@ -845,7 +851,7 @@ function bindResultToggleEvents(ctx, combined, scenarios) {
         if (isScenarioSpecific && activeScenarios.length > 0) {
           body = activeScenarios.map((s) => {
             const origIdx = scenarios.findIndex(sc => sc.id === s.id) + 1;
-            const d = getModuleInfo(productType, module, origIdx) || getModuleInfo(productType, module, 0) || "";
+            const d = getModuleInfo(moduleInfoRows, productType, module, origIdx) || getModuleInfo(moduleInfoRows, productType, module, 0) || "";
             return d ? `<div class="popup-scenario-row">
               <span class="popup-scenario-label">${s.name}</span>
               <p class="popup-scenario-desc">${d}</p>
@@ -1731,10 +1737,16 @@ function closeInfoPopup() {
   overlay.classList.remove("open");
 }
 
-function getScenarioInfo(rows, productType, scenarioName) {
+// Matched by position, not scenario_name - scenario_name is the one
+// column scenario_info_<lang>.csv translates (e.g. "Reuse" vs
+// "Wiederverwendung" for the same scenario), so it can never be a safe
+// lookup key across languages. position is the identity products.csv
+// actually establishes (Scenario 1/Scenario 2 columns) - same fix and
+// same reasoning as clean-room/script.js's getScenarioInfoRow.
+function getScenarioInfo(rows, productType, position) {
   const row = rows.find(r =>
     cleanKeyText(field(r, "producttype")) === cleanKeyText(productType) &&
-    cleanKeyText(field(r, "scenario_name")) === cleanKeyText(scenarioName)
+    String(field(r, "position")) === String(position)
   );
   return row ? field(row, "description") : null;
 }
@@ -1839,7 +1851,7 @@ async function exportPdf() {
     // (which has no A1-A3/A4/A5 columns at all).
     getFixed: (col) => getCombinedValue(combined, selected[0]?.id, col),
     buildModGroups: () => buildModuleChartGroups(combined, selected),
-    getScenarioDesc: (s) => getScenarioInfo(prodType, s.name) || "",
+    getScenarioDesc: (s) => getScenarioInfo(state.floor.scenarioInfo, prodType, s.id) || "",
     filename: `CarbonReport_RaisedFloorSystem_${(prodType || "system").replace(/\s+/g, "_")}_${today.replace(/\s/g, "")}.pdf`
   });
 }

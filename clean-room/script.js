@@ -229,6 +229,15 @@ async function loadData() {
   }
 }
 
+// index.html's L10n boot calls this on every language switch (and once
+// right after boot resolves) - reloads scenario_info_<lang>.csv/
+// module_info_<lang>.csv so the next description lookup uses the new
+// language. getScenarioInfo()/getModuleInfo() read state.scenarioInfo/
+// state.moduleInfo on demand, so refreshing the state is enough; no
+// forced re-render of already-open panels - same pattern as boden/wall/
+// stutzen/other.
+window.__cleanroomOnLangChange = function () { loadData(); };
+
 // fetchCsv/csvToRows/normalizeText/canonicalHeader/cleanKeyText/field/
 // parseCsv/buildUniqueHeaders now come from platform/services/csv.js
 // (clean-room uses the uniqueHeaders parser + occurrence-aware field),

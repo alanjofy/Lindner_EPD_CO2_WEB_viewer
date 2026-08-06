@@ -390,6 +390,8 @@
       L10n.loadNamespace("cleanroom"),
     ]);
     new DomBinder(L10n).bind();
+    L10n.on("change", () => { if (window.__cleanroomOnLangChange) window.__cleanroomOnLangChange(); });
+    if (window.__cleanroomOnLangChange) window.__cleanroomOnLangChange();
   });
 </script>
 
