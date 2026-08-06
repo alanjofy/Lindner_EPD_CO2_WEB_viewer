@@ -1233,63 +1233,8 @@ function buildModuleChartGroups(impact, selectedScenarios) {
 
   return groups.filter(g => g.bars.length > 0);
 }
-function getChartScale(groups) {
-  const values = groups
-    .flatMap((group) => group.bars.map((bar) => bar.value))
-    .filter((value) => value !== null);
-
-  const positives = values.filter((value) => value > 0);
-  const negatives = values.filter((value) => value < 0).map((value) => Math.abs(value));
-
-  const rawMaxPositive = positives.length ? Math.max(...positives) : 0;
-  const rawMaxNegative = negatives.length ? Math.max(...negatives) : 0;
-
-  const paddingFactor = 1.08;
-  const maxPositive = rawMaxPositive * paddingFactor;
-  const maxNegative = rawMaxNegative * paddingFactor;
-
-  if (rawMaxPositive === 0 && rawMaxNegative === 0) {
-    return {
-      maxPositive: 1,
-      maxNegative: 0,
-      positiveZone: 100,
-      negativeZone: 0,
-      zeroBottom: 0
-    };
-  }
-
-  if (rawMaxNegative === 0) {
-    return {
-      maxPositive: maxPositive || 1,
-      maxNegative: 0,
-      positiveZone: 100,
-      negativeZone: 0,
-      zeroBottom: 0
-    };
-  }
-
-  if (rawMaxPositive === 0) {
-    return {
-      maxPositive: 0,
-      maxNegative: maxNegative || 1,
-      positiveZone: 0,
-      negativeZone: 100,
-      zeroBottom: 100
-    };
-  }
-
-  const total = maxPositive + maxNegative;
-  const positiveZone = (maxPositive / total) * 100;
-  const negativeZone = (maxNegative / total) * 100;
-
-  return {
-    maxPositive,
-    maxNegative,
-    positiveZone,
-    negativeZone,
-    zeroBottom: negativeZone
-  };
-}
+// getChartScale now comes from platform/services/chart.js,
+// exposed as window.getChartScale by index.html's module block.
 
 
 
@@ -1338,29 +1283,12 @@ function createModuleChartBar(group, bar, scale, barIndex) {
   `;
 }
 
-function renderModuleChartLegend(selectedScenarios) {
-  if (!selectedScenarios.length) return "";
+// renderModuleChartLegend now comes from platform/services/chart.js,
+// exposed as window.renderModuleChartLegend by index.html's module
+// block.
 
-  return `
-    <div class="module-chart-legend">
-      ${selectedScenarios
-        .map(
-          (scenario, index) => `
-            <div class="module-legend-chip">
-              <span class="module-legend-dot" style="${getLegendDotStyle(index)}"></span>
-              <span>${escapeHtml(scenario.name)}</span>
-            </div>
-          `
-        )
-        .join("")}
-    </div>
-  `;
-}
-
-function getLegendDotStyle(index) {
-  // Matches CSS series-0 (steel), series-1 (red), series-2 (cyan)
-  return `background: ${(SCENARIO_COLORS[index] || SCENARIO_COLORS[0]).grad};`;
-}
+// getLegendDotStyle now comes from platform/services/chart.js,
+// exposed as window.getLegendDotStyle by index.html's module block.
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -1391,11 +1319,8 @@ function applyTheme(theme) {
    W.4-A — BODEN CHART ENGINE (shared: Lindner + Competitor)
    ════════════════════════════════════════════════════════════════════ */
 
-const SCENARIO_COLORS = [
-  { solid: "#044459", grad: "linear-gradient(180deg, #044459, #1A8FA8)" },
-  { solid: "#E40428", grad: "linear-gradient(180deg, #AE0C1E, #E40428)" },
-  { solid: "#23B9D6", grad: "linear-gradient(180deg, #1A8FA8, #23B9D6)" }
-];
+// SCENARIO_COLORS now comes from platform/services/chart.js,
+// exposed as window.SCENARIO_COLORS by index.html's module block.
 
 const DONUT_ACCENT = [
   { fill: "#044459", track: "rgba(4,68,89,0.14)" },

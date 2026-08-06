@@ -367,6 +367,7 @@
   import { toNumber, sumValues } from "/platform/services/numeric.js";
   import { fetchCsv, csvToRows, normalizeText, canonicalHeader, cleanKeyText, field, parseCsvUniqueHeaders, buildUniqueHeaders } from "/platform/services/csv.js";
   import { cmpImpactCol, cmpSetOpts } from "/platform/services/comparison.js";
+  import { getChartScale } from "/platform/services/chart.js";
   window.toNumber = toNumber;
   window.sumValues = sumValues;
   // clean-room's own headers can repeat, so it always parsed with the
@@ -382,6 +383,7 @@
   window.buildUniqueHeaders = buildUniqueHeaders;
   window.cmpImpactCol = cmpImpactCol;
   window.cmpSetOpts = cmpSetOpts;
+  window.getChartScale = getChartScale;
   boot().then(async ({ L10n }) => {
     await Promise.all([
       L10n.loadNamespace("common"),

@@ -561,17 +561,9 @@ function buildModuleChartGroups(impact,selected) {
   return groups.filter(g=>g.bars.length>0);
 }
 
-function getChartScale(groups) {
-  const vals=groups.flatMap(g=>g.bars.map(b=>b.value)).filter(v=>v!==null);
-  const pos=vals.filter(v=>v>0),neg=vals.filter(v=>v<0).map(Math.abs);
-  const rP=pos.length?Math.max(...pos):0,rN=neg.length?Math.max(...neg):0;
-  const P=1.08,mP=rP*P,mN=rN*P;
-  if (!rP&&!rN) return {maxPositive:1,maxNegative:0,positiveZone:100,negativeZone:0,zeroBottom:0};
-  if (!rN) return {maxPositive:mP||1,maxNegative:0,positiveZone:100,negativeZone:0,zeroBottom:0};
-  if (!rP) return {maxPositive:0,maxNegative:mN||1,positiveZone:0,negativeZone:100,zeroBottom:100};
-  const tot=mP+mN;
-  return {maxPositive:mP,maxNegative:mN,positiveZone:(mP/tot)*100,negativeZone:(mN/tot)*100,zeroBottom:(mN/tot)*100};
-}
+// getChartScale now comes from platform/services/chart.js,
+// exposed as window.getChartScale by competitor_index.html's module
+// block.
 function getLegendDotStyle(i) {
   return ["background:linear-gradient(180deg,rgba(93,140,255,.96),rgba(122,168,255,1))",
           "background:linear-gradient(180deg,rgba(207,90,64,.96),rgba(235,125,99,1))",

@@ -274,6 +274,7 @@
   import { fetchCsv, csvToRows, normalizeText, canonicalHeader, cleanKeyText, field, parseCsv } from "/platform/services/csv.js";
   import { createL10nBridge, wireDynamicReload } from "/platform/services/localization.js";
   import { cmpImpactCol, cmpSetOpts } from "/platform/services/comparison.js";
+  import { SCENARIO_COLORS, getChartScale, getLegendDotStyle, renderModuleChartLegend } from "/platform/services/chart.js";
   window.toNumber = toNumber;
   window.sumValues = sumValues;
   window.fetchCsv = fetchCsv;
@@ -291,6 +292,10 @@
   window.applyL10n = _l10nBridge.applyL10n;
   window.cmpImpactCol = cmpImpactCol;
   window.cmpSetOpts = cmpSetOpts;
+  window.SCENARIO_COLORS = SCENARIO_COLORS;
+  window.getChartScale = getChartScale;
+  window.getLegendDotStyle = getLegendDotStyle;
+  window.renderModuleChartLegend = renderModuleChartLegend;
   boot().then(async ({ L10n }) => {
     await Promise.all([
       L10n.loadNamespace("common"),

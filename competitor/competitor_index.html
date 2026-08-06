@@ -163,6 +163,7 @@
   import { toNumber, sumValues } from "/platform/services/numeric.js";
   import { fetchCsv, csvToRows, normalizeText, canonicalHeader, cleanKeyText, field, parseCsv } from "/platform/services/csv.js";
   import { createL10nBridge, wireDynamicReload } from "/platform/services/localization.js";
+  import { getChartScale } from "/platform/services/chart.js";
   window.toNumber = toNumber;
   window.sumValues = sumValues;
   window.fetchCsv = fetchCsv;
@@ -178,6 +179,7 @@
   window.setDynText = _l10nBridge.setDynText;
   window.refreshDynamicText = _l10nBridge.refreshDynamicText;
   window.applyL10n = _l10nBridge.applyL10n;
+  window.getChartScale = getChartScale;
   boot().then(async ({ L10n }) => {
     await Promise.all([
       L10n.loadNamespace("common"),

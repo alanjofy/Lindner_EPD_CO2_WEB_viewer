@@ -454,6 +454,7 @@
   import { toNumber, sumValues } from "/platform/services/numeric.js";
   import { fetchCsv, csvToRows, normalizeText, canonicalHeader, cleanKeyTextPlain, field, parseCsv } from "/platform/services/csv.js";
   import { wireDynamicReload } from "/platform/services/localization.js";
+  import { SCENARIO_COLORS, getChartScale, getLegendDotStyle, renderModuleChartLegend } from "/platform/services/chart.js";
   window.toNumber = toNumber;
   window.sumValues = sumValues;
   window.fetchCsv = fetchCsv;
@@ -465,6 +466,10 @@
   window.cleanKeyText = cleanKeyTextPlain;
   window.field = field;
   window.parseCsv = parseCsv;
+  window.SCENARIO_COLORS = SCENARIO_COLORS;
+  window.getChartScale = getChartScale;
+  window.getLegendDotStyle = getLegendDotStyle;
+  window.renderModuleChartLegend = renderModuleChartLegend;
   boot().then(async ({ L10n }) => {
     await Promise.all([
       L10n.loadNamespace("common"),
