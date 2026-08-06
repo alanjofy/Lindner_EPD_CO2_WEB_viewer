@@ -453,85 +453,10 @@ async function loadData() {
 // forced re-render of already-open panels.
 window.__bodenOnLangChange = function () { loadData(); };
 
-async function fetchCsv(path) {
-  const response = await fetch(path);
-  if (!response.ok) {
-    throw new Error(`Failed to load ${path}`);
-  }
-  const text = await response.text();
-  return parseCsv(text);
-}
-
-// CSV authoring rule (impacts.csv / products.csv, all divisions):
-// - If a module is scenario-dependent for a product, every scenario's
-//   column must be explicitly populated (e.g. C1, C1/1, C1/2).
-// - If it doesn't actually change between scenarios, repeat the same value
-//   in each scenario column — don't leave it blank.
-// - Blank never means "same as base"; the engines have no implicit
-//   fallback, so a blank cell resolves to null.
-function parseCsv(text) {
-  const rows = csvToRows(text.replace(/^\uFEFF/, ""));
-  if (!rows.length) return [];
-  const headers = rows[0].map(canonicalHeader);
-  return rows
-    .slice(1)
-    .filter((row) => row.some((cell) => normalizeText(cell) !== ""))
-    .map((row) => {
-      const record = {};
-      headers.forEach((header, index) => {
-        record[header] = normalizeText(row[index] ?? "");
-      });
-      return record;
-    });
-}
-
-function csvToRows(text) {
-  const rows = [];
-  let row = [];
-  let cell = "";
-  let inQuotes = false;
-  for (let i = 0; i < text.length; i += 1) {
-    const char = text[i];
-    const next = text[i + 1];
-    if (char === '"') {
-      if (inQuotes && next === '"') { cell += '"'; i += 1; }
-      else inQuotes = !inQuotes;
-    } else if (char === "," && !inQuotes) {
-      row.push(cell); cell = "";
-    } else if ((char === "\n" || char === "\r") && !inQuotes) {
-      if (char === "\r" && next === "\n") i += 1;
-      row.push(cell); rows.push(row); row = []; cell = "";
-    } else {
-      cell += char;
-    }
-  }
-  if (cell.length || row.length) { row.push(cell); rows.push(row); }
-  return rows;
-}
-
-function normalizeText(value) {
-  return String(value ?? "")
-    .normalize("NFKC")
-    .replace(/\u00A0/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function cleanKeyText(value) {
-  return normalizeText(value)
-    .toLowerCase()
-    .replace(/[\u00AE\u2122]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function canonicalHeader(value) {
-  return normalizeText(value).toLowerCase().replace(/\s+/g, "");
-}
-
-function field(record, key) {
-  return record?.[canonicalHeader(key)] ?? "";
-}
+// fetchCsv/csvToRows/normalizeText/canonicalHeader/cleanKeyText/field/
+// parseCsv now come from platform/services/csv.js, exposed as window.*
+// by boden/index.html's module block (loaded before DOMContentLoaded,
+// same bridge pattern used for L10n/numeric.js).
 
 // toNumber/sumValues now come from platform/services/numeric.js, exposed
 // as window.toNumber/window.sumValues by boden/index.html's module block
