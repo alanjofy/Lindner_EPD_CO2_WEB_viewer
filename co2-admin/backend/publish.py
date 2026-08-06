@@ -839,11 +839,140 @@ WALL_CSV_NAMES = (
 )
 
 
+# Stutzen is architecturally different from every other module:
+# data_source_type='modeled', not 'declared' - there is no impacts/results
+# CSV at all. EN15804 values are computed CLIENT-SIDE at runtime from
+# typesTable.csv's own "Wt of installation kit (kg)" column via a weight-
+# based linear formula (stutzen/pedestal-engine.js's calculate()) - the
+# published CSV only needs to carry the weight itself, same as the live
+# source file already does. Nothing for publish.py to compute: no
+# impact_records are stored or read for stutzen's scenarios at all, so
+# editing weight through the admin UI can never leave a stale impact
+# number behind (the whole point of 'modeled' vs 'declared' - there's
+# no derived number to go stale). EPD and product image are both
+# hardcoded global constants in script.js (COMMON_EPD_FILE/
+# COMMON_IMAGE_FILE), not per-product - no CSV column, no DB modeling
+# needed for either.
+STUTZEN_TYPES_HEADER = ["classification", "Pedestal type", "Variant", "Wt of installation kit (kg)", "pdf"]
+
+
+def _stutzen_publish_set(module_id: str):
+    conn = db.get_connection()
+    try:
+        families = conn.execute(
+            """SELECT id, slug FROM product_families
+               WHERE module_id = ? AND status = 'published' ORDER BY id""",
+            (module_id,),
+        ).fetchall()
+
+        def asset_filename(asset_id):
+            if not asset_id:
+                return ""
+            row = conn.execute("SELECT filename FROM media_assets WHERE id = ?", (asset_id,)).fetchone()
+            return row["filename"] if row else ""
+
+        types_rows = []
+        scenario_info_seen = {lang: {} for lang in LANGUAGES}
+        module_info_seen = {lang: {} for lang in LANGUAGES}
+
+        for fam in families:
+            types = conn.execute(
+                """SELECT * FROM product_types
+                   WHERE family_id = ? AND status = 'published' ORDER BY id""",
+                (fam["id"],),
+            ).fetchall()
+
+            for pt in types:
+                types_rows.append([
+                    fam["slug"], pt["slug"], pt["variant"],
+                    _fmt_number(pt["weight_value"]),
+                    asset_filename(pt["lca_report_asset_id"]),
+                ])
+
+                scenario = conn.execute(
+                    """SELECT * FROM scenarios
+                       WHERE product_type_id = ? AND position = 1 AND status = 'published'""",
+                    (pt["id"],),
+                ).fetchone()
+                if not scenario:
+                    continue
+
+                for lang in LANGUAGES:
+                    i18n = conn.execute(
+                        "SELECT name, description FROM scenario_i18n WHERE scenario_id = ? AND lang = ?",
+                        (scenario["id"], lang),
+                    ).fetchone()
+                    # "ALL" sentinel, not pt["slug"] - stutzen/script.js's
+                    # getScenarioInfoRow() hardcodes producttype === "all"
+                    # literally, matching regardless of which pedestal is
+                    # selected. Every product_type shares one narrative
+                    # source, so this key collapses all 100 variants to a
+                    # single emitted row instead of fanning out.
+                    if i18n and (i18n["name"] or i18n["description"]):
+                        display_name = i18n["name"] or scenario["name"]
+                        description = i18n["description"] or ""
+                        key = "ALL"
+                        if key not in scenario_info_seen[lang]:
+                            scenario_info_seen[lang][key] = ["ALL", "1", display_name, description]
+
+                mod_descs = conn.execute(
+                    "SELECT * FROM module_descriptions WHERE product_type_id = ? ORDER BY id",
+                    (pt["id"],),
+                ).fetchall()
+                for md in mod_descs:
+                    for lang in LANGUAGES:
+                        i18n = conn.execute(
+                            "SELECT * FROM module_descriptions_i18n WHERE module_description_id = ? AND lang = ?",
+                            (md["id"], lang),
+                        ).fetchone()
+                        if not i18n:
+                            continue
+                        # Same "ALL" sentinel reasoning - getModuleInfo()/
+                        # getModuleScenarioDesc() match by module code
+                        # alone, no producttype check at all.
+                        key = md["module_code"]
+                        if key not in module_info_seen[lang]:
+                            module_info_seen[lang][key] = [
+                                "ALL", md["module_code"],
+                                i18n["general"] or "", i18n["a1"] or "", i18n["a2"] or "", i18n["a3"] or "",
+                                i18n["s1"] or "", i18n["s2"] or "", i18n["s3"] or "",
+                            ]
+
+        scenario_info_rows = {lang: list(scenario_info_seen[lang].values()) for lang in LANGUAGES}
+        module_info_rows = {lang: list(module_info_seen[lang].values()) for lang in LANGUAGES}
+
+        files = {
+            "typesTable.csv": (STUTZEN_TYPES_HEADER, types_rows),
+            "scenario_info_en.csv": (SCENARIO_INFO_HEADER, scenario_info_rows["en"]),
+            "scenario_info_de.csv": (SCENARIO_INFO_HEADER, scenario_info_rows["de"]),
+            "module_info_en.csv": (MODULE_INFO_HEADER, module_info_rows["en"]),
+            "module_info_de.csv": (MODULE_INFO_HEADER, module_info_rows["de"]),
+        }
+        summary = (
+            f"{len(types_rows)} pedestal variant(s), "
+            f"{len(scenario_info_rows['en'])} scenario description(s) (EN)"
+            + (f" / {len(scenario_info_rows['de'])} (DE)" if scenario_info_rows['de'] else "")
+            + f", {len(module_info_rows['en'])} module description(s) (EN)"
+            + (f" / {len(module_info_rows['de'])} (DE)" if module_info_rows['de'] else "")
+        )
+        return files, summary
+    finally:
+        conn.close()
+
+
+STUTZEN_CSV_NAMES = (
+    "typesTable.csv",
+    "scenario_info_en.csv", "scenario_info_de.csv",
+    "module_info_en.csv", "module_info_de.csv",
+)
+
+
 MODULE_FILE_BUILDERS = {
     "clean-room": _clean_room_publish_set,
     "boden": _boden_publish_set,
     "ceiling": _ceiling_publish_set,
     "wall": _wall_publish_set,
+    "stutzen": _stutzen_publish_set,
 }
 
 # module_id -> the filenames that module's builder produces, so routes that
@@ -854,6 +983,7 @@ MODULE_CSV_NAMES = {
     "boden": BODEN_CSV_NAMES,
     "ceiling": CEILING_CSV_NAMES,
     "wall": WALL_CSV_NAMES,
+    "stutzen": STUTZEN_CSV_NAMES,
 }
 
 
