@@ -38,35 +38,12 @@ const state = {
 
 const dom = {};
 
-/* ────────────────────────────────────────────────────────────────────
-   LOCALIZATION BRIDGE (presentation-only; mirrors Wall/Ceiling pattern)
-   ──────────────────────────────────────────────────────────────────────
-   Resolve at call time; pre-boot falls back to the English literal.
-   setDynText tracks textContent nodes so a language switch refreshes them
-   without re-rendering (preserving selections/scroll/charts). Generated
-   innerHTML uses data-i18n and is localized by the shared DomBinder via
-   applyL10n(subtree). No calculations, CSV, PDF or formatters touched. */
-const _dynTextEls = new Set();
-function _l10n() { return (typeof window !== "undefined" && window.L10n) || null; }
-function tKey(key, fallback) { const r = _l10n(); return (r && r.has(key)) ? r.t(key) : fallback; }
-function tVars(key, vars, fallback) { const r = _l10n(); return (r && r.has(key)) ? r.t(key, vars) : fallback; }
-function setDynText(el, key, vars, fallback) {
-  if (!el) return;
-  el.__l10nKey = key; el.__l10nVars = vars || null; el.__l10nFallback = fallback;
-  _dynTextEls.add(el);
-  el.textContent = tVars(key, vars, fallback);
-}
-function refreshDynamicText() {
-  _dynTextEls.forEach((el) => {
-    if (typeof document !== "undefined" && document.contains(el)) {
-      el.textContent = tVars(el.__l10nKey, el.__l10nVars, el.__l10nFallback);
-    } else {
-      _dynTextEls.delete(el);
-    }
-  });
-}
-function applyL10n(el) { const f = (typeof window !== "undefined") && window.__l10nApply; if (f) f(el || document); }
-if (typeof window !== "undefined") window.__bodenOnLangChange = refreshDynamicText;
+// tKey/tVars/setDynText/refreshDynamicText/applyL10n now come from
+// platform/services/localization.js's createL10nBridge(), exposed as
+// window.* by index.html's module block. window.__bodenOnLangChange is
+// set further down (loadData) - the refreshDynamicText registration
+// that used to precede it here was always overwritten before ever
+// being read (dead code), removed rather than reproduced.
 
 const COMMON_MODULES = [
   { key: "A1-A3", code: "A1-A3", title: "Product stage",
