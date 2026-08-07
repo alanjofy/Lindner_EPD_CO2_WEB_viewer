@@ -63,7 +63,7 @@ const SCENARIO_MODULES = [
 
 const state = {
   floor: { products: [], impacts: [], epds: [], pdfMap: [], scenarioInfo: [], moduleInfo: [] },
-  pedestal: { rows: [] },
+  pedestal: { rows: [], scenarioInfo: [] },
   selectedScenarios: [],
   includePedestal: false,
   theme: "dark",
@@ -214,14 +214,19 @@ async function loadData() {
   // csv-language.js) is the one shared place every module resolves this.
   const lang = window.CO2Lang.activeLang();
   try {
-    const [products, impacts, epds, pdfMap, scenarioInfo, moduleInfo, pedestalRows] = await Promise.all([
+    const [products, impacts, epds, pdfMap, scenarioInfo, moduleInfo, pedestalRows, pedestalScenarioInfo] = await Promise.all([
       fetchCsv("../boden/product.csv"),
       fetchCsv("../boden/impacts.csv"),
       fetchCsv("../boden/epd.csv"),
       fetchCsv("../boden/pdf_map.csv"),
       fetchCsv(`../boden/scenario_info_${lang}.csv`).catch(() => []),
       fetchCsv(`../boden/module_info_${lang}.csv`).catch(() => []),
-      fetchCsv("../stutzen/typesTable.csv")
+      fetchCsv("../stutzen/typesTable.csv"),
+      // Pedestal add-on: Scenario Information only, for its single default
+      // scenario (position 1, producttype "ALL" - see stutzen/script.js's
+      // own getScenarioInfoRow). Not a full narrative dataset - the add-on
+      // has no scenario picker of its own, by design.
+      fetchCsv(`../stutzen/scenario_info_${lang}.csv`).catch(() => [])
     ]);
     state.floor.products = products;
     state.floor.impacts = impacts;
@@ -230,6 +235,7 @@ async function loadData() {
     state.floor.scenarioInfo = scenarioInfo;
     state.floor.moduleInfo = moduleInfo;
     state.pedestal.rows = pedestalRows;
+    state.pedestal.scenarioInfo = pedestalScenarioInfo;
   } catch (error) {
     console.error(error);
     setDynSummary(dom.selectionSummary, "Unable to load CSV files. Use VS Code Live Server and verify the CSV names and paths.");
@@ -459,6 +465,16 @@ function onIncludePedestalToggle() {
   state.includePedestal = dom.includePedestalToggle.checked;
   dom.pedestalAddonBody.classList.toggle("is-open", state.includePedestal);
   renderDashboard();
+}
+
+// Pedestal add-on has no scenario picker of its own (see the
+// rfs-pedestal-note in index.html) - one info icon for its single
+// default scenario (position 1, producttype "ALL"), hidden when no
+// description exists, same hasInfo pattern every other module uses.
+function updatePedestalScenarioInfoVisibility() {
+  if (!dom.pedestalScenarioInfoBtn) return;
+  const hasInfo = !!getScenarioInfo(state.pedestal.scenarioInfo, "ALL", 1);
+  dom.pedestalScenarioInfoBtn.style.display = hasInfo ? "" : "none";
 }
 
 function updatePedestalSelectionSummary() {
@@ -1886,7 +1902,7 @@ function cacheDom() {
   [
     "floorTypeSelect", "productTypeSelect", "productVariantSelect", "selectionSummary",
     "classificationSelect", "pedestalSelect", "variantSelect", "pedestalSelectionSummary",
-    "pedestalCascade", "pedestalAddonBody", "includePedestalToggle",
+    "pedestalCascade", "pedestalAddonBody", "includePedestalToggle", "pedestalScenarioInfoBtn",
     "welcomePanel", "bottomSection",
     "epdDownloadBtn", "reportDownloadBtn", "exportPdfBtn",
     "themeToggle", "themeLabel",
@@ -1905,6 +1921,13 @@ function bindEvents() {
   dom.pedestalSelect.addEventListener("change", onPedestalChange);
   dom.variantSelect.addEventListener("change", onVariantChange);
   dom.includePedestalToggle.addEventListener("change", onIncludePedestalToggle);
+  if (dom.pedestalScenarioInfoBtn) {
+    dom.pedestalScenarioInfoBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const desc = getScenarioInfo(state.pedestal.scenarioInfo, "ALL", 1);
+      if (desc) openInfoPopup("Pedestal", "i", "info-badge-scenario", `<p>${desc}</p>`);
+    });
+  }
   dom.themeToggle.addEventListener("click", toggleTheme);
   dom.exportPdfBtn.addEventListener("click", () => {
     if (dom.exportPdfBtn.classList.contains("disabled")) return;
@@ -2439,6 +2462,7 @@ async function init() {
   cmpDom.pedestalAddonBody.classList.toggle("is-open", cmpState.includePedestal);
   updateDashboardVisibility();
   await loadData();
+  updatePedestalScenarioInfoVisibility();
   populateFloorTypes();
   populateClassifications();
   renderEmptyState(LINDNER_CTX, "Choose a floor type, product type and product variant to load the dashboard.");

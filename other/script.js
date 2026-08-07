@@ -519,11 +519,31 @@ function renderScenarios(scenarios) {
     dom.scenarioPicker.innerHTML = "";
     return;
   }
+  const product = findSelectedRecord(state.products);
+  const productType = product ? field(product, "Produkttyp") : "";
   dom.scenarioList.classList.remove("empty-grid");
   dom.scenarioList.innerHTML = scenarios.map((s) => {
     const active = state.selectedScenarios.includes(s.id);
-    return `<div class="scenario-info-card ${active ? "selected" : ""}"><div class="scenario-title-row"><div class="scenario-name">${escapeHtml(s.name)}</div></div></div>`;
+    const hasInfo = !!getScenarioInfo(productType, s.id);
+    return `<div class="scenario-info-card ${active ? "selected" : ""}"><div class="scenario-title-row"><div class="scenario-name">${escapeHtml(s.name)}</div>
+      ${hasInfo ? `<button class="info-icon-btn" data-scenario-id="${s.id}" data-product-type="${escapeHtml(productType)}" aria-label="More info" data-i18n-attr="aria-label:other.info.more_info">
+        <svg viewBox="0 0 20 20" fill="none" width="16" height="16"><circle cx="10" cy="10" r="9" stroke="currentColor" stroke-width="1.6"/><text x="10" y="14.5" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor" font-family="Helvetica,Arial,sans-serif">i</text></svg>
+      </button>` : ""}
+    </div></div>`;
   }).join("");
+  applyL10n(dom.scenarioList);
+  dom.scenarioList.querySelectorAll(".info-icon-btn[data-scenario-id]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const scenarioId = Number(btn.dataset.scenarioId);
+      const pType = btn.dataset.productType;
+      const scenario = scenarios.find((sc) => sc.id === scenarioId);
+      const desc = getScenarioInfo(pType, scenarioId);
+      if (desc) {
+        openInfoPopup(scenario?.name, scenario?.emoji || "i", "info-badge-scenario", `<p>${desc}</p>`);
+      }
+    });
+  });
   dom.scenarioPicker.innerHTML = scenarios.map((s) => {
     const active = state.selectedScenarios.includes(s.id);
     return `<button type="button" class="scenario-filter-btn ${active ? "active" : ""}" data-scenario-id="${s.id}">${escapeHtml(s.name)}</button>`;
