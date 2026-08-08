@@ -1889,7 +1889,16 @@ function buildRaisedFloorSystemAriaContext() {
     combined
   };
 }
-window.__rfsOnLangChange = () => {
+// Reload the narrative CSVs before re-rendering - scenario_info_<lang>/
+// module_info_<lang> are language-specific, so a re-render alone would keep
+// showing the previous language's rows. The very first call also matters:
+// loadData() runs at DOMContentLoaded while L10n boot is still resolving, so
+// CO2Lang.activeLang() falls back to "de" there; wireDynamicReload() calls
+// this hook once boot settles, which is what fetches the real language. Same
+// contract as every other module's __<module>OnLangChange.
+window.__rfsOnLangChange = async () => {
+  await loadData();
+  updatePedestalScenarioInfoVisibility();
   if (activeMode === "competitor") { if (findSelectedCompetitorFloorRecord()) renderCompetitorDashboard(); }
   else if (findSelectedFloorProduct()) renderDashboard();
 };
