@@ -1032,14 +1032,15 @@ async function exportPdf() {
   const type = field(product, "Produkttyp");
   const variant = field(product, "Produktvariante");
   const scenarios = getEffectiveScenarios(getAvailableScenarios(product).filter((s) => state.selectedScenarios.includes(s.id)));
-  const today = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  const today = window.LindnerPDF.utils.reportDate();
 
   await window.LindnerPDF.export({
     today,
     issueD: field(epdRecord, "Issue date") || "--",
     validD: field(epdRecord, "Valid to") || "--",
-    titleLine1: type,
-    titleLine2: variant,
+    // titleLine1 is the product identity the engine puts in the title slot.
+    titleLine1: variant || type,
+    titleLine2: type,
     floorType: family,
     techItems: [
       ["Product family", family || "--"],

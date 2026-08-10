@@ -1830,7 +1830,7 @@ async function exportPdf() {
   const combined = buildCombinedByScenario(scenarios);
 
   const pedestalRecord = findSelectedPedestalRecord();
-  const today = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  const today = window.LindnerPDF.utils.reportDate();
   const prodType = field(product, "producttype");
   const prodVar = field(product, "productvariant");
   const floorType = field(product, "floortype");
@@ -1843,7 +1843,7 @@ async function exportPdf() {
   const techItems = [
     ["Floor type", floorType || "--"],
     ["Product type", prodType || "--"],
-    ["Declared unit", (field(product, "declaredunit") || field(product, "declared unit") || "--") + " kg/m²"],
+    ["Declared unit", window.LindnerPDF.utils.withUnit(field(product, "declaredunit") || field(product, "declared unit"), "kg/m²")],
     ["System configuration", pedestalLabel]
   ];
   if (state.includePedestal && pedestalRecord) {
@@ -2361,7 +2361,7 @@ async function exportCompetitorPdf() {
   const combined = buildCombinedCompetitorByScenario(scenarios);
 
   const pedestalRecord = findSelectedCompetitorPedestalRecord();
-  const today = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  const today = window.LindnerPDF.utils.reportDate();
   const fam = field(record, "product_family");
   const comp = field(record, "producttype_comparable");
   const variant = field(record, "productvariant_comparable");
@@ -2374,7 +2374,7 @@ async function exportCompetitorPdf() {
   const techItems = [
     ["Product family", fam || "--"],
     ["Competitor", comp || "--"],
-    ["Declared unit", (field(productRecord, "declared unit") || field(productRecord, "declaredunit") || "--") + " kg/m²"],
+    ["Declared unit", window.LindnerPDF.utils.withUnit(field(productRecord, "declared unit") || field(productRecord, "declaredunit"), "kg/m²")],
     ["System configuration", pedestalLabel]
   ];
   if (cmpState.includePedestal && pedestalRecord) {

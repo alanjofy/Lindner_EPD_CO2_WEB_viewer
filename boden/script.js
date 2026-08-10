@@ -1874,9 +1874,7 @@ async function exportPdf() {
   if (!product || !impact) return;
   const scenarios = getAvailableScenarios(product);
   const selected = scenarios.filter(s => state.selectedScenarios.includes(s.id));
-  const today = new Date().toLocaleDateString("en-GB", {
-    day: "2-digit", month: "short", year: "numeric"
-  });
+  const today = window.LindnerPDF.utils.reportDate();
   const prodType = field(product, "producttype");
   const prodVar = field(product, "productvariant");
   const floorType = field(product, "floortype");
@@ -1885,15 +1883,17 @@ async function exportPdf() {
 
   await window.LindnerPDF.export({
     today, issueD, validD,
-    titleLine1: prodType,
-    titleLine2: prodVar,
+    // titleLine1 is the product identity the engine puts in the title slot;
+    // titleLine2 is the wider grouping shown on the meta line.
+    titleLine1: prodVar || prodType,
+    titleLine2: prodType,
     floorType,
     techItems: [
       ["Floor type", floorType || "--"],
       ["Product type", prodType || "--"],
-      ["Layer thickness", (field(product, "layerthickness") || field(product, "Layer thickness") || "--") + " mm"],
-      ["Density", (field(product, "density") || field(product, "Density") || "--") + " kg/m\u00B3"],
-      ["Declared unit", (field(product, "declaredunit") || field(product, "declared unit") || "--") + " kg/m\u00B2"]
+      ["Layer thickness", window.LindnerPDF.utils.withUnit(field(product, "layerthickness") || field(product, "Layer thickness"), "mm")],
+      ["Density", window.LindnerPDF.utils.withUnit(field(product, "density") || field(product, "Density"), "kg/m\u00B3")],
+      ["Declared unit", window.LindnerPDF.utils.withUnit(field(product, "declaredunit") || field(product, "declared unit"), "kg/m\u00B2")]
     ],
     selected,
     impact,
@@ -1922,9 +1922,7 @@ async function exportCmpPdf() {
   const competitor = cmpDom.competitorSelect.value;
   const variant = cmpDom.productVariantSelect.value;
   const fam = cmpDom.productFamilySelect.value;
-  const today = new Date().toLocaleDateString("en-GB", {
-    day: "2-digit", month: "short", year: "numeric"
-  });
+  const today = window.LindnerPDF.utils.reportDate();
 
   const epd = cmpState.epds.find(r =>
     cleanKeyText(field(r, "division")) === cleanKeyText(CMP_DIVISION) &&
@@ -1950,9 +1948,9 @@ async function exportCmpPdf() {
       ["Division", CMP_DIVISION],
       ["Product family", fam || "--"],
       ["Competitor", competitor || "--"],
-      ["Layer thickness", (product ? (field(product, "layerthickness") || field(product, "Layer thickness")) : "--") + " mm"],
-      ["Density", (product ? (field(product, "density") || field(product, "Density")) : "--") + " kg/m\u00B3"],
-      ["Declared unit", (product ? (field(product, "declaredunit") || field(product, "declared unit")) : "--") + " kg/m\u00B2"]
+      ["Layer thickness", window.LindnerPDF.utils.withUnit(product ? (field(product, "layerthickness") || field(product, "Layer thickness")) : "", "mm")],
+      ["Density", window.LindnerPDF.utils.withUnit(product ? (field(product, "density") || field(product, "Density")) : "", "kg/m\u00B3")],
+      ["Declared unit", window.LindnerPDF.utils.withUnit(product ? (field(product, "declaredunit") || field(product, "declared unit")) : "", "kg/m\u00B2")]
     ],
     selected,
     impact,

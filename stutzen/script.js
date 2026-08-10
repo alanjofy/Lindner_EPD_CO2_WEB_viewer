@@ -1738,7 +1738,7 @@ async function exportPdf() {
   if (!values) return;
   const scenario = getScenario();
   const selected = [scenario];
-  const today = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  const today = window.LindnerPDF.utils.reportDate();
 
   const classification = field(record, "classification");
   const pedestalType = field(record, "Pedestal type");
@@ -1756,7 +1756,7 @@ async function exportPdf() {
       ["Classification", classification || "--"],
       ["Pedestal type", pedestalType || "--"],
       ["Variant", variant || "--"],
-      ["Installation kit weight", (weight || "--") + " kg"]
+      ["Installation kit weight", window.LindnerPDF.utils.withUnit(weight, "kg")]
     ],
     selected,
     impact: values,  // stutzen passes the computed values object
@@ -1778,7 +1778,7 @@ async function exportCmpPdf() {
   const competitor = cmpDom.competitorSelect.value;
   const variant = cmpDom.productVariantSelect.value;
   const fam = cmpDom.productFamilySelect.value;
-  const today = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  const today = window.LindnerPDF.utils.reportDate();
   const epd = cmpState.epds.find(r =>
     cleanKeyText(field(r, "division")) === cleanKeyText(CMP_DIVISION) &&
     cleanKeyText(field(r, "product_family")) === cleanKeyText(fam) &&
@@ -1797,9 +1797,9 @@ async function exportCmpPdf() {
     titleLine1: competitor, titleLine2: variant, floorType: fam,
     techItems: [
       ["Division", CMP_DIVISION], ["Product family", fam || "--"], ["Competitor", competitor || "--"],
-      ["Layer thickness", (product ? (field(product, "layerthickness") || field(product, "Layer thickness")) : "--") + " mm"],
-      ["Density", (product ? (field(product, "density") || field(product, "Density")) : "--") + " kg/m\u00B3"],
-      ["Declared unit", (product ? (field(product, "declaredunit") || field(product, "declared unit")) : "--") + " kg/m\u00B2"]
+      ["Layer thickness", window.LindnerPDF.utils.withUnit(product ? (field(product, "layerthickness") || field(product, "Layer thickness")) : "", "mm")],
+      ["Density", window.LindnerPDF.utils.withUnit(product ? (field(product, "density") || field(product, "Density")) : "", "kg/m\u00B3")],
+      ["Declared unit", window.LindnerPDF.utils.withUnit(product ? (field(product, "declaredunit") || field(product, "declared unit")) : "", "kg/m\u00B2")]
     ],
     selected, impact,
     getA1c4: s => toNumber(field(impact, cmpImpactCol("(A1-C4)", s.id))),

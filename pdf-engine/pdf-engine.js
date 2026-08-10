@@ -141,10 +141,67 @@
     return 10 * mag;
   }
 
+  /**
+   * Appends a unit only when there is a value. Modules used to write
+   * `(value || "--") + " mm"`, which printed "-- mm" / "-- kg/m3" for every
+   * product with no declared thickness or density.
+   * @param {unknown} value
+   * @param {string} unit
+   * @returns {string}
+   */
+  function withUnit(value, unit) {
+    const text = String(value ?? '').trim();
+    if (!text || text === '--') return '--';
+    return unit ? `${text} ${unit}` : text;
+  }
+
+  /**
+   * The export date, formatted for the language the report is being exported
+   * in. Every module used to hardcode toLocaleDateString("en-GB"), so a German
+   * user got an English date on an otherwise German page.
+   * @returns {string}
+   */
+  function reportDate() {
+    const lang = (window.L10n && window.L10n.lang) === 'en' ? 'en-GB' : 'de-DE';
+    return new Date().toLocaleDateString(lang, {
+      day: '2-digit', month: 'short', year: 'numeric'
+    });
+  }
+
+  /**
+   * Report label lookup. Reads the shared localization runtime every Compass
+   * page already boots (window.L10n) so an exported report is in the same
+   * language as the screen it was exported from. The English string passed in
+   * is the fallback, so a missing key can never blank out a heading.
+   *
+   * German copy lives in platform/localization/messages/modules/pdf.de.json.
+   * @param {string} key
+   * @param {string} fallback  English default
+   * @param {Record<string, unknown>} [vars]
+   * @returns {string}
+   */
+  function L(key, fallback, vars) {
+    const runtime = window.L10n;
+    if (runtime && typeof runtime.has === 'function' && runtime.has(key)) {
+      return runtime.t(key, vars || null);
+    }
+    if (!vars) return fallback;
+    return fallback.replace(/\{(\w+)\}/g, (m, name) =>
+      Object.prototype.hasOwnProperty.call(vars, name) ? String(vars[name]) : m
+    );
+  }
+
   /** Strip Unicode chars that jsPDF's helvetica font can't render */
   function ascii(str) {
     return String(str || '').replace(/[\u0080-\uFFFF]/g, (c) => {
-      if ('\u00B2\u00B3\u2082\u00B0\u00B7\u2013\u2014\u2192'.includes(c)) return c;
+      // U+2192 (\u2192) is NOT in the keep list: helvetica has no glyph for it, so
+      // keeping it rendered garbage in the module table header. It falls
+      // through to the map below and becomes "->".
+      // Latin-1 Supplement (U+00A0-U+00FF) is inside jsPDF's built-in WinAnsi
+      // encoding, so umlauts and sharp s render fine - stripping them turned
+      // German labels into "gltig" / "Beitrge".
+      if (c >= '\u00A0' && c <= '\u00FF') return c;
+      if ('\u2082\u2013\u2014'.includes(c)) return c;
       const map = { '\u2019': "'", '\u201c': '"', '\u201d': '"', '\u2192': '->' };
       return map[c] || '';
     });
@@ -234,6 +291,29 @@
       } catch (_) {}
     }
 
+    /**
+     * Fits text into a column by MEASURED width, adding an ellipsis when it
+     * genuinely doesn't fit. Replaces the fixed `.substring(0, 22)` chops that
+     * cut real scenario names mid-word ("Refurbishment for reus") regardless
+     * of how much room the column actually had.
+     * @param {string} txt
+     * @param {number} maxW  available width in mm
+     * @returns {string}
+     */
+    function fit(txt, maxW) {
+      const text = ascii(txt || '');
+      if (!text || doc.getTextWidth(text) <= maxW) return text;
+      const ellipsis = '...';
+      let lo = 0;
+      let hi = text.length;
+      while (lo < hi) {
+        const mid = Math.ceil((lo + hi) / 2);
+        if (doc.getTextWidth(text.slice(0, mid) + ellipsis) <= maxW) lo = mid;
+        else hi = mid - 1;
+      }
+      return lo > 0 ? text.slice(0, lo).trimEnd() + ellipsis : '';
+    }
+
     function secHead(txt, x, y, lineW) {
       sf('bold', 7, C.grey600);
       doc.text(txt.toUpperCase(), x, y);
@@ -246,10 +326,10 @@
     function drawFooter() {
       ln(MARGIN_L, FOOTER_Y, MARGIN_L + CONTENT_W, FOOTER_Y, C.grey200, 0.3);
       sf('normal', 6, C.grey500);
-      doc.text('CO2 Compass  \u00B7  Lindner Group', MARGIN_L, FOOTER_Y + 8);
+      doc.text(ascii(L('pdf.footer.left', 'CO2 Compass  \u00B7  Lindner Group')), MARGIN_L, FOOTER_Y + 8);
       sf('normal', 5.5, C.grey500);
       doc.text(
-        'GWP in kg CO2eq / m\u00B2  |  EN 15804+A2  |  For internal reference only',
+        ascii(L('pdf.footer.center', 'GWP in kg CO2eq / m\u00B2  |  EN 15804+A2  |  For internal reference only')),
         PAGE_W / 2,
         FOOTER_Y + 8,
         { align: 'center' }
@@ -341,16 +421,23 @@
     y += 6;
 
     // ─── Product title ───
+    // titleLine1 IS the product identity; titleLine2 is the wider grouping it
+    // belongs to. The engine used to render `titleLine2 || titleLine1`, which
+    // put the product family in the title slot for every module that passes
+    // the specific name first (wall, ceiling, clean-room, stutzen).
     sf('bold', 18, C.inkBlack);
     const tLines = doc
-      .splitTextToSize(ascii(titleLine2 || titleLine1 || ''), CONTENT_W * 0.7)
+      .splitTextToSize(ascii(titleLine1 || titleLine2 || ''), CONTENT_W * 0.7)
       .slice(0, 3);
     doc.text(tLines, MARGIN_L, y);
     y += tLines.length * 7 + 2;
 
     sf('normal', 7.5, C.grey500);
+    const epdSpan = issueD && validD && issueD !== '--' && validD !== '--'
+      ? L('pdf.label.epd_valid', 'EPD valid {from} - {to}', { from: issueD, to: validD })
+      : L('pdf.label.epd_missing', 'EPD dates not available');
     doc.text(
-      ascii([floorType, `EPD valid ${issueD} - ${validD}`, today].filter(Boolean).join('  \xB7  ')),
+      ascii([titleLine2 || floorType, epdSpan, today].filter(Boolean).join('  \xB7  ')),
       MARGIN_L,
       y
     );
@@ -368,10 +455,14 @@
         doc.setFillColor(...C.red);
         doc.rect(mx, y, 3, mH, 'F');
       }
+      const padX = i === 0 ? 6 : 4;
       sf('normal', 6, C.grey500);
-      doc.text(ascii(lbl), mx + (i === 0 ? 6 : 4), y + 5);
+      doc.text(fit(lbl, mW3 - padX - 3), mx + padX, y + 5);
       sf('bold', 10.5, C.inkBlack);
-      doc.text(ascii(String(val || '--')), mx + (i === 0 ? 6 : 4), y + 12);
+      // Clamped: some declared units are whole sentences (other/products.csv
+      // "Not declared in EPD (rib cross-section given only for ...)") and used
+      // to run off the right edge of the page.
+      doc.text(fit(String(val || '--'), mW3 - padX - 3), mx + padX, y + 12);
     });
     y += mH + 5;
     ln(MARGIN_L, y, MARGIN_L + CONTENT_W, y, C.grey200, 0.3);
@@ -385,25 +476,33 @@
     const rightX = MARGIN_L + leftW + colGap;
     const twoY = y;
 
-    let lY2 = secHead('Technical specifications', leftX, y, leftW - 2);
+    let lY2 = secHead(L('pdf.section.technical', 'Technical specifications'), leftX, y, leftW - 2);
     const spH = 5.8;
     filteredTech.forEach(([lbl, val], i) => {
       const ry = lY2 + i * spH;
       if (i % 2 === 0) fb(leftX, ry, leftW, spH, C.grey100);
+      // Label and value share one row: give the label at most 45% of the
+      // column and clamp the value to whatever is left. Before this, a long
+      // label collided with its value (RFS "System configuration") and a long
+      // value ran off the LEFT page edge (other/products.csv sentences).
       sf('normal', 7, C.grey500);
-      doc.text(ascii(lbl), leftX + 3, ry + spH - 1.5);
+      const labelW = (leftW - 6) * 0.45;
+      const labelText = fit(lbl, labelW);
+      const labelWidth = doc.getTextWidth(labelText);
+      doc.text(labelText, leftX + 3, ry + spH - 1.5);
       sf('bold', 7.5, C.inkBlack);
-      doc.text(ascii(String(val || '--')), leftX + leftW - 3, ry + spH - 1.5, { align: 'right' });
+      const valueW = leftW - 6 - labelWidth - 2;
+      doc.text(fit(String(val || '--'), valueW), leftX + leftW - 3, ry + spH - 1.5, { align: 'right' });
     });
     lY2 += filteredTech.length * spH + 5;
 
     // Phase legend block
-    lY2 = secHead('Lifecycle phase legend', leftX, lY2, leftW - 2) - 1;
+    lY2 = secHead(L('pdf.section.phase_legend', 'Lifecycle phase legend'), leftX, lY2, leftW - 2) - 1;
     const phases = [
-      { lbl: 'A1-A3', name: 'Production', col: PHASE.prod },
-      { lbl: 'A4-A5', name: 'Construction', col: PHASE.cons },
-      { lbl: 'C1-C4', name: 'End of life', col: PHASE.eol },
-      { lbl: 'D', name: 'Benefit', col: PHASE.ben }
+      { lbl: 'A1-A3', name: L('pdf.phase.production', 'Production'), col: PHASE.prod },
+      { lbl: 'A4-A5', name: L('pdf.phase.construction', 'Construction'), col: PHASE.cons },
+      { lbl: 'C1-C4', name: L('pdf.phase.endoflife', 'End of life'), col: PHASE.eol },
+      { lbl: 'D', name: L('pdf.phase.benefit', 'Benefit'), col: PHASE.ben }
     ];
     const legW = (leftW - 3) / 2, legH = 12;
     phases.forEach((ph, pi) => {
@@ -418,7 +517,7 @@
     lY2 += 2 * (legH + 3) + 3;
 
     // Scenarios (RIGHT)
-    let rY2 = secHead('End-of-life scenarios', rightX, twoY, rightW - 2);
+    let rY2 = secHead(L('pdf.section.scenarios', 'End-of-life scenarios'), rightX, twoY, rightW - 2);
     selected.forEach((s, i) => {
       const desc = getScenarioDesc ? getScenarioDesc(s) : '';
       const dl = desc ? doc.splitTextToSize(ascii(desc), rightW - 12) : [];
@@ -444,7 +543,7 @@
     y += 5;
 
     // ─── MODULE TABLE ───
-    y = secHead('Module results  (GWP \u2013 kg CO2eq / m\u00B2)', MARGIN_L, y, CONTENT_W * 0.55);
+    y = secHead(L('pdf.section.module_results', 'Module results  (GWP \u2013 kg CO2eq / m\u00B2)'), MARGIN_L, y, CONTENT_W * 0.55);
     const mods = [
       { key: 'A1-A3', ph: 'prod' },
       { key: 'A4', ph: 'cons' },
@@ -457,16 +556,16 @@
     ];
     const phBand = { prod: PHASE.prod, cons: PHASE.cons, eol: PHASE.eol, ben: PHASE.ben };
     const phGrps = [
-      { lbl: 'PRODUCTION', mods: ['A1-A3'], col: PHASE.prod },
-      { lbl: 'CONSTRUCTION', mods: ['A4', 'A5'], col: PHASE.cons },
-      { lbl: 'END OF LIFE', mods: ['C1', 'C2', 'C3', 'C4'], col: PHASE.eol },
-      { lbl: 'BENEFIT', mods: ['D'], col: PHASE.ben }
+      { lbl: L('pdf.table.production', 'PRODUCTION'), mods: ['A1-A3'], col: PHASE.prod },
+      { lbl: L('pdf.table.construction', 'CONSTRUCTION'), mods: ['A4', 'A5'], col: PHASE.cons },
+      { lbl: L('pdf.table.endoflife', 'END OF LIFE'), mods: ['C1', 'C2', 'C3', 'C4'], col: PHASE.eol },
+      { lbl: L('pdf.table.benefit', 'BENEFIT'), mods: ['D'], col: PHASE.ben }
     ];
     const scW = 44, mWx = (CONTENT_W - scW) / mods.length, rH = 7.5;
 
     fb(MARGIN_L, y, scW, 6, C.steelDarkest);
     sf('bold', 5, C.white);
-    doc.text('SCENARIO', MARGIN_L + scW / 2, y + 4, { align: 'center' });
+    doc.text(ascii(L('pdf.table.scenario', 'SCENARIO')), MARGIN_L + scW / 2, y + 4, { align: 'center' });
     let phX = MARGIN_L + scW;
     phGrps.forEach((ph) => {
       const bw = ph.mods.length * mWx;
@@ -478,7 +577,7 @@
     y += 6;
     fb(MARGIN_L, y, scW, 5, C.steelDark);
     sf('bold', 5, [195, 205, 207]);
-    doc.text('Module \u2192', MARGIN_L + scW / 2, y + 3.5, { align: 'center' });
+    doc.text(ascii(L('pdf.table.module', 'Module \u2192')), MARGIN_L + scW / 2, y + 3.5, { align: 'center' });
     mods.forEach((m, mi) => {
       const mx = MARGIN_L + scW + mi * mWx;
       fb(mx, y, mWx, 5, phBand[m.ph]);
@@ -493,7 +592,7 @@
       doc.setFillColor(...sc(si));
       doc.rect(MARGIN_L, y + 1, 2.5, rH - 2, 'F');
       sf('bold', 8, C.inkBlack);
-      doc.text(ascii((s.name || '').substring(0, 22)), MARGIN_L + 5, y + rH / 2 + 2);
+      doc.text(fit(s.name, scW - 8), MARGIN_L + 5, y + rH / 2 + 2);
       mods.forEach((m, mi) => {
         const mx = MARGIN_L + scW + mi * mWx;
         let v;
@@ -520,7 +619,7 @@
 
     sf('normal', 5.5, C.hiText);
     doc.text(
-      '* Values above ' + HIGH_VALUE_THRESHOLD + ' kg CO2eq/m\u00B2 are highlighted as significant contributors',
+      ascii(L('pdf.note.threshold', '* Values above {value} kg CO2eq/m\u00B2 are highlighted as significant contributors', { value: HIGH_VALUE_THRESHOLD })),
       MARGIN_L,
       y + 3
     );
@@ -530,11 +629,11 @@
     y += 8;
 
     // ─── BAR CHART ───
-    y = secHead('Carbon profile by module', MARGIN_L, y, CONTENT_W * 0.45);
+    y = secHead(L('pdf.section.carbon_profile', 'Carbon profile by module'), MARGIN_L, y, CONTENT_W * 0.45);
     selected.forEach((s, i) => {
       fr(MARGIN_L + i * 66, y, 5, 5, 1, sc(i));
       sf('normal', 7, C.grey600);
-      doc.text(ascii((s.name || '').substring(0, 22)), MARGIN_L + i * 66 + 7.5, y + 4);
+      doc.text(fit(s.name, 66 - 10), MARGIN_L + i * 66 + 7.5, y + 4);
     });
     y += 8;
 
@@ -676,7 +775,7 @@
     y += 6;
 
     // ─── SCENARIO COMPARISON CARDS ───
-    y = secHead('Scenario comparison', MARGIN_L, y, 55);
+    y = secHead(L('pdf.section.scenario_comparison', 'Scenario comparison'), MARGIN_L, y, 55);
     const nC = selected.length, gapC = 5;
     const cW2 = (CONTENT_W - (nC - 1) * gapC) / Math.max(nC, 1);
     const cH = 58;
@@ -692,11 +791,11 @@
       doc.setLineWidth(0.35);
       doc.roundedRect(cx, y, cW2, cH, 2, 2, 'S');
       sf('bold', 9.5, C.inkBlack);
-      doc.text(ascii((s.name || '').substring(0, 26)), cx + 5, y + 13, { maxWidth: cW2 - 10 });
+      doc.text(fit(s.name, cW2 - 10), cx + 5, y + 13);
       [
-        ['A1-C4 total', a, false],
-        ['Module D', d, d !== null && d < 0],
-        ['Net carbon', net, net !== null && net < 0]
+        [L('pdf.label.a1c4_total', 'A1-C4 total'), a, false],
+        [L('pdf.label.module_d', 'Module D'), d, d !== null && d < 0],
+        [L('pdf.label.net_carbon', 'Net carbon'), net, net !== null && net < 0]
       ].forEach(([lbl, val, isG], ri) => {
         const ky = y + 19 + ri * 10.5;
         sf('normal', 7, C.grey500);
@@ -709,7 +808,7 @@
         fr(cx + 4, y + cH - 10, cW2 - 8, 8, 2, C.redBg);
         sf('bold', 6, C.red);
         doc.text(
-          'Saved ' + pdfFmt(saved) + ' kg CO2eq vs A1-C4',
+          ascii(L('pdf.label.saved_vs', 'Saved {value} kg CO2eq vs A1-C4', { value: pdfFmt(saved) })),
           cx + cW2 / 2,
           y + cH - 5,
           { align: 'center', maxWidth: cW2 - 10 }
@@ -719,12 +818,12 @@
     y += cH + 8;
 
     // ─── A1-C4 + NET CARBON CHARTS ───
-    y = secHead('A1-C4 total  &  net carbon per scenario', MARGIN_L, y, 88);
+    y = secHead(L('pdf.section.totals', 'A1-C4 total  &  net carbon per scenario'), MARGIN_L, y, 88);
     const hW = (CONTENT_W - 7) / 2;
     const ch2 = 60;
     [
-      ['A1-C4 lifecycle total', (s2) => getA1c4(s2)],
-      ['Net carbon  (A1-C4 + D)', (s2) => {
+      [L('pdf.chart.a1c4_total', 'A1-C4 lifecycle total'), (s2) => getA1c4(s2)],
+      [L('pdf.chart.net_carbon', 'Net carbon  (A1-C4 + D)'), (s2) => {
         const a2 = getA1c4(s2), d2 = getD(s2);
         return a2 === null ? null : d2 !== null ? a2 + d2 : a2;
       }]
@@ -773,17 +872,26 @@
     y += ch2 + 7;
 
     // ─── DONUT RINGS ───
-    y = secHead('Module D benefit  \u2013  % of A1-C4 burden avoided', MARGIN_L, y, 98);
+    y = secHead(L('pdf.section.module_d_benefit', 'Module D benefit  \u2013  % of A1-C4 burden avoided'), MARGIN_L, y, 98);
     const rSz = 44, rStk = 10, rR2 = (rSz - rStk) / 2;
     const rSpc = CONTENT_W / Math.max(selected.length, 1);
     selected.forEach((s, i) => {
       const a1 = Number(getA1c4(s));
       const dv = Number(getD(s));
       const nv = a1 !== null && !Number.isNaN(dv) ? a1 + dv : a1;
+      // "% of A1-C4 burden avoided" = |module D credit| / A1-C4 total.
+      //
+      // The previous formula was 100 - |net / A1-C4| * 100, which goes
+      // NEGATIVE (and was then clamped to 0) as soon as the module D credit
+      // exceeds the A1-C4 burden — exactly the products with the best
+      // circularity. Boden LIGNA B 28 (A1-C4 3.49, D -29.90) therefore
+      // printed "0.0% SAVED" with an empty ring. No LCA value changes here;
+      // this is the report's own derived percentage.
       let sv = 0;
-      if (a1 !== null && nv !== null && a1 !== 0 && !Number.isNaN(a1)) {
-        sv = Math.max(0, 100 - Math.abs(nv / a1) * 100);
+      if (Number.isFinite(a1) && a1 > 0 && Number.isFinite(dv) && dv < 0) {
+        sv = (Math.abs(dv) / a1) * 100;
       }
+      const svArc = Math.min(sv, 100); // ring can only be drawn once around
       const cx3 = MARGIN_L + i * rSpc + rSpc / 2;
       const cy3 = y + rSz / 2 + 4;
       doc.setDrawColor(...C.steelPaler);
@@ -791,17 +899,21 @@
       doc.circle(cx3, cy3, rR2, 'S');
 
       // Draw gradient arc by stepping
-      if (sv > 0.5) {
+      if (svArc > 0.5) {
         const sA = -Math.PI / 2;
         const steps = 120;
         const colorStart = [200, 16, 46];
         const colorEnd = [155, 12, 36];
         doc.setLineWidth(rStk);
-        doc.setLineCap('butt');
+        // Round caps: the ring is drawn as a chain of thick straight segments,
+        // and butt caps left a visibly jagged/spoked outer edge once arcs
+        // actually started being drawn (they never were while the percentage
+        // was collapsing to 0).
+        doc.setLineCap('round');
         let prev = null;
         for (let pi = 0; pi <= steps; pi++) {
           const t = pi / steps;
-          if (t > sv / 100) break;
+          if (t > svArc / 100) break;
           const r = Math.round(colorStart[0] + (colorEnd[0] - colorStart[0]) * t);
           const g = Math.round(colorStart[1] + (colorEnd[1] - colorStart[1]) * t);
           const b = Math.round(colorStart[2] + (colorEnd[2] - colorStart[2]) * t);
@@ -817,19 +929,27 @@
       sf('bold', 13, C.red);
       doc.text(sv.toFixed(1) + '%', cx3, cy3 + 4, { align: 'center' });
       sf('bold', 5, C.grey500);
-      doc.text('SAVED', cx3, cy3 + 9, { align: 'center' });
+      doc.text(ascii(L('pdf.label.saved', 'SAVED')), cx3, cy3 + 9, { align: 'center' });
       const lbY = cy3 + rSz / 2 + 7;
       sf('bold', 8.5, C.inkBlack);
-      doc.text(ascii((s.name || '').substring(0, 22)), cx3, lbY, { align: 'center', maxWidth: rSpc - 5 });
+      doc.text(fit(s.name, rSpc - 5), cx3, lbY, { align: 'center' });
       sf('normal', 6, C.grey500);
-      doc.text('Net: ' + pdfFmt(nv), cx3, lbY + 6, { align: 'center' });
-      doc.text('A1-C4: ' + pdfFmt(a1), cx3, lbY + 11, { align: 'center' });
+      doc.text(ascii(L('pdf.label.net_short', 'Net:')) + ' ' + pdfFmt(nv), cx3, lbY + 6, { align: 'center' });
+      doc.text(ascii(L('pdf.label.a1c4_short', 'A1-C4:')) + ' ' + pdfFmt(a1), cx3, lbY + 11, { align: 'center' });
     });
     y += rSz + 28;
 
     // ─── KEY INSIGHT BOX ───
     const rawInsight = aiInsight || window.LindnerPDFInsight.fallback({ selected, getA1c4, getD });
-    const boxH = 30;
+    // Box height follows the text. It used to be a fixed 30 mm while up to 4
+    // lines were drawn, so a two-line insight already sat on the border.
+    sf('normal', 7, C.ink);
+    const insightLines = doc.splitTextToSize(ascii(rawInsight), CONTENT_W - 16).slice(0, 4);
+    const boxH = Math.max(30, 12 + insightLines.length * 5.5 + 4);
+    // Keep the box (and the disclaimer that follows it) clear of the footer.
+    // Page 2's flowed layout used to push both past the bottom of the page,
+    // so the disclaimer never appeared at all and the box met the footer rule.
+    y = Math.min(y, FOOTER_Y - 16 - boxH);
     fb(MARGIN_L, y, CONTENT_W, boxH, C.steelMist);
     doc.setFillColor(...C.red);
     doc.rect(MARGIN_L, y, 4, boxH, 'F');
@@ -837,27 +957,28 @@
     doc.setLineWidth(0.4);
     doc.roundedRect(MARGIN_L, y, CONTENT_W, boxH, 2, 2, 'S');
     sf('bold', 7.5, C.red);
-    doc.text('KEY INSIGHT', MARGIN_L + 8, y + 8);
+    doc.text(ascii(L('pdf.label.key_insight', 'KEY INSIGHT')), MARGIN_L + 8, y + 8);
     sf('normal', 7, C.ink);
-    const iMaxW = CONTENT_W - 16;
-    doc.splitTextToSize(ascii(rawInsight), iMaxW).slice(0, 4).forEach((l2, idx) => {
-      doc.text(l2, MARGIN_L + 8, y + 15 + idx * 5.5, { maxWidth: iMaxW });
+    insightLines.forEach((l2, idx) => {
+      doc.text(l2, MARGIN_L + 8, y + 15 + idx * 5.5);
     });
-    y += boxH + 6;
-
     // ─── DISCLAIMER ───
+    // Pinned just above the footer instead of flowing after the insight box:
+    // once the box grows, a flowed disclaimer runs off the bottom of the page
+    // and disappears entirely.
+    y = Math.max(y + boxH + 6, FOOTER_Y - 13);
     ln(MARGIN_L, y, MARGIN_L + CONTENT_W, y, C.grey200, 0.15);
     y += 4;
     sf('normal', 6, C.grey500);
     doc.text(
-      'GWP values in kg CO2eq per m\u00B2. Negative values indicate carbon benefit. System boundary per EN 15804+A2.',
+      ascii(L('pdf.disclaimer.units', 'GWP values in kg CO2eq per m\u00B2. Negative values indicate carbon benefit. System boundary per EN 15804+A2.')),
       MARGIN_L,
       y,
       { maxWidth: CONTENT_W }
     );
     y += 4.5;
     doc.text(
-      'Generated from EPD data for internal reference only. Consult the verified EPD document for full disclosure.',
+      ascii(L('pdf.disclaimer.reference', 'Generated from EPD data for internal reference only. Consult the verified EPD document for full disclosure.')),
       MARGIN_L,
       y,
       { maxWidth: CONTENT_W }
@@ -893,6 +1014,17 @@
 
     const { jsPDF } = window.jspdf;
 
+    // Report labels live in their own localization namespace. Loading it here
+    // keeps every module's index.html unchanged - no page has to remember to
+    // request it before an export.
+    if (window.L10n && typeof window.L10n.loadNamespace === 'function') {
+      try {
+        await window.L10n.loadNamespace('pdf');
+      } catch (err) {
+        console.warn('[LindnerPDF] pdf label namespace unavailable, using English defaults:', err);
+      }
+    }
+
     // Auto-load assets
     const assets = await window.LindnerPDFAssets.load();
 
@@ -912,7 +1044,7 @@
     export: exportReport,
     version: '1.0',
     // Expose utils in case sub-tools need them
-    utils: { pdfFmt, niceCeil, ascii }
+    utils: { pdfFmt, niceCeil, ascii, withUnit, reportDate }
   };
 
   console.log('[LindnerPDF] Engine loaded. Public API: window.LindnerPDF.export(opts)');
