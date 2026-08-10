@@ -1062,5 +1062,25 @@ async function exportPdf() {
 
 /* ── ARIA context ──────────────────────────────────────────────── */
 function buildOtherAriaContext() {
-  return { page: "Other (other)", mode: "Lindner Products" };
+  const ctx = { page: "Other (other)", mode: "Lindner Products" };
+  const product = findSelectedRecord(state.products);
+  if (!product) {
+    ctx.userState = "No product selected yet. User needs to pick a product family, product type, and variant.";
+    return ctx;
+  }
+  // productRef is the machine-readable identity ARIA's retrieval stage uses to
+  // pull this product's verified facts from the published CSVs (see
+  // platform/services/compass-knowledge.js); the display fields stay separate.
+  ctx.productRef = {
+    module: "other",
+    family: field(product, "Produktfamilie"),
+    type: field(product, "Produkttyp"),
+    variant: field(product, "Produktvariante")
+  };
+  ctx.product = {
+    family: field(product, "Produktfamilie"),
+    type: field(product, "Produkttyp"),
+    variant: field(product, "Produktvariante")
+  };
+  return ctx;
 }

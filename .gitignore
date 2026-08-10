@@ -19,3 +19,7 @@ node_modules/
 # Logs / temp
 *.log
 *.tmp
+
+# Validation artifacts (regenerable by tools/validation/*)
+tools/validation/report/pdf/
+tools/validation/report/compass-browser-audit.json

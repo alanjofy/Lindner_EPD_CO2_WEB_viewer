@@ -1838,6 +1838,12 @@ function buildStutzenAriaContext() {
     ctx.competitor = cmpDom?.competitorSelect?.value;
     ctx.productFamily = cmpDom?.productFamilySelect?.value;
     ctx.variant = cmpDom?.productVariantSelect?.value;
+    // Machine-readable identity for ARIA's retrieval stage.
+    ctx.productRef = {
+      module: 'competitor',
+      type: cmpDom?.competitorSelect?.value,
+      variant: cmpDom?.productVariantSelect?.value
+    };
     ctx.fixedModules = {
       'A1-A3': field(cmpState.impact, 'A1-A3'),
       'A4': field(cmpState.impact, 'A4'),
@@ -1870,6 +1876,12 @@ function buildStutzenAriaContext() {
   const values = PedestalEngine.calculate(record);
   const scenario = getScenario();
 
+  ctx.productRef = {
+    module: 'stutzen',
+    family: field(record, 'classification'),
+    type: field(record, 'Pedestal type'),
+    variant: field(record, 'Variant')
+  };
   ctx.product = {
     classification: field(record, 'classification'),
     pedestalType: field(record, 'Pedestal type'),

@@ -2626,6 +2626,14 @@ function buildBodenAriaContext() {
     ctx.competitor = cmpDom?.competitorSelect?.value;
     ctx.productFamily = cmpDom?.productFamilySelect?.value;
     ctx.variant = cmpDom?.productVariantSelect?.value;
+    // Machine-readable identity for ARIA's retrieval stage (see
+    // platform/services/compass-knowledge.js) — the display fields above stay
+    // exactly as they were.
+    ctx.productRef = {
+      module: 'competitor',
+      type: cmpDom?.competitorSelect?.value,
+      variant: cmpDom?.productVariantSelect?.value
+    };
     ctx.fixedModules = {
       'A1-A3': field(cmpState.impact, 'A1-A3'),
       'A4': field(cmpState.impact, 'A4'),
@@ -2657,6 +2665,12 @@ function buildBodenAriaContext() {
   const scenarios = getAvailableScenarios(product);
   const selected = scenarios.filter(s => state.selectedScenarios.includes(s.id));
 
+  ctx.productRef = {
+    module: 'boden',
+    family: field(product, 'floortype'),
+    type: field(product, 'producttype'),
+    variant: field(product, 'productvariant')
+  };
   ctx.product = {
     type: field(product, 'producttype'),
     variant: field(product, 'productvariant'),

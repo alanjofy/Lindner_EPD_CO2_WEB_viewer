@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EPD Competitor Viewer — All Divisions</title>
   <link rel="stylesheet" href="competitor_style.css" />
+  <link rel="stylesheet" href="../aria/aria.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
@@ -156,6 +157,17 @@
   </div>
 
   <script src="competitor_script.js"></script>
+
+<!-- ARIA — Sustainability Intelligence. Same drop-in pattern as every other
+     module page; this was the one viewer that had no assistant at all. -->
+<div id="aria-mount"></div>
+<script src="../aria/aria.js"></script>
+<script>
+  ARIA.init({
+    page: 'competitor',
+    contextProvider: () => (typeof buildCompetitorAriaContext === 'function' ? buildCompetitorAriaContext() : { page: 'Competitor' })
+  });
+</script>
 <!-- ===== Localization Platform — Competitor viewer (static UI + runtime). Inherits shared app.locale; switcher kept for testing. ===== -->
 <script type="module">
   import { boot } from "/platform/localization/boot.js";

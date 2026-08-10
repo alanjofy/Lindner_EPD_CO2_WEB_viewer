@@ -2326,6 +2326,12 @@ function buildCeilingAriaContext() {
     ctx.competitor = cmpDom?.competitorSelect?.value;
     ctx.productFamily = cmpDom?.productFamilySelect?.value;
     ctx.variant = cmpDom?.productVariantSelect?.value;
+    // Machine-readable identity for ARIA's retrieval stage.
+    ctx.productRef = {
+      module: 'competitor',
+      type: cmpDom?.competitorSelect?.value,
+      variant: cmpDom?.productVariantSelect?.value
+    };
     ctx.fixedModules = {
       'A1-A3': field(cmpState.impact, 'A1-A3'),
       'A4': field(cmpState.impact, 'A4'),
@@ -2357,6 +2363,13 @@ function buildCeilingAriaContext() {
   const scenarios = getAvailableScenarios(prodType);
   const selected = scenarios.filter(s => state.selectedScenarios.includes(s.id));
 
+  ctx.productRef = {
+    module: 'ceiling',
+    family: field(record, 'Produktfamilie'),
+    type: prodType,
+    // Ceiling identifies a product by family + type + weight (Gewicht).
+    variant: field(record, 'Gewicht')
+  };
   ctx.product = {
     family: field(record, 'Produktfamilie'),
     type: prodType,

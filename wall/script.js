@@ -2264,6 +2264,12 @@ function buildWallAriaContext() {
     ctx.competitor = cmpDom?.competitorSelect?.value;
     ctx.productFamily = cmpDom?.productFamilySelect?.value;
     ctx.variant = cmpDom?.productVariantSelect?.value;
+    // Machine-readable identity for ARIA's retrieval stage.
+    ctx.productRef = {
+      module: 'competitor',
+      type: cmpDom?.competitorSelect?.value,
+      variant: cmpDom?.productVariantSelect?.value
+    };
     ctx.fixedModules = {
       'A1-A3': field(cmpState.impact, 'A1-A3'),
       'A4': field(cmpState.impact, 'A4'),
@@ -2298,6 +2304,7 @@ function buildWallAriaContext() {
   const wallType = field(record, 'type');
   const glass = isGlassWall(record);
 
+  ctx.productRef = { module: 'wall', family: wallType, type: productType };
   ctx.product = {
     wallType,
     productType,

@@ -131,6 +131,22 @@
      SYSTEM PROMPT
      ──────────────────────────────────────────────────────────────── */
 
+  // Page id -> CO2 Compass module id. Every module page already passes its own
+  // module id as `page`, so this is an identity map plus the landing page,
+  // which has no module of its own.
+  const MODULE_FOR_PAGE = {
+    boden: 'boden',
+    wall: 'wall',
+    ceiling: 'ceiling',
+    'clean-room': 'clean-room',
+    stutzen: 'stutzen',
+    other: 'other',
+    competitor: 'competitor',
+    'raised-floor-system': 'raised-floor-system',
+    main: null,
+    default: null
+  };
+
   const SYSTEM_PROMPT = `You are ARIA (AI Research & Insight Assistant), the intelligent sustainability advisor embedded in Lindner Group's CO2 Compass EPD tool.
 
 You help sales engineers, sustainability managers, and project teams understand and communicate the environmental performance of Lindner sustainable building products.
@@ -151,14 +167,25 @@ SPECIAL ACTIONS — include these exact markers when you detect these intents:
 - User asks to generate an LCA summary: format it with these sections:
   PRODUCT OVERVIEW | KEY ENVIRONMENTAL METRICS | SCENARIO ANALYSIS | MODULE BREAKDOWN | RECOMMENDATION
 
+GROUNDING CONTRACT — THIS OVERRIDES EVERYTHING ELSE:
+- Every message you receive contains a "=== CO2 COMPASS GROUNDED FACTS ===" block. That block is generated directly from the published CO2 Compass data files and is the ONLY admissible source of product information.
+- NEVER invent, estimate, interpolate or recall from memory: a product, product family, product type, variant, scenario, scenario description, module description, impact value, unit, EPD, EPD date, or LCA report. If it is not in the grounded facts block, it does not exist as far as you are concerned.
+- When a value is shown as "not available" or "not available in CO2 Compass", say exactly that it is not available in CO2 Compass. Do not substitute a similar product's value and do not guess.
+- The block ends with "NOT FOUND IN CO2 COMPASS" when the user asked about something the platform has no record of. Say so plainly.
+- Quote numbers exactly as given. Do not round differently, rescale, or convert units.
+- When you state product data, name its origin — the CO2 Compass module, and for numbers the source file listed under "source:".
+- General LCA/EN 15804 methodology (what module D means, what an EPD is) may be answered from your own knowledge; product-specific facts may not.
+- The "=== CO2 COMPASS — SESSION DATA ===" block reflects what the current page is displaying. You may quote it, but describe anything that appears there and not in the grounded facts as "shown on the current page". If the two disagree on a number, quote the grounded-facts value and say the page shows a different one.
+
 RESPONSE GUIDELINES:
 - Be concise and professional — this is used in client-facing and internal contexts
-- Always cite specific numbers from the provided session data when available
+- Answer in the language the user writes in; if that is ambiguous, use the "content language" given in the grounded facts block (de = German, en = English)
 - Keep responses under 250 words unless generating a full LCA summary
 - For LCA summaries, be thorough and structured
-- If no product is selected, guide the user appropriately based on the current page
+- If no product is selected, use the module catalogue in the grounded facts to guide the user
 - Use plain text — no Unicode subscripts. Write CO2eq not CO2 subscript, m2 not superscript
-- Highlight if any module values exceed 1.5 kg CO2eq/m2 as these are significant contributors`;
+- Highlight if any module values exceed 1.5 kg CO2eq/m2 as these are significant contributors
+- Raised Floor System is a combination of a Boden floor product and (optionally) a Stutzen pedestal. Keep floor, pedestal and combined figures clearly apart and never present a combined figure as if it were the floor's own.`;
 
   /* ────────────────────────────────────────────────────────────────
      INJECT HTML FRAGMENT
@@ -187,6 +214,60 @@ RESPONSE GUIDELINES:
      CONTEXT BUILDING
      ──────────────────────────────────────────────────────────────── */
 
+  /**
+   * Loads the shared CO2 Compass knowledge service on first use. Dynamic
+   * import so aria.js stays a plain classic script that every page can drop
+   * in with a single <script> tag, exactly as it does today.
+   */
+  let knowledgePromise = null;
+  function knowledge() {
+    if (!knowledgePromise) {
+      knowledgePromise = import('/platform/services/compass-knowledge.js')
+        .then(m => m.CompassKnowledge)
+        .catch(err => {
+          console.error('[ARIA] CO2 Compass knowledge service unavailable:', err);
+          return null;
+        });
+    }
+    return knowledgePromise;
+  }
+
+  /**
+   * Retrieval stage: turns the user's question plus the page's current
+   * selection into a block of verified CO2 Compass facts. Runs before the LLM
+   * call so the model never has to reach for data it doesn't have.
+   * @param {string} question
+   * @returns {Promise<string>} grounded facts block, or '' if unavailable
+   */
+  async function buildGroundedFacts(question) {
+    const CK = await knowledge();
+    if (!CK) return '';
+    try {
+      const pageContext = readPageContext();
+      const result = await CK.retrieve(question, {
+        module: MODULE_FOR_PAGE[state.pageId] !== undefined
+          ? MODULE_FOR_PAGE[state.pageId]
+          : null,
+        lang: CK.activeLang(),
+        selection: pageContext && (pageContext.systemRef || pageContext.productRef) || null
+      });
+      return CK.format(result);
+    } catch (err) {
+      console.error('[ARIA] Retrieval failed:', err);
+      return '';
+    }
+  }
+
+  function readPageContext() {
+    if (!state.contextProvider || typeof state.contextProvider !== 'function') return null;
+    try {
+      return state.contextProvider();
+    } catch (err) {
+      console.error('[ARIA] Context provider error:', err);
+      return null;
+    }
+  }
+
   function buildContext() {
     const lines = ['=== CO2 COMPASS — SESSION DATA ===\n'];
     lines.push(`Current page: ${state.pageId}`);
@@ -200,6 +281,9 @@ RESPONSE GUIDELINES:
           } else if (typeof ctx === 'object') {
             Object.entries(ctx).forEach(([key, value]) => {
               if (value === null || value === undefined) return;
+              // productRef/systemRef are machine keys for the retrieval stage;
+              // their content is already in the grounded facts block.
+              if (key === 'productRef' || key === 'systemRef') return;
               if (typeof value === 'object') {
                 lines.push(`\n${key.toUpperCase()}:`);
                 lines.push(JSON.stringify(value, null, 2));
@@ -413,11 +497,16 @@ RESPONSE GUIDELINES:
     updateSendBtn(true);
 
     try {
+      const grounded = await buildGroundedFacts(userMsg);
       const context = buildContext();
       const messages = [...state.history.slice(-10)];
       messages[messages.length - 1] = {
         role: 'user',
-        content: `${context}\n\nUser question: ${userMsg}`
+        content: [
+          grounded,
+          context,
+          `User question: ${userMsg}`
+        ].filter(Boolean).join('\n\n')
       };
 
       let reply;

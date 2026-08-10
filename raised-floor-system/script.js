@@ -1882,9 +1882,35 @@ function buildRaisedFloorSystemAriaContext() {
   const scenarios = getAvailableFloorScenarios(product);
   const selected = scenarios.filter((s) => state.selectedScenarios.includes(s.id));
   const combined = selected[0] ? getCombinedForScenario(selected[0].id) : null;
+  const pedestal = state.includePedestal ? findSelectedPedestalRecord() : null;
+
+  // systemRef keeps the two real components addressable separately, so ARIA
+  // can report floor, pedestal and combined figures without conflating them
+  // (see platform/services/compass-knowledge.js systemDetail()).
+  const systemRef = {
+    module: "raised-floor-system",
+    floor: {
+      family: field(product, "floortype"),
+      type: field(product, "producttype"),
+      variant: field(product, "productvariant")
+    },
+    pedestal: pedestal ? {
+      family: field(pedestal, "classification"),
+      type: field(pedestal, "Pedestal type"),
+      variant: field(pedestal, "Variant")
+    } : null
+  };
+
   return {
     page: "raised-floor-system",
+    systemRef,
     product: { producttype: field(product, "producttype"), productvariant: field(product, "productvariant") },
+    pedestal: pedestal ? {
+      classification: field(pedestal, "classification"),
+      pedestalType: field(pedestal, "Pedestal type"),
+      variant: field(pedestal, "Variant"),
+      installationKitWeight: field(pedestal, "Wt of installation kit (kg)")
+    } : null,
     includePedestal: state.includePedestal,
     combined
   };

@@ -171,6 +171,32 @@ function findEpdRecord() {
 }
 function impactCol(base,id) { return id===1?base:`${base}/${id-1}`; }
 
+/* ── ARIA context ───────────────────────────────────────────────
+   Same contract as every other module's build<Module>AriaContext():
+   productRef is the machine-readable identity ARIA's retrieval stage
+   resolves against the published competitor CSVs (see
+   platform/services/compass-knowledge.js); the rest is display context. */
+function buildCompetitorAriaContext() {
+  const ctx = { page: "Competitor Comparison (competitor)", mode: "Competitor Analysis" };
+  const product = findProductRecord();
+  if (!product) {
+    ctx.userState = "No competitor product selected yet. User needs to pick a division, product family, competitor, and variant.";
+    return ctx;
+  }
+  ctx.productRef = {
+    module: "competitor",
+    type: field(product, "competitor"),
+    variant: field(product, "productvariant_comparable")
+  };
+  ctx.product = {
+    division: field(product, "division"),
+    productFamily: field(product, "product_family"),
+    competitor: field(product, "competitor"),
+    variant: field(product, "productvariant_comparable")
+  };
+  return ctx;
+}
+
 // ── Dropdowns ──────────────────────────────────────────────────
 function populateCompetitors() {
   const divisions = uniqueSorted(state.impacts.map(r => field(r,"division")));
