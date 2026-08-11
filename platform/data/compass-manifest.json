@@ -1,0 +1,558 @@
+{
+  "generatedBy": "co2-admin/backend/publish.py build_manifest()",
+  "source": "admin.db modules table + publish.MODULE_MANIFEST",
+  "note": "Structure only. Product, family, scenario and impact data stay in the published CSVs.",
+  "impactConventions": [
+    "floor",
+    "ceiling",
+    "clean-room",
+    "modeled"
+  ],
+  "modules": [
+    {
+      "id": "boden",
+      "path": "/boden/",
+      "label": {
+        "en": "Floor Panels",
+        "de": "Doppelböden"
+      },
+      "parser": "plain",
+      "narrative": true,
+      "impactConvention": "floor",
+      "files": {
+        "products": "product.csv",
+        "impacts": "impacts.csv",
+        "epd": "epd.csv",
+        "lca": "pdf_map.csv"
+      },
+      "identity": {
+        "family": [
+          "floortype"
+        ],
+        "type": "producttype",
+        "variant": "productvariant"
+      },
+      "specs": {
+        "Layer thickness": "Layer thickness",
+        "Density": "Density",
+        "Declared unit": "declared unit"
+      },
+      "scenarioNameColumns": [
+        "Scenario 1",
+        "Scenario 2",
+        "Scenario 3"
+      ],
+      "impacts": {
+        "join": "file",
+        "match": [
+          [
+            "floortype",
+            "floortype"
+          ],
+          [
+            "producttype",
+            "producttype"
+          ],
+          [
+            "productvariant",
+            "productvariant"
+          ]
+        ]
+      },
+      "epd": {
+        "source": "file",
+        "match": [
+          [
+            "producttype",
+            "producttype"
+          ],
+          [
+            "productvariant",
+            ""
+          ]
+        ],
+        "fallbackToFirstTypeRow": true,
+        "columns": {
+          "file": "epd",
+          "issue": "Issue date",
+          "validTo": "Valid to",
+          "image": "image"
+        }
+      },
+      "lca": {
+        "source": "file",
+        "match": [
+          [
+            "floortype",
+            "floortype"
+          ],
+          [
+            "producttype",
+            "producttype"
+          ],
+          [
+            "productvariant",
+            "productvariant"
+          ]
+        ],
+        "column": "pdf"
+      }
+    },
+    {
+      "id": "ceiling",
+      "path": "/ceiling/",
+      "label": {
+        "en": "Metal Ceilings",
+        "de": "Metalldecken"
+      },
+      "parser": "unique-headers",
+      "narrative": true,
+      "impactConvention": "ceiling",
+      "files": {
+        "products": "products.csv",
+        "lca": "filename.csv",
+        "epd": "epd.csv"
+      },
+      "identity": {
+        "family": [
+          "Produktfamilie"
+        ],
+        "type": "Produkttyp",
+        "variant": "Gewicht"
+      },
+      "specs": {
+        "Weight": "Gewicht"
+      },
+      "scenarioNameColumns": null,
+      "scenarioFallback": [
+        {
+          "position": 1,
+          "name": "Recycling"
+        },
+        {
+          "position": 2,
+          "name": "Reuse"
+        }
+      ],
+      "impacts": {
+        "join": "same-row"
+      },
+      "epd": {
+        "source": "file",
+        "match": [
+          [
+            "Produktfamilie",
+            "Produktfamilie"
+          ],
+          [
+            "Produkttyp",
+            "Produkttyp"
+          ],
+          [
+            "Gewicht",
+            "Gewicht"
+          ]
+        ],
+        "columns": {
+          "file": "epd",
+          "issue": "Issue date",
+          "validTo": "Valid to"
+        }
+      },
+      "lca": {
+        "source": "file",
+        "match": [
+          [
+            "Produktfamilie",
+            "Produktfamilie"
+          ],
+          [
+            "Produkttyp",
+            "Produkttyp"
+          ],
+          [
+            "Gewicht",
+            "Gewicht"
+          ]
+        ],
+        "column": "lca-specific"
+      }
+    },
+    {
+      "id": "clean-room",
+      "path": "/clean-room/",
+      "label": {
+        "en": "Clean Room",
+        "de": "Reinraum"
+      },
+      "parser": "unique-headers",
+      "narrative": true,
+      "impactConvention": "clean-room",
+      "files": {
+        "products": "products.csv",
+        "lca": "filename.csv",
+        "epd": "epd.csv"
+      },
+      "identity": {
+        "family": [
+          "Produktfamilie"
+        ],
+        "type": "Produkttyp",
+        "variant": "Gewicht"
+      },
+      "specs": {
+        "Weight": "Gewicht"
+      },
+      "scenarioNameColumns": [
+        "Scenario 1",
+        "Scenario 2"
+      ],
+      "impacts": {
+        "join": "same-row"
+      },
+      "epd": {
+        "source": "file",
+        "match": [
+          [
+            "Produktfamilie",
+            "Produktfamilie"
+          ],
+          [
+            "Produkttyp",
+            "Produkttyp"
+          ],
+          [
+            "Gewicht",
+            "Gewicht"
+          ]
+        ],
+        "columns": {
+          "file": "epd",
+          "issue": "Issue date",
+          "validTo": "Valid to"
+        }
+      },
+      "lca": {
+        "source": "file",
+        "match": [
+          [
+            "Produktfamilie",
+            "Produktfamilie"
+          ],
+          [
+            "Produkttyp",
+            "Produkttyp"
+          ],
+          [
+            "Gewicht",
+            "Gewicht"
+          ]
+        ],
+        "column": "lca-specific"
+      },
+      "image": {
+        "source": "product-row",
+        "column": "image"
+      }
+    },
+    {
+      "id": "competitor",
+      "path": "/competitor/",
+      "label": {
+        "en": "Competitor Comparison",
+        "de": "Wettbewerbsvergleich"
+      },
+      "parser": "plain",
+      "narrative": false,
+      "impactConvention": "floor",
+      "files": {
+        "products": "competitor_product.csv",
+        "impacts": "floor_comparison_impacts.csv",
+        "epd": "competitor_epd.csv",
+        "lca": "competitor_pdf_map.csv"
+      },
+      "identity": {
+        "family": [
+          "division",
+          "product_family"
+        ],
+        "familySeparator": " / ",
+        "type": "competitor",
+        "variant": "productvariant_comparable"
+      },
+      "specs": {
+        "Layer thickness": "Layer thickness",
+        "Density": "Density",
+        "Declared unit": "declared unit"
+      },
+      "scenarioNameColumns": [
+        "Scenario 1",
+        "Scenario 2",
+        "Scenario 3"
+      ],
+      "impacts": {
+        "join": "file",
+        "match": [
+          [
+            "division",
+            "division"
+          ],
+          [
+            "product_family",
+            "product_family"
+          ],
+          [
+            "competitor",
+            "producttype_comparable"
+          ],
+          [
+            "productvariant_comparable",
+            "productvariant_comparable"
+          ]
+        ]
+      },
+      "epd": {
+        "source": "file",
+        "match": [
+          [
+            "division",
+            "division"
+          ],
+          [
+            "product_family",
+            "product_family"
+          ],
+          [
+            "competitor",
+            "competitor"
+          ]
+        ],
+        "columns": {
+          "file": "epd",
+          "issue": "Issue date",
+          "validTo": "Valid to",
+          "image": "image"
+        }
+      },
+      "lca": {
+        "source": "file",
+        "match": [
+          [
+            "division",
+            "division"
+          ],
+          [
+            "product_family",
+            "product_family"
+          ],
+          [
+            "competitor",
+            "competitor"
+          ],
+          [
+            "productvariant_comparable",
+            "productvariant_comparable"
+          ]
+        ],
+        "column": "pdf"
+      }
+    },
+    {
+      "id": "other",
+      "path": "/other/",
+      "label": {
+        "en": "Other Products",
+        "de": "Weitere Produkte"
+      },
+      "parser": "unique-headers",
+      "narrative": true,
+      "impactConvention": "floor",
+      "files": {
+        "products": "products.csv",
+        "impacts": "impacts.csv",
+        "epd": "epd.csv",
+        "lca": "filename.csv"
+      },
+      "identity": {
+        "family": [
+          "Produktfamilie"
+        ],
+        "type": "Produkttyp",
+        "variant": "Produktvariante"
+      },
+      "specs": {
+        "Layer thickness": "Layer thickness",
+        "Density": "Density",
+        "Dimensions": "Dimensions",
+        "Declared unit": "declared unit"
+      },
+      "scenarioNameColumns": [
+        "Scenario 1",
+        "Scenario 2",
+        "Scenario 3"
+      ],
+      "impacts": {
+        "join": "file",
+        "match": [
+          [
+            "Produktfamilie",
+            "Produktfamilie"
+          ],
+          [
+            "Produkttyp",
+            "Produkttyp"
+          ],
+          [
+            "Produktvariante",
+            "Produktvariante"
+          ]
+        ]
+      },
+      "epd": {
+        "source": "file",
+        "match": [
+          [
+            "Produkttyp",
+            "producttype"
+          ]
+        ],
+        "columns": {
+          "file": "epd",
+          "issue": "Issue date",
+          "validTo": "Valid to",
+          "image": "image",
+          "declarationNumber": "declaration_number",
+          "declaredUnitBasis": "declared_unit_basis"
+        }
+      },
+      "lca": {
+        "source": "file",
+        "match": [
+          [
+            "Produktfamilie",
+            "Produktfamilie"
+          ],
+          [
+            "Produkttyp",
+            "Produkttyp"
+          ],
+          [
+            "Produktvariante",
+            "Produktvariante"
+          ]
+        ],
+        "column": "lca-specific"
+      }
+    },
+    {
+      "id": "stutzen",
+      "path": "/stutzen/",
+      "label": {
+        "en": "Floor Pedestals",
+        "de": "Bodenstützen"
+      },
+      "parser": "plain",
+      "narrative": true,
+      "impactConvention": "modeled",
+      "files": {
+        "products": "typesTable.csv"
+      },
+      "identity": {
+        "family": [
+          "classification"
+        ],
+        "type": "Pedestal type",
+        "variant": "Variant"
+      },
+      "specs": {
+        "Weight of installation kit": "Wt of installation kit (kg)"
+      },
+      "scenarioNameColumns": null,
+      "scenarioFallback": [
+        {
+          "position": 1,
+          "name": "95% Recycling · 5% landfilling"
+        }
+      ],
+      "narrativeKey": "ALL",
+      "impacts": {
+        "join": "same-row"
+      },
+      "lca": {
+        "source": "product-row",
+        "column": "pdf"
+      }
+    },
+    {
+      "id": "wall",
+      "path": "/wall/",
+      "label": {
+        "en": "Partition Wall Systems",
+        "de": "Trennwandsysteme"
+      },
+      "parser": "plain",
+      "narrative": true,
+      "impactConvention": "floor",
+      "files": {
+        "products": "types.csv",
+        "impacts": "results.csv",
+        "epd": "pdf_map.csv",
+        "epdMeta": "epd.csv"
+      },
+      "identity": {
+        "family": [
+          "type"
+        ],
+        "type": "product",
+        "variant": null
+      },
+      "specs": {
+        "Grammage": "Grammage  (kg/m2)",
+        "Declared unit": "dU (m2)",
+        "Layer thickness": "Layer thickness (mm)"
+      },
+      "scenarioNameColumns": [
+        "Scenario 1",
+        "Scenario 2",
+        "Scenario 3"
+      ],
+      "impacts": {
+        "join": "file",
+        "match": [
+          [
+            "product",
+            "product"
+          ]
+        ]
+      },
+      "epd": {
+        "source": "file",
+        "match": [
+          [
+            "product",
+            "product"
+          ]
+        ],
+        "metaMatch": [
+          [
+            "product",
+            "product"
+          ]
+        ],
+        "columns": {
+          "file": "epd",
+          "issue": "Issue date",
+          "validTo": "Valid to"
+        }
+      },
+      "lca": {
+        "source": "product-row",
+        "column": "lca"
+      },
+      "image": {
+        "source": "product-row",
+        "column": "image"
+      }
+    }
+  ]
+}

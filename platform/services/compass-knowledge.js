@@ -178,10 +178,6 @@ function withNetCarbon(values) {
   return values;
 }
 
-/* ────────────────────────────────────────────────────────────────────
-   MODULE SPECS
-   ──────────────────────────────────────────────────────────────────── */
-
 /**
  * @typedef {Object} CompassProduct
  * @property {string} module
@@ -193,371 +189,204 @@ function withNetCarbon(values) {
  * @property {{position:number,name:string}[]} scenarios
  */
 
-const SPECS = {
-  boden: {
-    label: { en: "Floor Panels", de: "Doppelböden" },
-    path: "/boden/",
-    narrative: true,
-    files: {
-      products: { file: "product.csv" },
-      impacts: { file: "impacts.csv" },
-      epd: { file: "epd.csv" },
-      lca: { file: "pdf_map.csv" },
-    },
-    products(data) {
-      return data.products.map((row) => ({
-        family: field(row, "floortype"),
-        type: field(row, "producttype"),
-        variant: field(row, "productvariant"),
-        specs: {
-          "Layer thickness": present(field(row, "Layer thickness")),
-          Density: present(field(row, "Density")),
-          "Declared unit": present(field(row, "declared unit")),
-        },
-        scenarioNames: [1, 2, 3].map((position) => present(field(row, `Scenario ${position}`))),
-        _row: row,
-      }));
-    },
-    impactRow(data, product) {
-      return data.impacts.find((row) =>
-        cleanKeyText(field(row, "floortype")) === cleanKeyText(product.family) &&
-        cleanKeyText(field(row, "producttype")) === cleanKeyText(product.type) &&
-        cleanKeyText(field(row, "productvariant")) === cleanKeyText(product.variant));
-    },
-    readImpacts: readFloorConvention,
-    documents(data, product) {
-      // boden/epd.csv is published one row per product type AND variant - its
-      // second column has no header name but carries the variant (publish.py
-      // BODEN_EPD_HEADER). Match the variant first, fall back to the type's
-      // first row only when no variant row exists. Mirrors boden/script.js's
-      // findEpdRecord(), so UI and ARIA resolve the same EPD.
-      const rowsForType = data.epd.filter((row) =>
-        cleanKeyText(field(row, "producttype")) === cleanKeyText(product.type));
-      const epdRow = rowsForType.find((row) =>
-        cleanKeyText(row[""]) === cleanKeyText(product.variant)) || rowsForType[0];
-      const lcaRow = data.lca.find((row) =>
-        cleanKeyText(field(row, "floortype")) === cleanKeyText(product.family) &&
-        cleanKeyText(field(row, "producttype")) === cleanKeyText(product.type) &&
-        cleanKeyText(field(row, "productvariant")) === cleanKeyText(product.variant));
-      return {
-        epdFile: present(field(epdRow, "epd")),
-        epdIssueDate: present(field(epdRow, "Issue date")),
-        epdValidTo: present(field(epdRow, "Valid to")),
-        image: present(field(epdRow, "image")),
-        lcaReportFile: present(field(lcaRow, "pdf")),
-      };
-    },
-  },
+/* ────────────────────────────────────────────────────────────────────
+   MODULE REGISTRATION — from the published manifest, not from a literal
 
-  wall: {
-    label: { en: "Partition Wall Systems", de: "Trennwandsysteme" },
-    path: "/wall/",
-    narrative: true,
-    files: {
-      products: { file: "types.csv" },
-      impacts: { file: "results.csv" },
-      // pdf_map.csv maps a product to its EPD document; epd.csv adds that
-      // document's issue/validity dates (published from admin.db since Phase
-      // C - before that the wall page printed hardcoded dates).
-      epd: { file: "pdf_map.csv" },
-      epdMeta: { file: "epd.csv" },
-    },
-    products(data) {
-      return data.products.map((row) => ({
-        family: field(row, "type"),
-        type: field(row, "product"),
-        variant: "",
-        specs: {
-          Grammage: present(field(row, "Grammage  (kg/m2)")),
-          "Declared unit": present(field(row, "dU (m2)")),
-          "Layer thickness": present(field(row, "Layer thickness (mm)")),
-        },
-        scenarioNames: [1, 2, 3].map((position) => present(field(row, `Scenario ${position}`))),
-        _row: row,
-      }));
-    },
-    impactRow(data, product) {
-      return data.impacts.find((row) =>
-        cleanKeyText(field(row, "product")) === cleanKeyText(product.type));
-    },
-    readImpacts: readFloorConvention,
-    documents(data, product) {
-      const epdRow = data.epd.find((row) =>
-        cleanKeyText(field(row, "product")) === cleanKeyText(product.type));
-      const metaRow = (data.epdMeta || []).find((row) =>
-        cleanKeyText(field(row, "product")) === cleanKeyText(product.type));
-      return {
-        epdFile: present(field(epdRow, "epd")) || present(field(metaRow, "epd")),
-        epdIssueDate: present(field(metaRow, "Issue date")),
-        epdValidTo: present(field(metaRow, "Valid to")),
-        image: present(field(product._row, "image")),
-        lcaReportFile: present(field(product._row, "lca")),
-      };
-    },
-  },
+   Every module used to be described by a hand-written entry here: its
+   directory, file names, identity columns and impact convention. Adding a
+   module therefore meant editing ARIA, even though all the facts it serves
+   already come from the published CSVs.
 
-  ceiling: {
-    label: { en: "Metal Ceilings", de: "Metalldecken" },
-    path: "/ceiling/",
-    narrative: true,
-    parse: parseCsvUniqueHeaders,
-    files: {
-      products: { file: "products.csv" },
-      lca: { file: "filename.csv" },
-      // Published since Phase C: the EPD document reference plus its
-      // issue/validity dates, from admin.db via publish.py.
-      epd: { file: "epd.csv" },
-    },
-    products(data) {
-      return data.products.map((row) => ({
-        family: field(row, "Produktfamilie"),
-        type: field(row, "Produkttyp"),
-        variant: present(field(row, "Gewicht")),
-        specs: { Weight: present(field(row, "Gewicht")) },
-        // Ceiling products.csv carries no scenario-name columns - the names
-        // live in scenario_info_<lang>.csv (see publish.py's ceiling builder),
-        // so they come from scenarioFallback below plus any narrative row.
-        scenarioNames: null,
-        _row: row,
-      }));
-    },
-    // Every ceiling product has exactly these two scenarios - the same fixed
-    // pair, with the same fallback names, that ceiling/script.js's
-    // getAvailableScenarios() hardcodes. Structure must not depend on whether
-    // the narrative file for the active language has been translated yet.
-    scenarioFallback: [{ position: 1, name: "Recycling" }, { position: 2, name: "Reuse" }],
-    impactRow(data, product) {
-      return product._row;
-    },
-    readImpacts: readCeilingConvention,
-    documents(data, product) {
-      const lcaRow = data.lca.find((row) =>
-        cleanKeyText(field(row, "Produktfamilie")) === cleanKeyText(product.family) &&
-        cleanKeyText(field(row, "Produkttyp")) === cleanKeyText(product.type) &&
-        cleanKeyText(field(row, "Gewicht")) === cleanKeyText(product.variant));
-      const epdRow = (data.epd || []).find((row) =>
-        cleanKeyText(field(row, "Produktfamilie")) === cleanKeyText(product.family) &&
-        cleanKeyText(field(row, "Produkttyp")) === cleanKeyText(product.type) &&
-        cleanKeyText(field(row, "Gewicht")) === cleanKeyText(product.variant));
-      return {
-        epdFile: present(field(epdRow, "epd")),
-        epdIssueDate: present(field(epdRow, "Issue date")),
-        epdValidTo: present(field(epdRow, "Valid to")),
-        image: "",
-        lcaReportFile: present(field(lcaRow, "lca-specific")),
-      };
-    },
-  },
+   platform/data/compass-manifest.json now carries that structure. It is
+   generated by co2-admin/backend/publish.py (build_manifest()) from admin.db's
+   modules table plus the same builder configuration that writes the CSVs, so
+   it cannot drift from a hand-maintained copy - there isn't one. The manifest
+   holds STRUCTURE ONLY: no product, family, scenario or impact data, so it is
+   not a second catalogue.
 
-  "clean-room": {
-    label: { en: "Clean Room", de: "Reinraum" },
-    path: "/clean-room/",
-    narrative: true,
-    parse: parseCsvUniqueHeaders,
-    files: {
-      products: { file: "products.csv" },
-      lca: { file: "filename.csv" },
-      // Published since Phase C: the EPD document reference plus its
-      // issue/validity dates, from admin.db via publish.py.
-      epd: { file: "epd.csv" },
-    },
-    products(data) {
-      return data.products.map((row) => ({
-        family: field(row, "Produktfamilie"),
-        type: field(row, "Produkttyp"),
-        variant: present(field(row, "Gewicht")),
-        specs: { Weight: present(field(row, "Gewicht")) },
-        scenarioNames: [1, 2].map((position) => present(field(row, `Scenario ${position}`))),
-        _row: row,
-      }));
-    },
-    impactRow(data, product) {
-      return product._row;
-    },
-    readImpacts: readCleanRoomConvention,
-    documents(data, product) {
-      const lcaRow = data.lca.find((row) =>
-        cleanKeyText(field(row, "Produktfamilie")) === cleanKeyText(product.family) &&
-        cleanKeyText(field(row, "Produkttyp")) === cleanKeyText(product.type) &&
-        cleanKeyText(field(row, "Gewicht")) === cleanKeyText(product.variant));
-      const epdRow = (data.epd || []).find((row) =>
-        cleanKeyText(field(row, "Produktfamilie")) === cleanKeyText(product.family) &&
-        cleanKeyText(field(row, "Produkttyp")) === cleanKeyText(product.type) &&
-        cleanKeyText(field(row, "Gewicht")) === cleanKeyText(product.variant));
-      return {
-        epdFile: present(field(epdRow, "epd")),
-        epdIssueDate: present(field(epdRow, "Issue date")),
-        epdValidTo: present(field(epdRow, "Valid to")),
-        image: present(field(product._row, "image")),
-        lcaReportFile: present(field(lcaRow, "lca-specific")),
-      };
-    },
-  },
+   The four impact conventions stay in code below, because the EN 15804 column
+   layouts are genuinely different datasets (see the warnings in
+   boden/floor-engine.js and ceiling/script.js against unifying them). The
+   manifest picks one by name; it never merges them.
+   ──────────────────────────────────────────────────────────────────── */
 
-  stutzen: {
-    label: { en: "Floor Pedestals", de: "Bodenstützen" },
-    path: "/stutzen/",
-    narrative: true,
-    // Pedestal impacts are MODELLED, not declared per row - stutzen is the
-    // one module whose modules.data_source_type is 'modeled'. The single
-    // source of that model is stutzen/pedestal-engine.js.
-    files: {
-      products: { file: "typesTable.csv" },
-    },
-    products(data) {
-      return data.products.map((row) => ({
-        family: field(row, "classification"),
-        type: field(row, "Pedestal type"),
-        variant: field(row, "Variant"),
-        specs: {
-          "Weight of installation kit": present(field(row, "Wt of installation kit (kg)")),
-        },
-        scenarioNames: null,
-        _row: row,
-      }));
-    },
-    impactRow(data, product) {
-      return product._row;
-    },
-    async readImpacts(row) {
-      const engine = await pedestalEngine();
-      return engine.calculate(row);
-    },
-    // Pedestal narrative rows are authored once for the whole module under
-    // the producttype key "ALL" (see stutzen/scenario_info_en.csv).
-    narrativeKey: () => "ALL",
-    // One scenario for every pedestal, same fallback name stutzen/script.js's
-    // getScenario() uses.
-    scenarioFallback: [{ position: 1, name: "95% Recycling · 5% landfilling" }],
-    documents(data, product) {
-      return {
-        epdFile: "", epdIssueDate: "", epdValidTo: "",
-        image: "",
-        lcaReportFile: present(field(product._row, "pdf")),
-      };
-    },
-  },
+const MANIFEST_URL = "/platform/data/compass-manifest.json";
 
-  other: {
-    label: { en: "Other Products", de: "Weitere Produkte" },
-    path: "/other/",
-    narrative: true,
-    // impacts.csv repeats the headers "D" and "D/1" (indices 10/15 hold the
-    // published values, 17-23 are an unfinished trailing block that is mostly
-    // "TODO" and, where numeric, holds another row's value). The plain parser
-    // keeps the LAST occurrence, which wiped Module D for every product - the
-    // deduplicating parser keeps the first, which is the published one.
-    parse: parseCsvUniqueHeaders,
-    files: {
-      products: { file: "products.csv" },
-      impacts: { file: "impacts.csv" },
-      epd: { file: "epd.csv" },
-      lca: { file: "filename.csv" },
-    },
-    products(data) {
-      return data.products.map((row) => ({
-        family: field(row, "Produktfamilie"),
-        type: field(row, "Produkttyp"),
-        variant: field(row, "Produktvariante"),
-        specs: {
-          "Layer thickness": present(field(row, "Layer thickness")),
-          Density: present(field(row, "Density")),
-          Dimensions: present(field(row, "Dimensions")),
-          "Declared unit": present(field(row, "declared unit")),
-        },
-        scenarioNames: [1, 2, 3].map((position) => present(field(row, `Scenario ${position}`))),
-        _row: row,
-      }));
-    },
-    impactRow(data, product) {
-      return data.impacts.find((row) =>
-        cleanKeyText(field(row, "Produktfamilie")) === cleanKeyText(product.family) &&
-        cleanKeyText(field(row, "Produkttyp")) === cleanKeyText(product.type) &&
-        cleanKeyText(field(row, "Produktvariante")) === cleanKeyText(product.variant));
-    },
-    readImpacts: readFloorConvention,
-    documents(data, product) {
-      const epdRow = data.epd.find((row) =>
-        cleanKeyText(field(row, "producttype")) === cleanKeyText(product.type));
-      const lcaRow = data.lca.find((row) =>
-        cleanKeyText(field(row, "Produktfamilie")) === cleanKeyText(product.family) &&
-        cleanKeyText(field(row, "Produkttyp")) === cleanKeyText(product.type) &&
-        cleanKeyText(field(row, "Produktvariante")) === cleanKeyText(product.variant));
-      return {
-        epdFile: present(field(epdRow, "epd")),
-        epdIssueDate: present(field(epdRow, "Issue date")),
-        epdValidTo: present(field(epdRow, "Valid to")),
-        image: present(field(epdRow, "image")),
-        lcaReportFile: present(field(lcaRow, "lca-specific")),
-        declarationNumber: present(field(epdRow, "declaration_number")),
-        declaredUnitBasis: present(field(epdRow, "declared_unit_basis")),
-      };
-    },
-  },
-
-  competitor: {
-    label: { en: "Competitor Comparison", de: "Wettbewerbsvergleich" },
-    path: "/competitor/",
-    // Competitor rows carry no per-scenario narrative content at all - see
-    // platform/localization/csv-language.js, which excludes this module.
-    narrative: false,
-    files: {
-      products: { file: "competitor_product.csv" },
-      impacts: { file: "floor_comparison_impacts.csv" },
-      epd: { file: "competitor_epd.csv" },
-      lca: { file: "competitor_pdf_map.csv" },
-    },
-    products(data) {
-      return data.products.map((row) => ({
-        family: `${field(row, "division")} / ${field(row, "product_family")}`,
-        type: field(row, "competitor"),
-        variant: field(row, "productvariant_comparable"),
-        specs: {
-          "Layer thickness": present(field(row, "Layer thickness")),
-          Density: present(field(row, "Density")),
-          "Declared unit": present(field(row, "declared unit")),
-        },
-        scenarioNames: [1, 2, 3].map((position) => present(field(row, `Scenario ${position}`))),
-        _row: row,
-      }));
-    },
-    impactRow(data, product) {
-      const row0 = product._row;
-      return data.impacts.find((row) =>
-        cleanKeyText(field(row, "division")) === cleanKeyText(field(row0, "division")) &&
-        cleanKeyText(field(row, "product_family")) === cleanKeyText(field(row0, "product_family")) &&
-        cleanKeyText(field(row, "producttype_comparable")) === cleanKeyText(product.type) &&
-        cleanKeyText(field(row, "productvariant_comparable")) === cleanKeyText(product.variant));
-    },
-    readImpacts: readFloorConvention,
-    documents(data, product) {
-      const row0 = product._row;
-      const epdRow = data.epd.find((row) =>
-        cleanKeyText(field(row, "division")) === cleanKeyText(field(row0, "division")) &&
-        cleanKeyText(field(row, "product_family")) === cleanKeyText(field(row0, "product_family")) &&
-        cleanKeyText(field(row, "competitor")) === cleanKeyText(product.type));
-      const lcaRow = data.lca.find((row) =>
-        cleanKeyText(field(row, "division")) === cleanKeyText(field(row0, "division")) &&
-        cleanKeyText(field(row, "product_family")) === cleanKeyText(field(row0, "product_family")) &&
-        cleanKeyText(field(row, "competitor")) === cleanKeyText(product.type) &&
-        cleanKeyText(field(row, "productvariant_comparable")) === cleanKeyText(product.variant));
-      return {
-        epdFile: present(field(epdRow, "epd")),
-        epdIssueDate: present(field(epdRow, "Issue date")),
-        epdValidTo: present(field(epdRow, "Valid to")),
-        image: present(field(epdRow, "image")),
-        lcaReportFile: present(field(lcaRow, "pdf")),
-      };
-    },
+const IMPACT_READERS = {
+  floor: readFloorConvention,
+  ceiling: readCeilingConvention,
+  "clean-room": readCleanRoomConvention,
+  modeled: async (row) => {
+    const engine = await pedestalEngine();
+    return engine.calculate(row);
   },
 };
 
 /** raised-floor-system is a COMPOSITE view, not a database module: a Boden
  *  floor product optionally combined with a Stutzen pedestal. It is handled
- *  separately (see systemDetail) rather than given a SPECS entry, so that
+ *  separately (see systemDetail) rather than given a manifest entry, so that
  *  "which products exist" never invents a third product catalogue. */
-export const MODULE_IDS = Object.keys(SPECS);
 export const COMPOSITE_MODULE_ID = "raised-floor-system";
+
+let manifestPromise = null;
+/** "manifest" once the published file has been read, "missing" when it could
+ *  not be fetched. Production validation asserts this is "manifest". */
+let manifestState = "unloaded";
+
+export function manifestStatus() {
+  return manifestState;
+}
+
+async function loadManifest() {
+  if (manifestPromise) return manifestPromise;
+  manifestPromise = (async () => {
+    try {
+      const response = await fetch(MANIFEST_URL);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const manifest = JSON.parse(await response.text());
+      manifestState = "manifest";
+      return manifest;
+    } catch (error) {
+      // Development fallback only: without the manifest ARIA serves nothing,
+      // which is louder and safer than silently reverting to a stale literal.
+      console.error("[CompassKnowledge] manifest unavailable:", error.message || error);
+      manifestState = "missing";
+      return { modules: [] };
+    }
+  })();
+  return manifestPromise;
+}
+
+let specsPromise = null;
+
+/** moduleId -> runtime spec, built from the manifest entry. */
+async function specs() {
+  if (specsPromise) return specsPromise;
+  specsPromise = loadManifest().then((manifest) => {
+    const out = {};
+    (manifest.modules || []).forEach((entry) => {
+      if (entry.unsupported || !entry.files || !entry.identity) return;
+      out[entry.id] = buildSpec(entry);
+    });
+    return out;
+  });
+  return specsPromise;
+}
+
+/** Module ids ARIA can serve, discovered from the manifest. */
+export async function moduleIds() {
+  return Object.keys(await specs());
+}
+
+function firstOf(row, columns) {
+  for (const column of columns) {
+    const value = field(row, column);
+    if (value) return value;
+  }
+  return "";
+}
+
+/** Rows of `rows` whose columns match `product`'s row on every [source,target]
+ *  pair. Matching is by cleanKeyText, the same comparison the modules use. */
+function matchRows(rows, productRow, pairs) {
+  return (rows || []).filter((row) =>
+    (pairs || []).every(([source, target]) =>
+      cleanKeyText(field(row, target)) === cleanKeyText(field(productRow, source))));
+}
+
+/**
+ * Turns one manifest entry into the spec the rest of this file consumes.
+ * Everything here is generic: no module id is named, so a newly published
+ * module is served by exactly this code.
+ * @param {object} entry manifest module entry
+ */
+function buildSpec(entry) {
+  const identity = entry.identity;
+  const familyColumns = identity.family || [];
+  const separator = identity.familySeparator || " ";
+
+  return {
+    id: entry.id,
+    label: entry.label || { en: entry.id, de: entry.id },
+    path: entry.path.endsWith("/") ? entry.path : `${entry.path}/`,
+    narrative: entry.narrative !== false,
+    parse: entry.parser === "unique-headers" ? parseCsvUniqueHeaders : parseCsv,
+    files: entry.files,
+    scenarioFallback: entry.scenarioFallback || null,
+    narrativeKeyValue: entry.narrativeKey || null,
+    readImpacts: IMPACT_READERS[entry.impactConvention] || readFloorConvention,
+
+    products(data) {
+      return (data.products || []).map((row) => ({
+        family: familyColumns.map((column) => field(row, column)).filter(Boolean).join(separator),
+        type: field(row, identity.type),
+        variant: identity.variant ? present(field(row, identity.variant)) : "",
+        specs: Object.fromEntries(
+          Object.entries(entry.specs || {}).map(([label, column]) => [label, present(field(row, column))])
+        ),
+        // A module either names its scenarios in the product row or has a
+        // fixed set (declared in the manifest); narrative files only ever
+        // translate them, never decide whether they exist.
+        scenarioNames: entry.scenarioNameColumns
+          ? entry.scenarioNameColumns.map((column) => present(field(row, column)))
+          : null,
+        _row: row,
+      }));
+    },
+
+    impactRow(data, product) {
+      const spec = entry.impacts || { join: "same-row" };
+      if (spec.join === "same-row") return product._row;
+      return matchRows(data.impacts, product._row, spec.match)[0];
+    },
+
+    documents(data, product) {
+      const out = { epdFile: "", epdIssueDate: "", epdValidTo: "", image: "", lcaReportFile: "" };
+      const epd = entry.epd;
+
+      if (epd && epd.source === "file") {
+        let row = matchRows(data.epd, product._row, epd.match)[0];
+        if (!row && epd.fallbackToFirstTypeRow && epd.match.length) {
+          // Only the first pair is the coarse key (product type); fall back to
+          // its first row when no exact variant row exists.
+          row = matchRows(data.epd, product._row, [epd.match[0]])[0];
+        }
+        const columns = epd.columns || {};
+        out.epdFile = present(field(row, columns.file));
+        out.epdIssueDate = present(field(row, columns.issue));
+        out.epdValidTo = present(field(row, columns.validTo));
+        if (columns.image) out.image = present(field(row, columns.image));
+        Object.entries(columns).forEach(([key, column]) => {
+          if (["file", "issue", "validTo", "image"].includes(key)) return;
+          out[key] = present(field(row, column));
+        });
+
+        // A module may keep the document reference and its dates in two files
+        // (wall: pdf_map.csv + epd.csv).
+        if (epd.metaMatch && data.epdMeta) {
+          const metaRow = matchRows(data.epdMeta, product._row, epd.metaMatch)[0];
+          out.epdFile = out.epdFile || present(field(metaRow, columns.file));
+          out.epdIssueDate = out.epdIssueDate || present(field(metaRow, columns.issue));
+          out.epdValidTo = out.epdValidTo || present(field(metaRow, columns.validTo));
+        }
+      }
+
+      const lca = entry.lca;
+      if (lca) {
+        out.lcaReportFile = lca.source === "product-row"
+          ? present(field(product._row, lca.column))
+          : present(field(matchRows(data.lca, product._row, lca.match)[0], lca.column));
+      }
+
+      const image = entry.image;
+      if (image && image.source === "product-row") {
+        out.image = present(field(product._row, image.column));
+      }
+      return out;
+    },
+  };
+}
+
 
 /* ────────────────────────────────────────────────────────────────────
    LOADING + CACHING
@@ -573,7 +402,7 @@ function activeLang() {
 }
 
 async function loadModule(moduleId, lang) {
-  const spec = SPECS[moduleId];
+  const spec = (await specs())[moduleId];
   if (!spec) throw new Error(`Unknown CO2 Compass module: ${moduleId}`);
   const key = `${moduleId}:${lang}`;
   if (cache.has(key)) return cache.get(key);
@@ -581,8 +410,11 @@ async function loadModule(moduleId, lang) {
   const promise = (async () => {
     const parse = spec.parse || parseCsv;
     const data = {};
-    const jobs = Object.entries(spec.files).map(async ([name, entry]) => {
-      data[name] = await fetchCsv(spec.path + entry.file, parse);
+    // The manifest maps a role (products/impacts/epd/lca/...) to a filename.
+    // A file listed but not yet present resolves to an empty table rather than
+    // failing the whole module.
+    const jobs = Object.entries(spec.files).map(async ([name, filename]) => {
+      data[name] = await fetchCsv(spec.path + filename, parse).catch(() => []);
     });
     if (spec.narrative) {
       jobs.push(
@@ -615,8 +447,10 @@ async function loadModule(moduleId, lang) {
    FACT BUILDERS
    ──────────────────────────────────────────────────────────────────── */
 
+/** Which key a module's narrative CSVs are written against: the product type,
+ *  or a single module-wide key (stutzen authors one set under "ALL"). */
 function narrativeKeyFor(spec, product) {
-  return spec.narrativeKey ? spec.narrativeKey(product) : product.type;
+  return spec.narrativeKeyValue || product.type;
 }
 
 function scenarioInfoRow(data, spec, product, position) {
@@ -700,7 +534,7 @@ export async function productDetail(ref, options = {}) {
   }
 
   return {
-    source: `${spec.path}${spec.files.products.file}`,
+    source: `${spec.path}${spec.files.products}`,
     module: ref.module,
     moduleLabel: spec.label[lang] || spec.label.en,
     lang,
@@ -747,7 +581,7 @@ export async function moduleCatalog(moduleId, options = {}) {
   return {
     module: moduleId,
     moduleLabel: spec.label[lang] || spec.label.en,
-    source: spec.path + spec.files.products.file,
+    source: spec.path + spec.files.products,
     productCount: products.length,
     families: [...families.entries()].map(([name, types]) => ({
       family: name,
@@ -759,7 +593,7 @@ export async function moduleCatalog(moduleId, options = {}) {
 /** All modules with their product counts. Cheap enough to always inject. */
 export async function overview(options = {}) {
   const lang = options.lang || activeLang();
-  const entries = await Promise.all(MODULE_IDS.map(async (moduleId) => {
+  const entries = await Promise.all((await moduleIds()).map(async (moduleId) => {
     try {
       const { spec, products } = await loadModule(moduleId, lang);
       return {
@@ -805,7 +639,7 @@ export async function search(text, options = {}) {
   const needle = cleanKeyText(text);
   if (!needle) return [];
   const queryTokens = new Set(labelTokens(needle));
-  const modules = options.modules && options.modules.length ? options.modules : MODULE_IDS;
+  const modules = options.modules && options.modules.length ? options.modules : await moduleIds();
 
   const results = [];
   await Promise.all(modules.map(async (moduleId) => {
@@ -893,21 +727,85 @@ export async function systemDetail(ref, options = {}) {
    RETRIEVAL — question in, grounded facts out
    ──────────────────────────────────────────────────────────────────── */
 
-const MODULE_ALIASES = [
-  { module: "boden", words: ["boden", "floor panel", "floor panels", "raised floor", "hollow floor", "doppelboden", "hohlboden", "bodenplatte"] },
-  { module: "wall", words: ["wall", "partition", "trennwand", "wand"] },
-  { module: "ceiling", words: ["ceiling", "decke", "metalldecke", "deckensegel", "lamellendecke"] },
-  { module: "clean-room", words: ["clean room", "cleanroom", "clean-room", "reinraum"] },
-  { module: "stutzen", words: ["stutzen", "stütze", "pedestal", "pedestals", "bodenstütze"] },
-  { module: "other", words: ["other", "ribline", "weitere"] },
-  { module: "competitor", words: ["competitor", "competitors", "wettbewerb", "knauf"] },
-  { module: COMPOSITE_MODULE_ID, words: ["raised floor system", "floor system", "doppelbodensystem", "system"] },
-];
+/**
+ * Human words for a module that appear in NO data field - the everyday and
+ * German terms a user types instead of the module's own name. Product families
+ * and product types are deliberately absent: those are discovered from the
+ * published catalogue below, so a newly published family routes without anyone
+ * editing this list.
+ *
+ * This list used to also carry family names, which made routing look
+ * data-driven while actually depending on someone remembering to extend it for
+ * every new family. Three published families that nobody had added were
+ * unroutable as a result; see the "routing" group in
+ * tools/validation/aria-knowledge-matrix.mjs, which now names them and proves
+ * they route. No family name belongs in this file.
+ */
+const MODULE_SYNONYMS = {
+  boden: ["boden", "floor panel", "floor panels", "doppelboden", "bodenplatte"],
+  wall: ["wall", "partition", "trennwand", "wand"],
+  ceiling: ["ceiling", "decke"],
+  "clean-room": ["clean room", "cleanroom", "reinraum"],
+  stutzen: ["stutzen", "stütze", "pedestal", "pedestals", "bodenstütze"],
+  other: ["other", "weitere"],
+  competitor: ["competitor", "competitors", "wettbewerb"],
+  [COMPOSITE_MODULE_ID]: ["raised floor system", "floor system", "doppelbodensystem"],
+};
 
-function detectModules(question) {
+/** Phrases shorter than this are too ambiguous to route on - product types
+ *  like "S1", "M1" or "D" would otherwise match half the questions asked. */
+const MIN_ROUTING_PHRASE = 3;
+
+const routingIndexes = new Map(); // lang -> [{ module, phrase }]
+
+/**
+ * Builds the question -> module index from the published data itself: module
+ * ids, module labels in both languages, every product family and every product
+ * type, plus the human synonyms above. Rebuilt per language, cached per
+ * language, and derived entirely from what has been published - so a new
+ * family or module is routable as soon as it appears in the data.
+ */
+async function routingIndex(lang) {
+  if (routingIndexes.has(lang)) return routingIndexes.get(lang);
+  const entries = [];
+  const add = (module, phrase) => {
+    const cleaned = cleanKeyText(phrase);
+    if (cleaned.length >= MIN_ROUTING_PHRASE) entries.push({ module, phrase: cleaned });
+  };
+
+  Object.entries(MODULE_SYNONYMS).forEach(([module, words]) => words.forEach((w) => add(module, w)));
+
+  const known = await specs();
+  await Promise.all(Object.keys(known).map(async (moduleId) => {
+    add(moduleId, moduleId);
+    const spec = known[moduleId];
+    Object.values(spec.label || {}).forEach((label) => add(moduleId, label));
+    let loaded;
+    try {
+      loaded = await loadModule(moduleId, lang);
+    } catch {
+      return;
+    }
+    const seen = new Set();
+    loaded.products.forEach((product) => {
+      [product.family, product.type].forEach((value) => {
+        if (!value || seen.has(value)) return;
+        seen.add(value);
+        add(moduleId, value);
+      });
+    });
+  }));
+
+  // Longest phrase first: "clean room" must win over "room" fragments.
+  entries.sort((a, b) => b.phrase.length - a.phrase.length);
+  routingIndexes.set(lang, entries);
+  return entries;
+}
+
+async function detectModules(question, lang) {
   const text = cleanKeyText(question);
-  const hits = MODULE_ALIASES.filter((entry) => entry.words.some((word) => text.includes(word)))
-    .map((entry) => entry.module);
+  const index = await routingIndex(lang);
+  const hits = index.filter((entry) => text.includes(entry.phrase)).map((entry) => entry.module);
   return [...new Set(hits)];
 }
 
@@ -923,8 +821,9 @@ export async function retrieve(question, options = {}) {
   const facts = [];
   const misses = [];
 
-  const modulesInQuestion = detectModules(question);
-  const pageModule = options.module && (SPECS[options.module] || options.module === COMPOSITE_MODULE_ID)
+  const modulesInQuestion = await detectModules(question, lang);
+  const known = await specs();
+  const pageModule = options.module && (known[options.module] || options.module === COMPOSITE_MODULE_ID)
     ? options.module
     : null;
 
@@ -947,7 +846,7 @@ export async function retrieve(question, options = {}) {
   }
 
   // 3. Named products mentioned in the question.
-  const hits = await search(question, { lang, modules: modulesInQuestion.filter((id) => SPECS[id]), limit: 4 });
+  const hits = await search(question, { lang, modules: modulesInQuestion.filter((id) => known[id]), limit: 4 });
   for (const hit of hits.slice(0, 3)) {
     const detail = await productDetail(hit, { lang });
     if (detail) facts.push({ kind: "product", source: detail.source, data: detail });
@@ -967,7 +866,7 @@ export async function retrieve(question, options = {}) {
       }, { lang });
       if (system) facts.push({ kind: "system", source: "/boden/ + /stutzen/", data: system });
       else misses.push("system:selected");
-    } else if (selection.type && selectionModule && SPECS[selectionModule]) {
+    } else if (selection.type && selectionModule && known[selectionModule]) {
       const detail = await productDetail({ ...selection, module: selectionModule }, { lang });
       if (detail) {
         const already = facts.some((f) => f.kind === "product" && f.data.label === detail.label);
@@ -1103,7 +1002,8 @@ export function format(result) {
 
 export const CompassKnowledge = {
   EN15804_MODULES,
-  MODULE_IDS,
+  moduleIds,
+  manifestStatus,
   COMPOSITE_MODULE_ID,
   activeLang,
   overview,

@@ -26,11 +26,22 @@ globalThis.document = {
   createElement: () => ({ dataset: {} }),
   head: { appendChild() { throw new Error("engine script was not preloaded"); } },
 };
+/**
+ * Overlays applied to a response BEFORE it reaches the knowledge service.
+ * Used by the self-discovery proof to publish a synthetic product family
+ * without writing to any repository file — the overlay lives only in this
+ * process and is cleared again in the same run.
+ * @type {Map<string, (text: string) => string>}
+ */
+const OVERLAYS = new Map();
+
 globalThis.fetch = async (url) => {
   const rel = String(url).replace(/^\//, "");
   const abs = path.resolve(ROOT, rel);
   if (!fs.existsSync(abs)) return { ok: false, status: 404, async text() { return ""; } };
-  const text = fs.readFileSync(abs, "utf8");
+  let text = fs.readFileSync(abs, "utf8");
+  const overlay = OVERLAYS.get(rel);
+  if (overlay) text = overlay(text);
   return { ok: true, status: 200, async text() { return text; } };
 };
 
@@ -39,7 +50,21 @@ for (const engine of ["boden/floor-engine.js", "stutzen/pedestal-engine.js"]) {
   vm.runInThisContext(fs.readFileSync(path.join(ROOT, engine), "utf8"), { filename: engine });
 }
 
-const CK = await import(pathToFileURL(path.join(ROOT, "platform/services/compass-knowledge.js")).href);
+const KNOWLEDGE_URL = pathToFileURL(path.join(ROOT, "platform/services/compass-knowledge.js")).href;
+const CK = await import(KNOWLEDGE_URL);
+
+/**
+ * A knowledge service with empty caches, so data published after the first
+ * import (see OVERLAYS) is actually read. Cache-busting the module URL is the
+ * only way to reset the module-level caches without adding a test-only reset
+ * hook to production code.
+ * @returns {Promise<typeof CK>}
+ */
+let freshCounter = 0;
+async function freshKnowledge() {
+  freshCounter += 1;
+  return import(`${KNOWLEDGE_URL}?reload=${freshCounter}`);
+}
 
 /* ── Raw CSV reader used ONLY to build expected values independently ── */
 
@@ -387,7 +412,7 @@ await safe("retrieval", "module question retrieves the real catalogue", async ()
   const text = CK.format(result);
   check("retrieval", "formatted block is grounded", true, text.includes("=== CO2 COMPASS GROUNDED FACTS ==="));
   check("retrieval", "overview lists every module", true,
-    CK.MODULE_IDS.every((id) => text.includes(`- ${id} (`)));
+    (await CK.moduleIds()).every((id) => text.includes(`- ${id} (`)));
 });
 
 await safe("retrieval", "named product is retrieved with values", async () => {
@@ -422,7 +447,7 @@ await safe("localization", "clean-room German narrative is used when present", a
 
 // 11. Catalogue coverage for every module.
 await safe("catalog", "every module publishes a catalogue", async () => {
-  for (const moduleId of CK.MODULE_IDS) {
+  for (const moduleId of await CK.moduleIds()) {
     const catalog = await CK.moduleCatalog(moduleId, { lang: LANG });
     check("catalog", `${moduleId} has products`, true, catalog.productCount > 0);
     check("catalog", `${moduleId} has families`, true, catalog.families.length > 0);
@@ -618,6 +643,143 @@ await safe("images", "referenced image assets that do not exist are reported", a
       pass: true,
     });
   }
+});
+
+/* ────────────────────────────────────────────────────────────────────
+   SELF-DISCOVERY ARCHITECTURE
+
+   ARIA must learn what exists from the published data, not from a registry
+   somebody remembers to update. These checks are the architectural guard: if
+   a future change reintroduces a hardcoded family or module list, they fail.
+   ──────────────────────────────────────────────────────────────────── */
+
+await safe("self-discovery", "module registration comes from the published manifest", async () => {
+  check("self-discovery", "manifest was read (not a dev fallback)", "manifest", CK.manifestStatus());
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "platform/data/compass-manifest.json"), "utf8"));
+  check("self-discovery", "manifest is generated, not hand-written", true,
+    String(manifest.generatedBy || "").includes("publish.py"));
+  const served = await CK.moduleIds();
+  const describable = manifest.modules.filter((m) => !m.unsupported).map((m) => m.id).sort();
+  check("self-discovery", "served modules == manifest modules", describable.join(","), served.slice().sort().join(","));
+
+  // Every file the manifest names must exist, or the manifest is stale.
+  const missing = [];
+  manifest.modules.filter((m) => !m.unsupported).forEach((m) => {
+    Object.values(m.files).forEach((filename) => {
+      const file = path.join(ROOT, m.path.replace(/^\//, ""), filename);
+      if (!fs.existsSync(file)) missing.push(`${m.id}/${filename}`);
+    });
+  });
+  check("self-discovery", "manifest references no missing file", "", missing.join(", "));
+  check("self-discovery", "manifest carries structure only, no product rows", true,
+    !JSON.stringify(manifest).includes("LIGNA"));
+});
+
+await safe("self-discovery", "no hardcoded product-family registry in ARIA", async () => {
+  // The architectural regression guard. Family names must never reappear as
+  // literals in the knowledge layer - discovery has to come from the data.
+  const source = fs.readFileSync(path.join(ROOT, "platform/services/compass-knowledge.js"), "utf8");
+  const familyLiterals = ["LIGNA", "NORTEC", "RIBline", "BEMO", "LinCrete", "Bandrasterdecken",
+    "Lamellendecken", "Deckensegel", "Torsion Spring", "Raised floor", "Hollow floor",
+    "Glass partition walls", "Timber partition walls", "KNAUF"];
+  const found = familyLiterals.filter((name) => source.includes(name));
+  check("self-discovery", "no product-family name appears in compass-knowledge.js", "", found.join(", "));
+  check("self-discovery", "no per-module conditional branching", "",
+    (source.match(/moduleId === ["'](boden|wall|ceiling|clean-room|stutzen|other|competitor)["']/g) || []).join(", "));
+});
+
+await safe("self-discovery", "a newly published family is discovered with no code change", async () => {
+  // Publishes TEST_FAMILY through the normal data path (an overlay on the very
+  // CSVs the publisher writes) and asks ARIA about it. Nothing in
+  // compass-knowledge.js is touched, no mapping is registered.
+  const line = (parts) => parts.join(",");
+  OVERLAYS.set("boden/product.csv", (t) => `${t.trimEnd()}\n${line([
+    "TEST_FAMILY", "TEST_PRODUCT", "TEST_VARIANT", "44", "555", "20.5",
+    "TEST_SCENARIO", "TEST_SCENARIO_TWO", ""])}\n`);
+  OVERLAYS.set("boden/impacts.csv", (t) => `${t.trimEnd()}\n${line([
+    "TEST_FAMILY", "TEST_PRODUCT", "TEST_VARIANT",
+    "10", "1", "2", "0", "0", "", "3", "3", "", "4", "4", "", "5", "5", "",
+    "-9", "-8", "", "25", "25", ""])}\n`);
+  OVERLAYS.set("boden/epd.csv", (t) => `${t.trimEnd()}\n${line([
+    "TEST_PRODUCT", "TEST_VARIANT", "test-epd.pdf", "01.01.2026", "31.12.2030", "test.png"])}\n`);
+  OVERLAYS.set("boden/pdf_map.csv", (t) => `${t.trimEnd()}\n${line([
+    "TEST_FAMILY", "TEST_PRODUCT", "TEST_VARIANT", "test-lca.pdf"])}\n`);
+  OVERLAYS.set("boden/scenario_info_en.csv", (t) => `${t.trimEnd()}\n` +
+    `TEST_PRODUCT,1,TEST_SCENARIO,"Synthetic end-of-life scenario for the discovery test."\n` +
+    `TEST_PRODUCT,2,TEST_SCENARIO_TWO,"Second synthetic scenario."\n`);
+  OVERLAYS.set("boden/module_info_en.csv", (t) => `${t.trimEnd()}\n` +
+    `TEST_PRODUCT,A1-A3,"Synthetic module description.",,,,,,\n`);
+
+  const fresh = await freshKnowledge();
+  const ref = { module: "boden", family: "TEST_FAMILY", type: "TEST_PRODUCT", variant: "TEST_VARIANT" };
+
+  const catalog = await fresh.moduleCatalog("boden", { lang: LANG });
+  const family = catalog.families.find((f) => f.family === "TEST_FAMILY");
+  check("self-discovery", "family appears in the catalogue", true, Boolean(family));
+  check("self-discovery", "product type discovered", "TEST_PRODUCT", family ? family.types[0].type : "none");
+  check("self-discovery", "variant discovered", "TEST_VARIANT", family ? family.types[0].variants[0] : "none");
+
+  const detail = await fresh.productDetail(ref, { lang: LANG });
+  check("self-discovery", "product resolves", true, Boolean(detail));
+  check("self-discovery", "scenario discovered", "TEST_SCENARIO", detail.scenarios[0].name);
+  check("self-discovery", "scenario description discovered", true, detail.scenarios[0].description.length > 0);
+  check("self-discovery", "impacts discovered (A1-A3)", 10, detail.impacts[1]["A1-A3"]);
+  check("self-discovery", "impacts discovered (D)", -9, detail.impacts[1]["D"]);
+  check("self-discovery", "A1-C4 discovered", 25, detail.impacts[1]["A1-C4"]);
+  check("self-discovery", "EPD discovered", "test-epd.pdf", detail.documents.epdFile);
+  check("self-discovery", "EPD dates discovered", "01.01.2026", detail.documents.epdIssueDate);
+  check("self-discovery", "LCA report discovered", "test-lca.pdf", detail.documents.lcaReportFile);
+  check("self-discovery", "module description discovered", true,
+    Object.keys(detail.moduleDescriptions).length > 0);
+
+  const hits = await fresh.search("TEST_PRODUCT TEST_VARIANT", { lang: LANG });
+  check("self-discovery", "search finds the new product", true, hits.length > 0);
+
+  // Routing: the family name alone must reach its module, which is exactly
+  // what the old hardcoded alias list could not do.
+  const routed = await fresh.retrieve("Which products exist in TEST_FAMILY?", { lang: LANG });
+  check("self-discovery", "family name routes to its module", "boden",
+    (routed.facts.find((f) => f.kind === "catalog") || { data: { module: "none" } }).data.module);
+
+  const answered = await fresh.retrieve("What are the impacts of TEST_PRODUCT TEST_VARIANT?", { lang: LANG });
+  const text = fresh.format(answered);
+  check("self-discovery", "grounded facts mention the new product", true, text.includes("TEST_VARIANT"));
+  check("self-discovery", "grounded facts carry its impacts", true, text.includes("A1-A3: 10"));
+
+  OVERLAYS.clear();
+  const after = await freshKnowledge();
+  const cleaned = await after.moduleCatalog("boden", { lang: LANG });
+  check("self-discovery", "overlay removed again", false,
+    cleaned.families.some((f) => f.family === "TEST_FAMILY"));
+});
+
+await safe("routing", "families that no alias list ever covered are now routable", async () => {
+  // These three exist in the published data but appeared in no hardcoded alias,
+  // so questions naming them could not reach their module.
+  for (const [family, module] of [
+    ["Torsion Spring", "ceiling"],
+    ["BEMO", "other"],
+    ["LinCrete", "other"],
+  ]) {
+    const result = await CK.retrieve(`Which products exist in ${family}?`, { lang: LANG });
+    const catalog = result.facts.find((f) => f.kind === "catalog");
+    check("routing", `"${family}" routes to ${module}`, module, catalog ? catalog.data.module : "none");
+  }
+});
+
+await safe("routing", "every published family routes to its own module", async () => {
+  const overview = await CK.overview({ lang: LANG });
+  let checked = 0, unroutable = [];
+  for (const entry of overview) {
+    for (const family of entry.families || []) {
+      const result = await CK.retrieve(`Which products exist in ${family}?`, { lang: LANG });
+      const modules = result.facts.filter((f) => f.kind === "catalog").map((f) => f.data.module);
+      checked += 1;
+      if (!modules.includes(entry.module)) unroutable.push(`${entry.module}/${family}`);
+    }
+  }
+  check("routing", "families checked", true, checked >= 25);
+  check("routing", "families that fail to route", "", unroutable.join(", "));
 });
 
 /* ── Report ── */

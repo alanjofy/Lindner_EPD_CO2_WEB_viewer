@@ -24,6 +24,7 @@ braucht deshalb keine Verification/Promotion - es beruehrt clean-room/
 nie und ist kein Publish-Ereignis.
 """
 import csv
+import json
 import os
 from pathlib import Path
 
@@ -1246,3 +1247,241 @@ def publish_module(module_id: str, published_by: str) -> dict:
         conn.close()
 
     return {"module_id": module_id, "summary": summary, "files": list(files)}
+
+
+# ════════════════════════════════════════════════════════════════════
+# ARIA MODULE MANIFEST
+# ════════════════════════════════════════════════════════════════════
+#
+# platform/services/compass-knowledge.js (ARIA's retrieval layer) used to carry
+# a literal registry of the seven modules: their directories, file names,
+# identity columns and impact-column conventions. Adding a module therefore
+# meant editing ARIA, even though every fact it serves already comes from the
+# published CSVs.
+#
+# The manifest moves that registration here, next to the builders that create
+# those very files, and ARIA reads it at runtime. It describes STRUCTURE ONLY -
+# where a module's files are and which columns carry identity. It contains no
+# product, family, scenario or impact data: ARIA still reads all of that from
+# the CSVs, so there is no second catalogue to keep in sync.
+#
+# "impactConvention" names a reader that lives in ARIA's code, because the four
+# EN 15804 column layouts are genuinely different datasets, not a formatting
+# choice - see the warnings in boden/floor-engine.js and ceiling/script.js
+# against unifying them. The manifest selects one; it never merges them.
+#
+# Column matching is expressed as [source_column, target_column] pairs so a
+# module whose two files name the same identity differently (competitor:
+# "competitor" vs "producttype_comparable") needs no special case.
+MANIFEST_PATH = ROOT / "platform" / "data" / "compass-manifest.json"
+
+MODULE_MANIFEST = {
+    "boden": {
+        "label": {"en": "Floor Panels", "de": "Doppelböden"},
+        "parser": "plain",
+        "narrative": True,
+        "impactConvention": "floor",
+        "files": {"products": "product.csv", "impacts": "impacts.csv",
+                  "epd": "epd.csv", "lca": "pdf_map.csv"},
+        "identity": {"family": ["floortype"], "type": "producttype", "variant": "productvariant"},
+        "specs": {"Layer thickness": "Layer thickness", "Density": "Density",
+                  "Declared unit": "declared unit"},
+        "scenarioNameColumns": ["Scenario 1", "Scenario 2", "Scenario 3"],
+        "impacts": {"join": "file", "match": [["floortype", "floortype"],
+                                              ["producttype", "producttype"],
+                                              ["productvariant", "productvariant"]]},
+        # epd.csv's second column has no header name but carries the variant.
+        "epd": {"source": "file",
+                "match": [["producttype", "producttype"], ["productvariant", ""]],
+                "fallbackToFirstTypeRow": True,
+                "columns": {"file": "epd", "issue": "Issue date",
+                            "validTo": "Valid to", "image": "image"}},
+        "lca": {"source": "file", "match": [["floortype", "floortype"],
+                                            ["producttype", "producttype"],
+                                            ["productvariant", "productvariant"]],
+                "column": "pdf"},
+    },
+    "wall": {
+        "label": {"en": "Partition Wall Systems", "de": "Trennwandsysteme"},
+        "parser": "plain",
+        "narrative": True,
+        "impactConvention": "floor",
+        "files": {"products": "types.csv", "impacts": "results.csv",
+                  "epd": "pdf_map.csv", "epdMeta": "epd.csv"},
+        "identity": {"family": ["type"], "type": "product", "variant": None},
+        "specs": {"Grammage": "Grammage  (kg/m2)", "Declared unit": "dU (m2)",
+                  "Layer thickness": "Layer thickness (mm)"},
+        "scenarioNameColumns": ["Scenario 1", "Scenario 2", "Scenario 3"],
+        "impacts": {"join": "file", "match": [["product", "product"]]},
+        "epd": {"source": "file", "match": [["product", "product"]],
+                "metaMatch": [["product", "product"]],
+                "columns": {"file": "epd", "issue": "Issue date", "validTo": "Valid to"}},
+        "lca": {"source": "product-row", "column": "lca"},
+        "image": {"source": "product-row", "column": "image"},
+    },
+    "ceiling": {
+        "label": {"en": "Metal Ceilings", "de": "Metalldecken"},
+        "parser": "unique-headers",
+        "narrative": True,
+        "impactConvention": "ceiling",
+        "files": {"products": "products.csv", "lca": "filename.csv", "epd": "epd.csv"},
+        "identity": {"family": ["Produktfamilie"], "type": "Produkttyp", "variant": "Gewicht"},
+        "specs": {"Weight": "Gewicht"},
+        "scenarioNameColumns": None,
+        # Every ceiling product has this same fixed pair - ceiling/script.js's
+        # getAvailableScenarios() hardcodes it too. Structure must not depend on
+        # whether the narrative file has been translated yet.
+        "scenarioFallback": [{"position": 1, "name": "Recycling"},
+                             {"position": 2, "name": "Reuse"}],
+        "impacts": {"join": "same-row"},
+        "epd": {"source": "file", "match": [["Produktfamilie", "Produktfamilie"],
+                                            ["Produkttyp", "Produkttyp"],
+                                            ["Gewicht", "Gewicht"]],
+                "columns": {"file": "epd", "issue": "Issue date", "validTo": "Valid to"}},
+        "lca": {"source": "file", "match": [["Produktfamilie", "Produktfamilie"],
+                                            ["Produkttyp", "Produkttyp"],
+                                            ["Gewicht", "Gewicht"]],
+                "column": "lca-specific"},
+    },
+    "clean-room": {
+        "label": {"en": "Clean Room", "de": "Reinraum"},
+        "parser": "unique-headers",
+        "narrative": True,
+        "impactConvention": "clean-room",
+        "files": {"products": "products.csv", "lca": "filename.csv", "epd": "epd.csv"},
+        "identity": {"family": ["Produktfamilie"], "type": "Produkttyp", "variant": "Gewicht"},
+        "specs": {"Weight": "Gewicht"},
+        "scenarioNameColumns": ["Scenario 1", "Scenario 2"],
+        "impacts": {"join": "same-row"},
+        "epd": {"source": "file", "match": [["Produktfamilie", "Produktfamilie"],
+                                            ["Produkttyp", "Produkttyp"],
+                                            ["Gewicht", "Gewicht"]],
+                "columns": {"file": "epd", "issue": "Issue date", "validTo": "Valid to"}},
+        "lca": {"source": "file", "match": [["Produktfamilie", "Produktfamilie"],
+                                            ["Produkttyp", "Produkttyp"],
+                                            ["Gewicht", "Gewicht"]],
+                "column": "lca-specific"},
+        "image": {"source": "product-row", "column": "image"},
+    },
+    "stutzen": {
+        "label": {"en": "Floor Pedestals", "de": "Bodenstützen"},
+        "parser": "plain",
+        "narrative": True,
+        # data_source_type='modeled': there is no impacts CSV at all, values are
+        # computed from the installation-kit weight by stutzen/pedestal-engine.js.
+        "impactConvention": "modeled",
+        "files": {"products": "typesTable.csv"},
+        "identity": {"family": ["classification"], "type": "Pedestal type", "variant": "Variant"},
+        "specs": {"Weight of installation kit": "Wt of installation kit (kg)"},
+        "scenarioNameColumns": None,
+        "scenarioFallback": [{"position": 1, "name": "95% Recycling · 5% landfilling"}],
+        # Narrative rows are authored once for the whole module under "ALL".
+        "narrativeKey": "ALL",
+        "impacts": {"join": "same-row"},
+        "lca": {"source": "product-row", "column": "pdf"},
+    },
+    "other": {
+        "label": {"en": "Other Products", "de": "Weitere Produkte"},
+        # impacts.csv repeats the headers "D" and "D/1"; the deduplicating
+        # parser keeps the first (published) occurrence.
+        "parser": "unique-headers",
+        "narrative": True,
+        "impactConvention": "floor",
+        "files": {"products": "products.csv", "impacts": "impacts.csv",
+                  "epd": "epd.csv", "lca": "filename.csv"},
+        "identity": {"family": ["Produktfamilie"], "type": "Produkttyp", "variant": "Produktvariante"},
+        "specs": {"Layer thickness": "Layer thickness", "Density": "Density",
+                  "Dimensions": "Dimensions", "Declared unit": "declared unit"},
+        "scenarioNameColumns": ["Scenario 1", "Scenario 2", "Scenario 3"],
+        "impacts": {"join": "file", "match": [["Produktfamilie", "Produktfamilie"],
+                                              ["Produkttyp", "Produkttyp"],
+                                              ["Produktvariante", "Produktvariante"]]},
+        "epd": {"source": "file", "match": [["Produkttyp", "producttype"]],
+                "columns": {"file": "epd", "issue": "Issue date", "validTo": "Valid to",
+                            "image": "image", "declarationNumber": "declaration_number",
+                            "declaredUnitBasis": "declared_unit_basis"}},
+        "lca": {"source": "file", "match": [["Produktfamilie", "Produktfamilie"],
+                                            ["Produkttyp", "Produkttyp"],
+                                            ["Produktvariante", "Produktvariante"]],
+                "column": "lca-specific"},
+    },
+    "competitor": {
+        "label": {"en": "Competitor Comparison", "de": "Wettbewerbsvergleich"},
+        "parser": "plain",
+        # Competitor rows carry no per-scenario narrative content by design -
+        # see platform/localization/csv-language.js, which excludes this module.
+        "narrative": False,
+        "impactConvention": "floor",
+        "files": {"products": "competitor_product.csv",
+                  "impacts": "floor_comparison_impacts.csv",
+                  "epd": "competitor_epd.csv", "lca": "competitor_pdf_map.csv"},
+        "identity": {"family": ["division", "product_family"], "familySeparator": " / ",
+                     "type": "competitor", "variant": "productvariant_comparable"},
+        "specs": {"Layer thickness": "Layer thickness", "Density": "Density",
+                  "Declared unit": "declared unit"},
+        "scenarioNameColumns": ["Scenario 1", "Scenario 2", "Scenario 3"],
+        "impacts": {"join": "file", "match": [["division", "division"],
+                                              ["product_family", "product_family"],
+                                              ["competitor", "producttype_comparable"],
+                                              ["productvariant_comparable", "productvariant_comparable"]]},
+        "epd": {"source": "file", "match": [["division", "division"],
+                                            ["product_family", "product_family"],
+                                            ["competitor", "competitor"]],
+                "columns": {"file": "epd", "issue": "Issue date", "validTo": "Valid to",
+                            "image": "image"}},
+        "lca": {"source": "file", "match": [["division", "division"],
+                                            ["product_family", "product_family"],
+                                            ["competitor", "competitor"],
+                                            ["productvariant_comparable", "productvariant_comparable"]],
+                "column": "pdf"},
+    },
+}
+
+
+def build_manifest() -> dict:
+    """Assemble the ARIA module manifest from admin.db's modules table (the
+    authoritative module list and output paths) joined with the structural
+    description above. Structure only - no product data."""
+    conn = db.get_connection()
+    try:
+        rows = conn.execute("SELECT id, name, output_path FROM modules ORDER BY id").fetchall()
+    finally:
+        conn.close()
+
+    modules = []
+    for row in rows:
+        spec = MODULE_MANIFEST.get(row["id"])
+        if not spec:
+            # A module row with no structural description cannot be served -
+            # surfaced rather than silently skipped.
+            modules.append({"id": row["id"], "path": "/" + row["output_path"],
+                            "unsupported": "no entry in publish.MODULE_MANIFEST"})
+            continue
+        entry = {"id": row["id"], "path": "/" + row["output_path"]}
+        entry.update(spec)
+        entry.setdefault("label", {"en": row["name"], "de": row["name"]})
+        modules.append(entry)
+
+    return {
+        "generatedBy": "co2-admin/backend/publish.py build_manifest()",
+        "source": "admin.db modules table + publish.MODULE_MANIFEST",
+        "note": "Structure only. Product, family, scenario and impact data stay in the published CSVs.",
+        "impactConventions": ["floor", "ceiling", "clean-room", "modeled"],
+        "modules": modules,
+    }
+
+
+def write_manifest() -> str:
+    """Write the manifest to platform/data/compass-manifest.json."""
+    manifest = build_manifest()
+    MANIFEST_PATH.parent.mkdir(parents=True, exist_ok=True)
+    tmp = MANIFEST_PATH.with_suffix(".json.tmp")
+    with tmp.open("w", encoding="utf-8", newline="\n") as f:
+        json.dump(manifest, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+    os.replace(tmp, MANIFEST_PATH)
+    return str(MANIFEST_PATH)
+
+
+if __name__ == "__main__":  # python -m backend.publish -> regenerate the manifest
+    print("manifest written:", write_manifest())

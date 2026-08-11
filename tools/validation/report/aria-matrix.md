@@ -1,6 +1,6 @@
 # ARIA Knowledge Matrix
 
-Checks: 143 · Failures: 0
+Checks: 196 · Failures: 0
 
 ## boden
 
@@ -136,7 +136,8 @@ Checks: 143 · Failures: 0
 | Module D scenario 2 = first D/1 column | `-13` | `-13` | PASS |
 | Module D is not null | `true` | `true` | PASS |
 | trailing TODO block not used | `true` | `true` | PASS |
-| A1-C4 preserved as unavailable | `null` | `null` | PASS |
+| (A1-C4) column still unpublished | `true` | `true` | PASS |
+| A1-C4 derived, not reported unavailable | `true` | `true` | PASS |
 
 ## competitor
 
@@ -186,18 +187,45 @@ Checks: 143 · Failures: 0
 |---|---|---|---|
 | boden has products | `true` | `true` | PASS |
 | boden has families | `true` | `true` | PASS |
-| wall has products | `true` | `true` | PASS |
-| wall has families | `true` | `true` | PASS |
 | ceiling has products | `true` | `true` | PASS |
 | ceiling has families | `true` | `true` | PASS |
 | clean-room has products | `true` | `true` | PASS |
 | clean-room has families | `true` | `true` | PASS |
-| stutzen has products | `true` | `true` | PASS |
-| stutzen has families | `true` | `true` | PASS |
-| other has products | `true` | `true` | PASS |
-| other has families | `true` | `true` | PASS |
 | competitor has products | `true` | `true` | PASS |
 | competitor has families | `true` | `true` | PASS |
+| other has products | `true` | `true` | PASS |
+| other has families | `true` | `true` | PASS |
+| stutzen has products | `true` | `true` | PASS |
+| stutzen has families | `true` | `true` | PASS |
+| wall has products | `true` | `true` | PASS |
+| wall has families | `true` | `true` | PASS |
+
+## a1c4
+
+| check | expected | actual | |
+|---|---|---|---|
+| scenario 1 A1-C4 equals the module sum | `19.9929` | `19.9929` | PASS |
+| scenario 1 A1-C4 exact | `19.9929` | `19.9929` | PASS |
+| scenario 1 A1-C4 at 2dp (UI/PDF form) | `19.99` | `19.99` | PASS |
+| scenario 1 net carbon exact | `16.1929` | `16.1929` | PASS |
+| scenario 1 net carbon at 2dp (UI/PDF form) | `16.19` | `16.19` | PASS |
+| scenario 2 A1-C4 exact | `23.568` | `23.568` | PASS |
+| scenario 2 A1-C4 at 2dp (UI/PDF form) | `23.57` | `23.57` | PASS |
+| scenario 2 net carbon exact | `10.568` | `10.568` | PASS |
+| scenario 2 net carbon at 2dp (UI/PDF form) | `10.57` | `10.57` | PASS |
+| Module D still read from its own column | `-3.8` | `-3.8` | PASS |
+| D is not part of A1-C4 | `true` | `true` | PASS |
+| net carbon is exactly A1-C4 + D | `16.1929` | `16.1929` | PASS |
+| impacts.csv (A1-C4) column is still unpublished | `true` | `true` | PASS |
+| boden A1-C4 from the published column | `3.4907` | `3.4907` | PASS |
+| boden scenario 2 A1-C4 from the published column | `3.84265` | `3.84265` | PASS |
+| wall A1-C4 from the published column | `108.141` | `108.141` | PASS |
+| competitor scenarios with a published total | `true` | `true` | PASS |
+| competitor published totals unchanged | `0` | `0` | PASS |
+| competitor incomplete scenarios examined | `true` | `true` | PASS |
+| competitor incomplete scenarios still unavailable | `0` | `0` | PASS |
+| Other scenarios compared against the UI/PDF formula | `true` | `true` | PASS |
+| Other scenarios where ARIA differs from UI/PDF | `0` | `0` | PASS |
 
 ## images
 
@@ -209,3 +237,43 @@ Checks: 143 · Failures: 0
 | competitor images referenced | `true` | `true` | PASS |
 | competitor images still missing (content-team input) | `15` | `15` | PASS |
 | missing competitor assets | `(informational)` | `knauf.png, kingspan.png, nesite.png, jameshardley.png, jvp.png, armstrong.png, rockfon.png, saintgobain.png, hunterdouglas.png, dormahuppe.png, modernfold.png, assaabloy.png, gyproc.png, buzon.png, eterno.png` | PASS |
+
+## self-discovery
+
+| check | expected | actual | |
+|---|---|---|---|
+| manifest was read (not a dev fallback) | `manifest` | `manifest` | PASS |
+| manifest is generated, not hand-written | `true` | `true` | PASS |
+| served modules == manifest modules | `boden,ceiling,clean-room,competitor,other,stutzen,wall` | `boden,ceiling,clean-room,competitor,other,stutzen,wall` | PASS |
+| manifest references no missing file | `` | `` | PASS |
+| manifest carries structure only, no product rows | `true` | `true` | PASS |
+| no product-family name appears in compass-knowledge.js | `` | `` | PASS |
+| no per-module conditional branching | `` | `` | PASS |
+| family appears in the catalogue | `true` | `true` | PASS |
+| product type discovered | `TEST_PRODUCT` | `TEST_PRODUCT` | PASS |
+| variant discovered | `TEST_VARIANT` | `TEST_VARIANT` | PASS |
+| product resolves | `true` | `true` | PASS |
+| scenario discovered | `TEST_SCENARIO` | `TEST_SCENARIO` | PASS |
+| scenario description discovered | `true` | `true` | PASS |
+| impacts discovered (A1-A3) | `10` | `10` | PASS |
+| impacts discovered (D) | `-9` | `-9` | PASS |
+| A1-C4 discovered | `25` | `25` | PASS |
+| EPD discovered | `test-epd.pdf` | `test-epd.pdf` | PASS |
+| EPD dates discovered | `01.01.2026` | `01.01.2026` | PASS |
+| LCA report discovered | `test-lca.pdf` | `test-lca.pdf` | PASS |
+| module description discovered | `true` | `true` | PASS |
+| search finds the new product | `true` | `true` | PASS |
+| family name routes to its module | `boden` | `boden` | PASS |
+| grounded facts mention the new product | `true` | `true` | PASS |
+| grounded facts carry its impacts | `true` | `true` | PASS |
+| overlay removed again | `false` | `false` | PASS |
+
+## routing
+
+| check | expected | actual | |
+|---|---|---|---|
+| "Torsion Spring" routes to ceiling | `ceiling` | `ceiling` | PASS |
+| "BEMO" routes to other | `other` | `other` | PASS |
+| "LinCrete" routes to other | `other` | `other` | PASS |
+| families checked | `true` | `true` | PASS |
+| families that fail to route | `` | `` | PASS |
