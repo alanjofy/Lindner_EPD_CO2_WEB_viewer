@@ -84,11 +84,52 @@ async function pedestalEngine() {
    ceiling/script.js, which explicitly warn against unifying them.
    ──────────────────────────────────────────────────────────────────── */
 
-/** boden / wall / other / competitor: FloorEngine's generic reader. */
+/**
+ * boden / wall / other / competitor: FloorEngine's generic reader, plus the
+ * platform's own A1-C4 rule for datasets whose "(A1-C4)" column was never
+ * filled in.
+ *
+ * FloorEngine is a pure column reader by design (see its header comment) and
+ * has no fallback. That is right for boden and wall, whose published totals
+ * cover every existing scenario, but other/impacts.csv has "(A1-C4)" as TODO
+ * on every row while carrying a complete set of module values - so ARIA
+ * reported the total and net carbon as unavailable while the Other page and
+ * its PDF export both derived and displayed them (other/script.js
+ * getA1C4Total()). Same product, two answers.
+ *
+ * The derivation is not a new rule: publish.py generates "(A1-C4)" as
+ * round(sum(A1-A3, A4, A5, C1..C4), 6) with module D excluded, and boden's
+ * published column matches that sum exactly on all 67 rows. This reproduces
+ * the publisher's formula AND its all-or-nothing missing-value rule
+ * (publish.py: "if any(v is None for v in totals[pos]): append('')").
+ *
+ * Strictness matters: competitor has 16 published scenarios that carry no
+ * total AND an incomplete module set, and its own UI shows "--" for them. A
+ * partial sum would invent a figure there from a subset of the life cycle.
+ */
 async function readFloorConvention(row, position) {
   const engine = await floorEngine();
   const values = engine.getImpact(row, position);
+  if (values["A1-C4"] === null) {
+    values["A1-C4"] = strictA1C4(values);
+  }
   return values;
+}
+
+/**
+ * A1-C4 = A1-A3 + A4 + A5 + C1 + C2 + C3 + C4, module D excluded per
+ * EN 15804. Null unless ALL seven are present. Rounded to 6 decimals, the
+ * same precision publish.py writes, so a derived total can never show float
+ * summation noise a published one wouldn't have.
+ * @param {Record<string, number|null>} values
+ * @returns {number|null}
+ */
+function strictA1C4(values) {
+  const parts = ["A1-A3", "A4", "A5", "C1", "C2", "C3", "C4"].map((key) => values[key]);
+  if (parts.some((value) => value === null || value === undefined || !Number.isFinite(value))) {
+    return null;
+  }
+  return Math.round(parts.reduce((a, b) => a + b, 0) * 1e6) / 1e6;
 }
 
 /** ceiling: A1-A3/A4/A5/C1 fixed, C2/C3/C4/D suffixed, total summed. */

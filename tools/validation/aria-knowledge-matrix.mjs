@@ -330,9 +330,13 @@ await safe("other", "product details + TODO handling", async () => {
   check("other", "Module D scenario 2 = first D/1 column", Number(cells[header.indexOf("D/1")]), detail.impacts[2]["D"]);
   check("other", "Module D is not null", true, detail.impacts[1]["D"] !== null);
   check("other", "trailing TODO block not used", true, String(detail.impacts[1]["D"]) !== "TODO");
-  // (A1-C4) is "TODO" for every Other row - genuinely unpublished, must stay
-  // unavailable rather than being derived.
-  check("other", "A1-C4 preserved as unavailable", null, detail.impacts[1]["A1-C4"]);
+  // (A1-C4) is "TODO" for every Other row. The column stays unpublished - but
+  // the TOTAL is no longer reported as unavailable: it is derived with the
+  // publisher's own formula, the same one the Other page and its PDF already
+  // used, so ARIA, UI and PDF agree. See the "a1c4" group below.
+  check("other", "(A1-C4) column still unpublished", true,
+    /^todo/i.test(readCsv("other/impacts.csv")[0]["(A1-C4)"] || ""));
+  check("other", "A1-C4 derived, not reported unavailable", true, detail.impacts[1]["A1-C4"] !== null);
 });
 
 // 7. COMPETITOR
@@ -423,6 +427,158 @@ await safe("catalog", "every module publishes a catalogue", async () => {
     check("catalog", `${moduleId} has products`, true, catalog.productCount > 0);
     check("catalog", `${moduleId} has families`, true, catalog.families.length > 0);
   }
+});
+
+/* ────────────────────────────────────────────────────────────────────
+   A1-C4 DERIVATION (Other consistency fix)
+
+   other/impacts.csv has "(A1-C4)" as TODO on every row while carrying a
+   complete module set, so ARIA reported the total and net carbon as
+   unavailable while the Other page and its PDF derived and displayed them.
+   readFloorConvention() now applies the publisher's own rule when the column
+   is absent: strict sum of A1-A3..C4, module D excluded, 6dp, null if ANY
+   constituent is missing.
+   ──────────────────────────────────────────────────────────────────── */
+
+const OTHER_S1_100 = { module: "other", family: "RIBline", type: "S1", variant: "S1-100" };
+
+await safe("a1c4", "Other S1-100 scenario 1 derived total and net carbon", async () => {
+  const detail = await CK.productDetail(OTHER_S1_100, { lang: LANG });
+  const values = detail.impacts[1];
+  const expected = ["A1-A3", "A4", "A5", "C1", "C2", "C3", "C4"]
+    .reduce((a, k) => a + values[k], 0);
+  check("a1c4", "scenario 1 A1-C4 equals the module sum", Math.round(expected * 1e6) / 1e6, values["A1-C4"]);
+  check("a1c4", "scenario 1 A1-C4 exact", 19.9929, values["A1-C4"]);
+  check("a1c4", "scenario 1 A1-C4 at 2dp (UI/PDF form)", "19.99", values["A1-C4"].toFixed(2));
+  check("a1c4", "scenario 1 net carbon exact", 16.1929, Math.round(values.netCarbon * 1e6) / 1e6);
+  check("a1c4", "scenario 1 net carbon at 2dp (UI/PDF form)", "16.19", values.netCarbon.toFixed(2));
+});
+
+await safe("a1c4", "Other S1-100 scenario 2 derived total and net carbon", async () => {
+  const detail = await CK.productDetail(OTHER_S1_100, { lang: LANG });
+  const values = detail.impacts[2];
+  check("a1c4", "scenario 2 A1-C4 exact", 23.568, values["A1-C4"]);
+  check("a1c4", "scenario 2 A1-C4 at 2dp (UI/PDF form)", "23.57", values["A1-C4"].toFixed(2));
+  check("a1c4", "scenario 2 net carbon exact", 10.568, Math.round(values.netCarbon * 1e6) / 1e6);
+  check("a1c4", "scenario 2 net carbon at 2dp (UI/PDF form)", "10.57", values.netCarbon.toFixed(2));
+});
+
+await safe("a1c4", "Module D stays independent and outside A1-C4", async () => {
+  const detail = await CK.productDetail(OTHER_S1_100, { lang: LANG });
+  const impacts = readCsv("other/impacts.csv");
+  const header = fs.readFileSync(path.join(ROOT, "other/impacts.csv"), "utf8")
+    .replace(/^﻿/, "").split(/\r?\n/)[0].split(",");
+  const cells = fs.readFileSync(path.join(ROOT, "other/impacts.csv"), "utf8")
+    .replace(/^﻿/, "").split(/\r?\n/)[1].split(",");
+  check("a1c4", "Module D still read from its own column", Number(cells[header.indexOf("D")]), detail.impacts[1]["D"]);
+  const withoutD = detail.impacts[1]["A1-C4"];
+  const withD = withoutD + detail.impacts[1]["D"];
+  check("a1c4", "D is not part of A1-C4", true, withoutD !== withD);
+  check("a1c4", "net carbon is exactly A1-C4 + D", Math.round(withD * 1e6) / 1e6,
+    Math.round(detail.impacts[1].netCarbon * 1e6) / 1e6);
+  check("a1c4", "impacts.csv (A1-C4) column is still unpublished", true,
+    /^todo/i.test(impacts[0]["(A1-C4)"] || "") || (impacts[0]["(A1-C4)"] || "") === "");
+});
+
+await safe("a1c4", "published totals still win over derivation", async () => {
+  // Boden and Wall publish "(A1-C4)" for every existing scenario - the value
+  // ARIA reports must be that column, never a re-derivation.
+  const bodenRow = readCsv("boden/impacts.csv").find((r) => r.productvariant === BODEN_REF.variant);
+  const boden = await CK.productDetail(BODEN_REF, { lang: LANG });
+  check("a1c4", "boden A1-C4 from the published column", Number(bodenRow["(A1-C4)"]), boden.impacts[1]["A1-C4"]);
+  check("a1c4", "boden scenario 2 A1-C4 from the published column", Number(bodenRow["(A1-C4)/1"]), boden.impacts[2]["A1-C4"]);
+
+  const wallRow = readCsv("wall/results.csv").find((r) => r.product === "Lindner Life Stereo 125");
+  const wall = await CK.productDetail({ module: "wall", type: "Lindner Life Stereo 125" }, { lang: LANG });
+  check("a1c4", "wall A1-C4 from the published column", Number(wallRow["(A1-C4)"]), wall.impacts[1]["A1-C4"]);
+});
+
+await safe("a1c4", "incomplete module sets never produce a total", async () => {
+  // Competitor rows exist whose total is unpublished AND whose module set is
+  // incomplete; its own UI shows "--" there. A partial sum would invent a
+  // life-cycle figure from a subset.
+  const rows = readCsv("competitor/floor_comparison_impacts.csv");
+  const products = readCsv("competitor/competitor_product.csv");
+  const suffix = ["", "/1", "/2"];
+  let incompleteChecked = 0, invented = 0, publishedChecked = 0, wrong = 0;
+
+  for (const product of products) {
+    const row = rows.find((r) =>
+      r.division === product.division &&
+      r.product_family === product.product_family &&
+      r.producttype_comparable === product.competitor &&
+      r.productvariant_comparable === product.productvariant_comparable);
+    if (!row) continue;
+    let detail;
+    try {
+      detail = await CK.productDetail({
+        module: "competitor", type: product.competitor, variant: product.productvariant_comparable,
+      }, { lang: LANG });
+    } catch { continue; }
+    if (!detail) continue;
+
+    for (const scenario of detail.scenarios) {
+      const position = scenario.position;
+      const published = row[`(A1-C4)${suffix[position - 1]}`];
+      const actual = detail.impacts[position] ? detail.impacts[position]["A1-C4"] : null;
+      if (published) {
+        publishedChecked += 1;
+        if (Number(published) !== actual) wrong += 1;
+      } else {
+        const parts = ["A1-A3", "A4", "A5", "C1", "C2", "C3", "C4"].map((key) => {
+          const column = ["A1-A3", "A4", "A5"].includes(key) ? key : `${key}${suffix[position - 1]}`;
+          return row[column];
+        });
+        const complete = parts.every((v) => v !== undefined && v !== "");
+        if (!complete) {
+          incompleteChecked += 1;
+          if (actual !== null) invented += 1;
+        }
+      }
+    }
+  }
+  check("a1c4", "competitor scenarios with a published total", true, publishedChecked > 0);
+  check("a1c4", "competitor published totals unchanged", 0, wrong);
+  check("a1c4", "competitor incomplete scenarios examined", true, incompleteChecked > 0);
+  check("a1c4", "competitor incomplete scenarios still unavailable", 0, invented);
+});
+
+await safe("a1c4", "ARIA now matches the UI/PDF derivation for every Other product", async () => {
+  // other/script.js getA1C4Total() is what the page and the PDF use. Reproduce
+  // it here and require ARIA to agree for every product and scenario.
+  const products = readCsv("other/products.csv");
+  const impacts = readCsv("other/impacts.csv");
+  let compared = 0, differ = 0;
+  for (const product of products) {
+    const detail = await CK.productDetail({
+      module: "other", family: product.Produktfamilie, type: product.Produkttyp, variant: product.Produktvariante,
+    }, { lang: LANG });
+    if (!detail) continue;
+    const row = impacts.find((r) =>
+      r.Produktfamilie === product.Produktfamilie &&
+      r.Produkttyp === product.Produkttyp &&
+      r.Produktvariante === product.Produktvariante);
+    if (!row) continue;
+    for (const scenario of detail.scenarios) {
+      const suffix = scenario.position === 1 ? "" : `/${scenario.position - 1}`;
+      const uiParts = ["A1-A3", "A4", "A5", "C1", "C2", "C3", "C4"].map((key) => {
+        const column = ["A1-A3", "A4", "A5"].includes(key) ? key : `${key}${suffix}`;
+        const raw = row[column];
+        return raw === undefined || raw === "" || /^todo/i.test(raw) ? null : Number(raw);
+      });
+      if (uiParts.some((v) => v === null)) continue;
+      const uiTotal = uiParts.reduce((a, b) => a + b, 0);
+      const ariaTotal = detail.impacts[scenario.position]["A1-C4"];
+      compared += 1;
+      if (Math.abs(uiTotal - ariaTotal) > 1e-6) differ += 1;
+    }
+  }
+  // Only products present in BOTH products.csv and impacts.csv can be
+  // compared: other/'s BEMO rows are keyed differently in the two files
+  // (products.csv "N65-305" vs impacts.csv "N65-305 + TC 245/80"), a
+  // pre-existing data mismatch in that module and outside this fix.
+  check("a1c4", "Other scenarios compared against the UI/PDF formula", true, compared >= 30);
+  check("a1c4", "Other scenarios where ARIA differs from UI/PDF", 0, differ);
 });
 
 /* ────────────────────────────────────────────────────────────────────
