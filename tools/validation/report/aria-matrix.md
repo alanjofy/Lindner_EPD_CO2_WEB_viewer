@@ -1,6 +1,6 @@
 # ARIA Knowledge Matrix
 
-Checks: 85 · Failures: 0
+Checks: 143 · Failures: 0
 
 ## boden
 
@@ -19,11 +19,17 @@ Checks: 85 · Failures: 0
 | D scenario 2 | `-7.69` | `-7.69` | PASS |
 | A1-C4 scenario 1 | `3.4907` | `3.4907` | PASS |
 | net carbon scenario 1 | `-26.409299999999998` | `-26.409299999999998` | PASS |
-| EPD issue date | `` | `` | PASS |
-| EPD file | `` | `` | PASS |
+| EPD row resolved by variant, not by type | `true` | `true` | PASS |
+| EPD issue date | `13.06.2025` | `13.06.2025` | PASS |
+| EPD valid to | `12.06.2030` | `12.06.2030` | PASS |
+| EPD file | `epd-gm-b-002-ligna--en.pdf` | `epd-gm-b-002-ligna--en.pdf` | PASS |
+| EPD not taken from the first type row | `true` | `true` | PASS |
 | module descriptions present | `true` | `true` | PASS |
 | DE scenario 1 description | `` | `` | PASS |
-| no invented EPD file | `` | `` | PASS |
+| variant without EPD stays empty | `` | `` | PASS |
+| variant without EPD has no dates | `` | `` | PASS |
+| LIGNA variants checked | `true` | `true` | PASS |
+| LIGNA variants with a wrong EPD | `0` | `0` | PASS |
 
 ## wall
 
@@ -49,7 +55,48 @@ Checks: 85 · Failures: 0
 | D scenario 2 | `-17.74` | `-17.74` | PASS |
 | A1-C4 scenario 1 (summed) | `21.57` | `21.57` | PASS |
 | LCA report | `lca-nb-b-151-Lindner-LMD-B-100-7.69.pdf` | `lca-nb-b-151-Lindner-LMD-B-100-7.69.pdf` | PASS |
-| no EPD published | `` | `` | PASS |
+
+## epd-publishing
+
+| check | expected | actual | |
+|---|---|---|---|
+| ceiling/script.js no longer assigns 20.08.2025 | `false` | `false` | PASS |
+| ceiling/script.js no longer assigns 19.08.2030 | `false` | `false` | PASS |
+| clean-room/script.js no longer assigns 20.08.2025 | `false` | `false` | PASS |
+| clean-room/script.js no longer assigns 19.08.2030 | `false` | `false` | PASS |
+| wall/script.js no longer assigns 03.06.2025 | `false` | `false` | PASS |
+| wall/script.js no longer assigns 02.06.2030 | `false` | `false` | PASS |
+| wall/script.js no longer assigns 11.05.2026 | `false` | `false` | PASS |
+| wall/script.js no longer assigns 10.05.2031 | `false` | `false` | PASS |
+| stutzen/script.js no longer assigns 17.02.2026 | `false` | `false` | PASS |
+| stutzen/script.js no longer assigns 16.02.2031 | `false` | `false` | PASS |
+| ceiling epd.csv has rows | `true` | `true` | PASS |
+| ceiling epd.csv has column "Produktfamilie" | `true` | `true` | PASS |
+| ceiling epd.csv has column "Produkttyp" | `true` | `true` | PASS |
+| ceiling epd.csv has column "Gewicht" | `true` | `true` | PASS |
+| ceiling epd.csv has column "epd" | `true` | `true` | PASS |
+| ceiling epd.csv has column "Issue date" | `true` | `true` | PASS |
+| ceiling epd.csv has column "Valid to" | `true` | `true` | PASS |
+| clean-room epd.csv has rows | `true` | `true` | PASS |
+| clean-room epd.csv has column "Produktfamilie" | `true` | `true` | PASS |
+| clean-room epd.csv has column "Produkttyp" | `true` | `true` | PASS |
+| clean-room epd.csv has column "Gewicht" | `true` | `true` | PASS |
+| clean-room epd.csv has column "epd" | `true` | `true` | PASS |
+| clean-room epd.csv has column "Issue date" | `true` | `true` | PASS |
+| clean-room epd.csv has column "Valid to" | `true` | `true` | PASS |
+| wall epd.csv has rows | `true` | `true` | PASS |
+| wall epd.csv has column "product" | `true` | `true` | PASS |
+| wall epd.csv has column "epd" | `true` | `true` | PASS |
+| wall epd.csv has column "Issue date" | `true` | `true` | PASS |
+| wall epd.csv has column "Valid to" | `true` | `true` | PASS |
+| ceiling EPD document from epd.csv | `lca-nb-b-151-Lindner-LMD-B-100-7.69.pdf` | `lca-nb-b-151-Lindner-LMD-B-100-7.69.pdf` | PASS |
+| ceiling EPD issue date from epd.csv | `` | `` | PASS |
+| ceiling EPD valid-to from epd.csv | `` | `` | PASS |
+| wall EPD issue date from epd.csv | `` | `` | PASS |
+| wall EPD valid-to from epd.csv | `` | `` | PASS |
+| stutzen EPD file absent | `` | `` | PASS |
+| stutzen EPD issue date absent | `` | `` | PASS |
+| stutzen epd.csv not published | `false` | `false` | PASS |
 
 ## clean-room
 
@@ -60,8 +107,12 @@ Checks: 85 · Failures: 0
 | scenario 2 name | `Reuse` | `Reuse` | PASS |
 | A1-A3 scenario 1 | `92.28` | `92.28` | PASS |
 | A1-A3 scenario 2 (A1-A3.1 column) | `92.28` | `92.28` | PASS |
+| A4 scenario 2 (A4.1 column) | `0.31` | `0.31` | PASS |
+| A5 scenario 2 (A5.1 column) | `2.98` | `2.98` | PASS |
 | C1 scenario 2 (C1.1 column) | `0` | `0` | PASS |
 | D scenario 2 | `-80.01` | `-80.01` | PASS |
+| A1-C4 scenario 2 includes production + construction | `97.34000000000002` | `97.34000000000002` | PASS |
+| scenario 2 total is not scenario 2 end-of-life only | `true` | `true` | PASS |
 
 ## stutzen
 
@@ -80,6 +131,12 @@ Checks: 85 · Failures: 0
 | A1-A3 | `12` | `12` | PASS |
 | EPD declaration number | `EPD-LIN-20250292-IBA1-EN` | `EPD-LIN-20250292-IBA1-EN` | PASS |
 | TODO LCA report treated as missing | `` | `` | PASS |
+| impacts.csv still has duplicated D headers | `true` | `true` | PASS |
+| Module D scenario 1 = first D column | `-3.8` | `-3.8` | PASS |
+| Module D scenario 2 = first D/1 column | `-13` | `-13` | PASS |
+| Module D is not null | `true` | `true` | PASS |
+| trailing TODO block not used | `true` | `true` | PASS |
+| A1-C4 preserved as unavailable | `null` | `null` | PASS |
 
 ## competitor
 
@@ -141,3 +198,14 @@ Checks: 85 · Failures: 0
 | other has families | `true` | `true` | PASS |
 | competitor has products | `true` | `true` | PASS |
 | competitor has families | `true` | `true` | PASS |
+
+## images
+
+| check | expected | actual | |
+|---|---|---|---|
+| other product image reported as unavailable | `` | `` | PASS |
+| other LCA report reported as unavailable | `` | `` | PASS |
+| other isPlaceholder rejects TODO sentences | `true` | `true` | PASS |
+| competitor images referenced | `true` | `true` | PASS |
+| competitor images still missing (content-team input) | `15` | `15` | PASS |
+| missing competitor assets | `(informational)` | `knauf.png, kingspan.png, nesite.png, jameshardley.png, jvp.png, armstrong.png, rockfon.png, saintgobain.png, hunterdouglas.png, dormahuppe.png, modernfold.png, assaabloy.png, gyproc.png, buzon.png, eterno.png` | PASS |

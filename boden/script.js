@@ -583,10 +583,36 @@ function findSelectedRecord(collection) {
   });
 }
 
-function findEpdRecord(productType) {
-  return state.epds.find(
-    (row) => cleanKeyText(field(row, "producttype")) === cleanKeyText(productType)
+// epd.csv is published one row per product TYPE **and VARIANT**: publish.py's
+// BODEN_EPD_HEADER is ["producttype", "", "epd ", "Issue date", "Valid to ",
+// "image"] and its row builder writes [pt.slug, pt.variant, ...] - the second
+// column carries no header name, but it is the variant.
+//
+// Matching on producttype alone therefore returned whichever variant row came
+// first, which for LIGNA is "LIGNA Wood-based panels for raised floor" - the
+// one variant that genuinely has no EPD. Every other LIGNA variant then
+// reported "no EPD" although epd.csv gives it epd-gm-b-002-ligna--en.pdf.
+//
+// Exact variant match first; fall back to the product type's first row only
+// when epd.csv has no row for this variant at all, so a type-level EPD still
+// resolves for datasets that don't carry variant rows.
+const EPD_VARIANT_COLUMN = "";
+
+function findEpdRecord(productType, productVariant) {
+  const type = cleanKeyText(productType);
+  const rowsForType = state.epds.filter(
+    (row) => cleanKeyText(field(row, "producttype")) === type
   );
+  if (!rowsForType.length) return undefined;
+
+  if (productVariant) {
+    const variant = cleanKeyText(productVariant);
+    const exact = rowsForType.find(
+      (row) => cleanKeyText(row[EPD_VARIANT_COLUMN]) === variant
+    );
+    if (exact) return exact;
+  }
+  return rowsForType[0];
 }
 
 
@@ -598,7 +624,7 @@ function renderDashboard() {
   const product = findSelectedRecord(state.products);
   const impact = findSelectedRecord(state.impacts);
   const pdfRecord = findSelectedRecord(state.pdfMap);
-  const epdRecord = findEpdRecord(field(product, "producttype"));
+  const epdRecord = findEpdRecord(field(product, "producttype"), field(product, "productvariant"));
   const scenarios = getAvailableScenarios(product);
   if (!product) {
     renderEmptyState("No matching product was found for the selected combination.");
@@ -1870,7 +1896,7 @@ async function exportPdf() {
   }
   const product = findSelectedRecord(state.products);
   const impact = findSelectedRecord(state.impacts);
-  const epdRecord = findEpdRecord(field(product, "producttype"));
+  const epdRecord = findEpdRecord(field(product, "producttype"), field(product, "productvariant"));
   if (!product || !impact) return;
   const scenarios = getAvailableScenarios(product);
   const selected = scenarios.filter(s => state.selectedScenarios.includes(s.id));
@@ -2659,7 +2685,7 @@ function buildBodenAriaContext() {
     return ctx;
   }
   const impact = findSelectedRecord(state.impacts);
-  const epdRecord = findEpdRecord(field(product, 'producttype'));
+  const epdRecord = findEpdRecord(field(product, 'producttype'), field(product, 'productvariant'));
   const scenarios = getAvailableScenarios(product);
   const selected = scenarios.filter(s => state.selectedScenarios.includes(s.id));
 

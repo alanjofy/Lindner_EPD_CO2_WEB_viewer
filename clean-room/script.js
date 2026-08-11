@@ -3,6 +3,7 @@ const STEEL_EPD_FILE = "epd-nb-d-000-clean-room-placeholder--en.pdf";
 const state = {
   products: [],
   filenames: [],
+  epds: [],
   scenarioInfo: [],   // ← ADD
   moduleInfo: [],  
   selectedScenarios: [],
@@ -214,14 +215,20 @@ async function loadData() {
   // resolves this, instead of each module carrying its own copy.
   const lang = window.CO2Lang.activeLang();
   try {
-    const [products, filenames, scenarioInfo, moduleInfo] = await Promise.all([
+    const [products, filenames, epds, scenarioInfo, moduleInfo] = await Promise.all([
       fetchCsv("products.csv"),
       fetchCsv("filename.csv"),
+      // epd.csv carries the EPD document reference plus its issue/validity
+      // dates, published from admin.db by co2-admin/backend/publish.py. Before
+      // it existed this module printed a hardcoded date pair that came from no
+      // source at all. Optional so an un-republished checkout still loads.
+      fetchCsv("epd.csv").catch(() => []),
       fetchCsv(`scenario_info_${lang}.csv`).catch(() => []),
       fetchCsv(`module_info_${lang}.csv`).catch(() => [])
     ]);
     state.products = products;
     state.filenames = filenames;
+    state.epds = epds;
     state.scenarioInfo = scenarioInfo;
     state.moduleInfo = moduleInfo;
   } catch (error) {
@@ -416,6 +423,29 @@ function findSelectedProductRecord() {
   );
 }
 
+// EPD metadata for the selected product, from the published epd.csv (same
+// family/type/weight identity products.csv uses). Returns undefined when the
+// product has no linked EPD document - callers render "—" rather than a
+// hardcoded date, because an unpublished date is genuinely unknown.
+function findEpdRecord(record) {
+  if (!record) return undefined;
+  return state.epds.find(
+    (row) =>
+      cleanKeyText(field(row, "Produktfamilie")) === cleanKeyText(field(record, "Produktfamilie")) &&
+      cleanKeyText(field(row, "Produkttyp")) === cleanKeyText(field(record, "Produkttyp")) &&
+      sameWeight(field(row, "Gewicht"), field(record, "Gewicht"))
+  );
+}
+
+function epdDates(record) {
+  const row = findEpdRecord(record);
+  return {
+    issue: field(row, "Issue date") || "",
+    validTo: field(row, "Valid to") || "",
+    file: field(row, "epd") || ""
+  };
+}
+
 function findFilenameRecord() {
   const family = dom.productFamilySelect.value;
   const productType = dom.productTypeSelect.value;
@@ -480,6 +510,24 @@ function scenarioDisplayName(productType, position, fallbackName) {
   return localized || fallbackName;
 }
 
+// Scenario 2's own column for each EN 15804 module, exactly as the publisher
+// writes it - see SCENARIO2_COLUMN in co2-admin/backend/publish.py, which is
+// what generates products.csv. These are DISTINCT header names ("A1-A3.1"),
+// not a second occurrence of the scenario-1 header: reading them as
+// occurrence 2 (field(record, "A1-A3", 2)) resolved to nothing, so A1-A3, A4,
+// A5 and C1 silently dropped out of scenario 2 and its A1-C4 total lost the
+// whole production + construction block.
+const SCENARIO_2_COLUMNS = {
+  "A1-A3": "A1-A3.1",
+  "A4": "A4.1",
+  "A5": "A5.1",
+  "C1": "C1.1",
+  "C2": "C2/1",
+  "C3": "C3/1",
+  "C4": "C4/1",
+  "D": "D/1"
+};
+
 function getScenarioModuleValue(record, base, scenarioId) {
   if (!record) return null;
 
@@ -487,26 +535,8 @@ function getScenarioModuleValue(record, base, scenarioId) {
     return toNumber(field(record, base));
   }
 
-  switch (base) {
-    case "A1-A3":
-      return toNumber(field(record, "A1-A3", 2));
-    case "A4":
-      return toNumber(field(record, "A4", 2));
-    case "A5":
-      return toNumber(field(record, "A5", 2));
-    case "C1":
-      return toNumber(field(record, "C1", 2));
-    case "C2":
-      return toNumber(field(record, "C2/1"));
-    case "C3":
-      return toNumber(field(record, "C3/1"));
-    case "C4":
-      return toNumber(field(record, "C4/1"));
-    case "D":
-      return toNumber(field(record, "D/1"));
-    default:
-      return null;
-  }
+  const column = SCENARIO_2_COLUMNS[base];
+  return column ? toNumber(field(record, column)) : null;
 }
 
 function getDisplayCommonValue(record, base, selectedScenarios) {
@@ -583,8 +613,9 @@ function renderProductOverview(record) {
   dom.selectedProductType.textContent = productType || "—";
   dom.selectedProductVariant.textContent = `${family || "—"} · ${gewicht || "—"}`;
 
-  dom.issueDateValue.textContent = "20.08.2025";
-  dom.validToValue.textContent = "19.08.2030";
+  const epdMeta = epdDates(record);
+  dom.issueDateValue.textContent = epdMeta.issue || "—";
+  dom.validToValue.textContent = epdMeta.validTo || "—";
 
   // Per-record "image" column, same mechanism as the Partition Wall module
   // (field(record, "image") -> buildPath(...)). Falls back to the original
@@ -2284,10 +2315,12 @@ async function exportPdf() {
   const prodType = field(record, "Produkttyp");
   const gewicht = field(record, "Gewicht");
 
+  const epdExport = epdDates(record);
+
   await window.LindnerPDF.export({
     today,
-    issueD: "20.08.2025",
-    validD: "19.08.2030",
+    issueD: epdExport.issue || "--",
+    validD: epdExport.validTo || "--",
     titleLine1: prodType,
     titleLine2: family,
     floorType: family,
@@ -2440,7 +2473,11 @@ function buildCleanRoomAriaContext() {
     type: prodType,
     weight: field(record, 'Gewicht')
   };
-  ctx.epd = { issueDate: '20.08.2025', validTo: '19.08.2030' };
+  // EPD dates come from the published epd.csv, never from a literal: an
+  // unpublished date must reach ARIA as absent, not as a plausible-looking
+  // string it would then repeat to the user as fact.
+  const ctxEpd = epdDates(record);
+  ctx.epd = { issueDate: ctxEpd.issue, validTo: ctxEpd.validTo, document: ctxEpd.file };
 
   // A1-A3/A4/A5 scenario-independent; C1-C4/D per scenario
   ctx.fixedModules = {

@@ -416,8 +416,13 @@ function renderProductOverview(record) {
 
   dom.selectedProductType.textContent = classification || "—";
   dom.selectedProductVariant.textContent = variant || "—";
-  dom.issueDateValue.textContent = "17.02.2026";
-  dom.validToValue.textContent = "16.02.2031";
+  // Stutzen has no EPD document in admin.db at all (data_source_type is
+  // 'modeled' - impacts are computed from the installation-kit weight by
+  // stutzen/pedestal-engine.js, not read from a declared EPD), so there is no
+  // published issue/validity date to show. The literals that used to sit here
+  // came from no source; an unknown date is rendered as unknown.
+  dom.issueDateValue.textContent = "—";
+  dom.validToValue.textContent = "—";
 
   const imagePath = buildPath(COMMON_IMAGE_FILE);
 
@@ -1747,8 +1752,8 @@ async function exportPdf() {
 
   await window.LindnerPDF.export({
     today,
-    issueD: "17.02.2026",
-    validD: "16.02.2031",
+    issueD: "--",
+    validD: "--",
     titleLine1: variant,
     titleLine2: classification,
     floorType: classification,
@@ -1889,11 +1894,9 @@ function buildStutzenAriaContext() {
     installationKitWeight: field(record, 'Wt of installation kit (kg)')
   };
 
-  ctx.epd = {
-    issueDate: '17.02.2026',
-    validTo: '16.02.2031',
-    epdName: 'Steel pedestals for system floors'
-  };
+  // No EPD document is published for Stutzen - see renderProductOverview().
+  // ARIA must hear "unavailable", not a literal it would repeat as fact.
+  ctx.epd = { issueDate: '', validTo: '' };
 
   ctx.scenario = {
     name: scenario.name,

@@ -200,7 +200,7 @@
   import { boot } from "/platform/localization/boot.js";
   import { DomBinder } from "/platform/localization/dom-binder.js";
   import { toNumber, sumValues } from "/platform/services/numeric.js";
-  import { fetchCsv, csvToRows, normalizeText, canonicalHeader, cleanKeyText, field, parseCsv } from "/platform/services/csv.js";
+  import { fetchCsv, csvToRows, normalizeText, canonicalHeader, cleanKeyText, field, parseCsv, parseCsvUniqueHeaders } from "/platform/services/csv.js";
   import { SCENARIO_COLORS, getChartScale, getLegendDotStyle, renderModuleChartLegend } from "/platform/services/chart.js";
   window.toNumber = toNumber;
   window.sumValues = sumValues;
@@ -211,6 +211,9 @@
   window.cleanKeyText = cleanKeyText;
   window.field = field;
   window.parseCsv = parseCsv;
+  // impacts.csv has duplicated D / D/1 headers - script.js parses that one
+  // file with the deduplicating parser so the FIRST (published) occurrence wins.
+  window.parseCsvUniqueHeaders = parseCsvUniqueHeaders;
   window.SCENARIO_COLORS = SCENARIO_COLORS;
   window.getChartScale = getChartScale;
   window.getLegendDotStyle = getLegendDotStyle;

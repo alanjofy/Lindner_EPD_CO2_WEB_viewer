@@ -162,7 +162,16 @@ async function loadData() {
     const [products, epds, impacts, filenames, scenarioInfo, moduleInfo] = await Promise.all([
       fetchCsv("products.csv"),
       fetchCsv("epd.csv"),
-      fetchCsv("impacts.csv"),
+      // impacts.csv repeats the headers "D" and "D/1". The first occurrence of
+      // each (columns 10 and 15) holds the published Module D values; the
+      // trailing block after "note" is unfinished authoring - "TODO" on almost
+      // every row and, where it does hold a number, a value copied from a
+      // DIFFERENT product's row. The plain parser keeps the LAST occurrence,
+      // so Module D resolved to "TODO" -> null for every Other product, in the
+      // UI, the PDF and ARIA alike. parseCsvUniqueHeaders keeps the first
+      // occurrence under its own key and parks later ones as "d__2"/"d/1__2",
+      // which are simply never read.
+      fetchCsv("impacts.csv", parseCsvUniqueHeaders),
       fetchCsv("filename.csv"),
       fetchCsv(`scenario_info_${lang}.csv`).catch(() => []),
       fetchCsv(`module_info_${lang}.csv`).catch(() => [])
@@ -224,9 +233,15 @@ function escapeHtml(v) {
    everywhere a value gates a feature (download links, images, scenario names)
    so unfinished data degrades to "not available" instead of a broken link or
    a fake "TODO" scenario card. */
+// Authoring placeholders in other/*.csv are not always the bare word "TODO":
+// epd.csv's image column and filename.csv's lca-specific column carry whole
+// sentences ("TODO - not obtainable from EPD; product photograph required from
+// Lindner marketing assets"). Matching only the exact string let those
+// sentences through as if they were filenames, which produced a 404 image
+// request and download links pointing at a non-existent file.
 function isPlaceholder(value) {
   const t = normalizeText(value).toLowerCase();
-  return !t || t === "todo";
+  return !t || t === "todo" || t.startsWith("todo ") || t.startsWith("todo-");
 }
 
 function setOptions(select, items, placeholder, enabled = true) {

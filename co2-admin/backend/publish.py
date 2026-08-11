@@ -71,6 +71,40 @@ MODULE_INFO_HEADER = [
     "description_s1", "description_s2", "description_s3",
 ]
 
+# EPD metadata for the modules whose published set had no home for it.
+#
+# Ceiling, Clean Room and Wall already publish the EPD DOCUMENT (Ceiling and
+# Clean Room via filename.csv's "lca-specific" column, Wall via pdf_map.csv's
+# "epd" column - both are fed from epd_documents -> media_assets), but the
+# document's issue and validity dates had nowhere to go. Because they were
+# unpublished, each of those modules' script.js printed a hardcoded date pair
+# instead, which appeared in the dashboard, in ARIA's context and in the PDF
+# export while existing in no source of truth at all.
+#
+# These files carry the dates next to the same document reference, keeping EPD
+# metadata separate from the LCA-report map exactly as Boden's epd.csv is
+# separate from its pdf_map.csv. Cells stay EMPTY when admin.db has no date -
+# publishing must never invent one.
+CEILING_EPD_HEADER = ["Produktfamilie", "Produkttyp", "Gewicht", "epd", "Issue date", "Valid to"]
+WALL_EPD_HEADER = ["product", "epd", "Issue date", "Valid to"]
+
+
+def _epd_metadata(conn, product_type_id):
+    """(filename, issue_date, valid_to_date) of the EPD document linked to a
+    product type, or ("", "", "") when none is linked. Same single-link
+    assumption (LIMIT 1) the existing filename.csv/pdf_map.csv queries make."""
+    row = conn.execute(
+        """SELECT ma.filename, ed.issue_date, ed.valid_to_date
+           FROM epd_product_links epl
+           JOIN epd_documents ed ON ed.id = epl.epd_document_id
+           JOIN media_assets ma ON ma.id = ed.media_asset_id
+           WHERE epl.product_type_id = ? LIMIT 1""",
+        (product_type_id,),
+    ).fetchone()
+    if not row:
+        return "", "", ""
+    return row["filename"] or "", row["issue_date"] or "", row["valid_to_date"] or ""
+
 
 def _fmt_number(value) -> str:
     """Reproduziert script.js's eigene Zahl-als-Text-Darstellung fuer CSV-
@@ -110,7 +144,7 @@ def build_module_data(module_id: str) -> dict:
             (module_id,),
         ).fetchall()
 
-        products_rows, filename_rows = [], []
+        products_rows, filename_rows, epd_rows = [], [], []
         scenario_info_rows = {lang: [] for lang in LANGUAGES}
         module_info_rows = {lang: [] for lang in LANGUAGES}
 
@@ -163,14 +197,9 @@ def build_module_data(module_id: str) -> dict:
                 )
 
                 # filename.csv: erste verlinkte EPD (in der Praxis genau 1 pro Typ heute)
-                epd_row = conn.execute(
-                    """SELECT ma.filename FROM epd_product_links epl
-                       JOIN epd_documents ed ON ed.id = epl.epd_document_id
-                       JOIN media_assets ma ON ma.id = ed.media_asset_id
-                       WHERE epl.product_type_id = ? LIMIT 1""",
-                    (pt["id"],),
-                ).fetchone()
-                filename_rows.append([fam["slug"], pt["slug"], gewicht_text, epd_row["filename"] if epd_row else ""])
+                epd_file, epd_issue, epd_valid = _epd_metadata(conn, pt["id"])
+                filename_rows.append([fam["slug"], pt["slug"], gewicht_text, epd_file])
+                epd_rows.append([fam["slug"], pt["slug"], gewicht_text, epd_file, epd_issue, epd_valid])
 
                 for s in scenarios:
                     for lang in LANGUAGES:
@@ -210,6 +239,7 @@ def build_module_data(module_id: str) -> dict:
         return {
             "products": products_rows,
             "filename": filename_rows,
+            "epd": epd_rows,
             "scenario_info": scenario_info_rows,
             "module_info": module_info_rows,
         }
@@ -235,6 +265,7 @@ def _write_csv_files(files: dict, out_dir: Path) -> None:
 
 
 GENERATED_CSV_NAMES = (
+    "epd.csv",
     "products.csv", "filename.csv",
     "scenario_info_en.csv", "scenario_info_de.csv",
     "module_info_en.csv", "module_info_de.csv",
@@ -256,6 +287,7 @@ def _clean_room_publish_set(module_id: str):
     files = {
         "products.csv": (PRODUCTS_HEADER, data["products"]),
         "filename.csv": (FILENAME_HEADER, data["filename"]),
+        "epd.csv": (CEILING_EPD_HEADER, data["epd"]),
         "scenario_info_en.csv": (SCENARIO_INFO_HEADER, data["scenario_info"]["en"]),
         "scenario_info_de.csv": (SCENARIO_INFO_HEADER, data["scenario_info"]["de"]),
         "module_info_en.csv": (MODULE_INFO_HEADER, data["module_info"]["en"]),
@@ -541,7 +573,7 @@ def _ceiling_publish_set(module_id: str):
             (module_id,),
         ).fetchall()
 
-        product_rows, filename_rows = [], []
+        product_rows, filename_rows, epd_rows = [], [], []
         scenario_info_seen = {lang: {} for lang in LANGUAGES}
         module_info_seen = {lang: {} for lang in LANGUAGES}
 
@@ -581,14 +613,9 @@ def _ceiling_publish_set(module_id: str):
                 row += [_fmt_number(s2_impacts.get(m)) for m in CEILING_SCENARIO_MODULES]
                 product_rows.append(row)
 
-                epd_row = conn.execute(
-                    """SELECT ma.filename FROM epd_product_links epl
-                       JOIN epd_documents ed ON ed.id = epl.epd_document_id
-                       JOIN media_assets ma ON ma.id = ed.media_asset_id
-                       WHERE epl.product_type_id = ? LIMIT 1""",
-                    (pt["id"],),
-                ).fetchone()
-                filename_rows.append([fam["slug"], pt["slug"], gewicht_text, epd_row["filename"] if epd_row else ""])
+                epd_file, epd_issue, epd_valid = _epd_metadata(conn, pt["id"])
+                filename_rows.append([fam["slug"], pt["slug"], gewicht_text, epd_file])
+                epd_rows.append([fam["slug"], pt["slug"], gewicht_text, epd_file, epd_issue, epd_valid])
 
                 # scenario_info/module_info are producttype-scoped (no
                 # Gewicht column) - many Gewicht-variant rows share one
@@ -633,6 +660,7 @@ def _ceiling_publish_set(module_id: str):
         files = {
             "products.csv": (CEILING_PRODUCTS_HEADER, product_rows),
             "filename.csv": (FILENAME_HEADER, filename_rows),
+            "epd.csv": (CEILING_EPD_HEADER, epd_rows),
             "scenario_info_en.csv": (SCENARIO_INFO_HEADER, scenario_info_rows["en"]),
             "scenario_info_de.csv": (SCENARIO_INFO_HEADER, scenario_info_rows["de"]),
             "module_info_en.csv": (MODULE_INFO_HEADER, module_info_rows["en"]),
@@ -651,7 +679,7 @@ def _ceiling_publish_set(module_id: str):
 
 
 CEILING_CSV_NAMES = (
-    "products.csv", "filename.csv",
+    "products.csv", "filename.csv", "epd.csv",
     "scenario_info_en.csv", "scenario_info_de.csv",
     "module_info_en.csv", "module_info_de.csv",
 )
@@ -701,7 +729,7 @@ def _wall_publish_set(module_id: str):
             row = conn.execute("SELECT filename FROM media_assets WHERE id = ?", (asset_id,)).fetchone()
             return row["filename"] if row else ""
 
-        types_rows, results_rows, pdf_map_rows = [], [], []
+        types_rows, results_rows, pdf_map_rows, epd_rows = [], [], [], []
         scenario_info_rows = {lang: [] for lang in LANGUAGES}
         module_info_rows = {lang: [] for lang in LANGUAGES}
 
@@ -781,6 +809,8 @@ def _wall_publish_set(module_id: str):
                 ).fetchone()
                 if epd_row:
                     pdf_map_rows.append([pt["slug"], epd_row["filename"]])
+                    epd_file, epd_issue, epd_valid = _epd_metadata(conn, pt["id"])
+                    epd_rows.append([pt["slug"], epd_file, epd_issue, epd_valid])
 
                 for s in scenarios:
                     for lang in LANGUAGES:
@@ -815,6 +845,7 @@ def _wall_publish_set(module_id: str):
             "types.csv": (WALL_TYPES_HEADER, types_rows),
             "results.csv": (WALL_RESULTS_HEADER, results_rows),
             "pdf_map.csv": (WALL_PDF_MAP_HEADER, pdf_map_rows),
+            "epd.csv": (WALL_EPD_HEADER, epd_rows),
             "scenario_info_en.csv": (SCENARIO_INFO_HEADER, scenario_info_rows["en"]),
             "scenario_info_de.csv": (SCENARIO_INFO_HEADER, scenario_info_rows["de"]),
             "module_info_en.csv": (MODULE_INFO_HEADER, module_info_rows["en"]),
@@ -833,7 +864,7 @@ def _wall_publish_set(module_id: str):
 
 
 WALL_CSV_NAMES = (
-    "types.csv", "results.csv", "pdf_map.csv",
+    "types.csv", "results.csv", "pdf_map.csv", "epd.csv",
     "scenario_info_en.csv", "scenario_info_de.csv",
     "module_info_en.csv", "module_info_de.csv",
 )

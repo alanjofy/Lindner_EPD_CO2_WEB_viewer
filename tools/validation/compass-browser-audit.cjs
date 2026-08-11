@@ -59,6 +59,21 @@ const CASES = [
     module: "boden", url: "/boden/index.html",
     steps: [["#floorTypeSelect", "Raised floor"], ["#productTypeSelect", "LIGNA"], ["#productVariantSelect", "LIGNA B 28 Wood-based panels for raised floor"]],
     context: "buildBodenAriaContext()",
+    // Phase C issue 2: epd.csv is keyed by product type AND variant. A
+    // type-only match handed every LIGNA variant the one row that has no EPD.
+    probe: () => {
+      const failures = [];
+      const product = findSelectedRecord(state.products);
+      const epd = findEpdRecord(field(product, "producttype"), field(product, "productvariant"));
+      const issue = field(epd, "Issue date");
+      const validTo = field(epd, "Valid to");
+      const file = field(epd, "epd");
+      if (!file) failures.push("selected LIGNA variant resolved no EPD document");
+      if (!issue || !validTo) failures.push("selected LIGNA variant resolved no EPD dates");
+      const shown = document.getElementById("issueDateValue").textContent.trim();
+      if (shown !== issue) failures.push(`dashboard issue date "${shown}" != epd.csv "${issue}"`);
+      return { failures, file, issue, validTo, shown };
+    },
   },
   {
     module: "wall", url: "/wall/index.html",
@@ -74,6 +89,23 @@ const CASES = [
     module: "clean-room", url: "/clean-room/index.html",
     steps: [["#productFamilySelect", "Clean_room_post_cap_ceilings"], ["#productTypeSelect", "LINE_80S_typ_2"], ["#gewichtSelect", null]],
     context: "buildCleanRoomAriaContext()",
+    // Phase C issue 1: scenario 2 has its own column per module (A1-A3.1 etc).
+    // Reading them as duplicate-header occurrence 2 dropped A1-A3/A4/A5/C1.
+    probe: () => {
+      const failures = [];
+      const record = findSelectedProductRecord();
+      const values = {};
+      ["A1-A3", "A4", "A5", "C1", "C2", "C3", "C4", "D"].forEach((key) => {
+        values[key] = getScenarioModuleValue(record, key, 2);
+      });
+      ["A1-A3", "A4", "A5", "C1"].forEach((key) => {
+        if (values[key] === null) failures.push(`scenario 2 ${key} is null - scenario-2 column not read`);
+      });
+      const total2 = getScenarioTotalA1C4(record, 2);
+      const eolOnly = (values["C2"] || 0) + (values["C3"] || 0) + (values["C4"] || 0);
+      if (!(total2 > eolOnly)) failures.push("scenario 2 A1-C4 total excludes production + construction");
+      return { failures, values, total2 };
+    },
   },
   {
     module: "stutzen", url: "/stutzen/index.html",
@@ -84,6 +116,22 @@ const CASES = [
     module: "other", url: "/other/index.html",
     steps: [["#productFamilySelect", "RIBline"], ["#productTypeSelect", "S1"], ["#productVariantSelect", "S1-100"]],
     context: "buildOtherAriaContext()",
+    // Phase C issue 3: impacts.csv repeats "D"/"D/1"; last-occurrence-wins
+    // resolved them to the trailing TODO block and wiped Module D.
+    probe: () => {
+      const failures = [];
+      const product = findSelectedRecord(state.products);
+      const impact = findSelectedRecord(state.impacts);
+      const d1 = FloorEngine.getImpact(impact, 1)["D"];
+      const d2 = FloorEngine.getImpact(impact, 2)["D"];
+      if (d1 === null) failures.push("Module D scenario 1 is null");
+      if (d2 === null) failures.push("Module D scenario 2 is null");
+      // Phase C issue 6: the image cell is a TODO sentence, never a filename.
+      const img = document.getElementById("productImage");
+      const src = img ? img.getAttribute("src") : null;
+      if (src && /todo/i.test(src)) failures.push(`image src is an authoring placeholder: ${src}`);
+      return { failures, moduleD: { scenario1: d1, scenario2: d2 }, imageSrc: src };
+    },
   },
   {
     module: "competitor", url: "/competitor/competitor_index.html",
@@ -205,6 +253,17 @@ async function run() {
       } else {
         record.uiVsAria = { ui: uiA1A3 ?? null, aria: groundedA1A3 ?? null, match: null };
         record.notes.push("A1-A3 not comparable (missing on one side)");
+      }
+
+      // 3c. Module-specific UI probes: the Phase C data-mapping fixes, checked
+      //     against the page's own state rather than against the CSV, so a
+      //     reader regression shows up here even if the CSV is fine.
+      if (testCase.probe) {
+        record.probe = await page.evaluate(testCase.probe);
+        (record.probe.failures || []).forEach((message) => {
+          record.ok = false;
+          record.notes.push(`probe: ${message}`);
+        });
       }
 
       // 4. PDF export — captured as a real browser download, so the page's

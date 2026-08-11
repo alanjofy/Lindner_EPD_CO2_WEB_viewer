@@ -47,15 +47,25 @@ Classification key: **T** shared template · **M** module-specific · **D** prod
 | Raised Floor System, floor-only | combined figures equal the Boden product's own figures |
 | Raised Floor System, with pedestal | floor + pedestal summed once; pedestal type and variant listed; no duplication |
 
-## Open — needs a decision or Lindner content, not fixed here
+## Resolved in Phase C (commit follows this milestone)
+
+| # | Module(s) | Issue | Resolution |
+|---|---|---|---|
+| A | clean-room | Scenario 2 lost A1-A3, A4, A5 and C1 — read as duplicate-header occurrence 2 while the publisher writes distinct `A1-A3.1` columns. | Reader now uses `publish.py`'s own `SCENARIO2_COLUMN` mapping. Scenario 2 A1-C4 for LINE_80S_typ_2: **1.77 → 97.34**. |
+| B | boden | EPD matched by product type only, so every LIGNA variant got the one row that has no EPD. | `findEpdRecord()` matches type + variant (epd.csv's header-less 2nd column), falling back to the type's first row. LIGNA B 28: **no EPD → `epd-gm-b-002-ligna--en.pdf`, 13.06.2025–12.06.2030**. |
+| C | other | Duplicated `D` / `D/1` headers; last-occurrence-wins resolved Module D to the trailing `TODO` block. | `other/impacts.csv` is parsed with the deduplicating parser so the published first occurrence wins. S1-100 Module D: **null → -3.8 (scenario 1) / -13 (scenario 2)**. |
+| D | ceiling, clean-room, wall, stutzen | EPD dates came from hardcoded literals in each module's script, present in no source. | `publish.py` now emits `epd.csv` for ceiling/clean-room/wall from admin.db; the three modules and stutzen read published data and render "—" when absent. admin.db holds **no** dates for these modules, so they now correctly read as unavailable. |
+| E | other | A TODO sentence was used as an image filename and as an LCA-report filename, producing a 404 and a dead download link. | `isPlaceholder()` now rejects TODO-prefixed sentences, not just the bare word. `other` 404s: **1 → 0**. |
+
+## Open — needs Lindner content input
 
 | # | Module(s) | Issue | Class | Why not fixed |
 |---|---|---|---|---|
-| A | clean-room | **Scenario 2 loses A1-A3, A4, A5 and C1.** `clean-room/script.js:490-498` reads them as duplicate-header occurrence 2 (`field(record,"A1-A3",2)`) but the published header is `A1-A3.1`, so the lookup returns `""`. Scenario 2's A1-C4 total is missing its whole production + construction block, in the UI and the PDF alike. | D | Changes displayed numbers. Needs explicit approval per CLAUDE.md. |
-| B | boden | **EPD matched by product type only.** `findEpdRecord()` ignores `epd.csv`'s variant column, so every LIGNA variant gets the first LIGNA row — the one with no EPD file and no dates — even though LIGNA B 28 has `epd-gm-b-002-ligna--en.pdf`, valid 13.06.2025–12.06.2030. PDF prints "EPD dates not available". | D | Changes displayed content. Same reason. |
-| C | other | `other/impacts.csv` repeats the headers `D` and `D/1`; the second pair holds `TODO`, and the plain parser keeps the last occurrence, so **Module D is null for every `other` product** — 0.00 in the table, absent from the chart. | D | CSV authoring defect. Fixing it in the parser would hide the real problem. |
-| D | ceiling, clean-room, wall, stutzen | EPD dates in the PDF come from **hardcoded literals in each module's script**, not from any CSV (`20.08.2025`, `03.06.2025`, `17.02.2026`, …). `admin.db` holds 44 `epd_documents`, but `publish.py` emits no EPD file for these modules. | D | Real fix is to publish EPD data for those modules — a publish-pipeline change. |
-| E | other, competitor | Missing images: `other/products.csv` uses a TODO sentence as an image filename (404), `competitor/knauf.png` does not exist (404). | D | Content owned by Lindner. |
+| E2 | competitor | All 15 referenced competitor images are absent from the repo (`knauf.png`, `kingspan.png`, `nesite.png`, `jameshardley.png`, `jvp.png`, `armstrong.png`, `rockfon.png`, `saintgobain.png`, `hunterdouglas.png`, `dormahuppe.png`, `modernfold.png`, `assaabloy.png`, `gyproc.png`, `buzon.png`, `eterno.png`). The filenames are valid; the assets do not exist. The page already falls back to its placeholder, so there is no broken-image state — only the request itself 404s. | D | Content owned by Lindner. Substituting another product's image would misrepresent the product. |
+| E3 | other | All 9 product types reference the same TODO sentence instead of a photograph; no image assets exist in `other/`. | D | Photographs required from Lindner marketing assets. |
+| D2 | ceiling, clean-room, wall | admin.db's 26 EPD documents for these modules all carry `issue_date = NULL` and `valid_to_date = NULL`. The publishing path now exists end to end; the dates themselves must be entered in the admin tool. | D | Entering a date would be inventing it. |
+| D3 | stutzen | No `epd_documents` row exists at all (`data_source_type = 'modeled'`). | D | Business decision whether a pedestal EPD exists. |
+| C2 | other | `(A1-C4)` is `TODO` on every row, so the A1-C4 total stays unavailable; the trailing block after `note` also holds stray values copied from other rows and should be cleaned up at source. | D | Totals must come from the EPD, not be derived. |
 | F | all | Chart module sub-labels ("Product stage", "Transport to site", …) and metric-card labels ("Floor type", "Pedestal type", …) are still English — they are supplied by each module's `buildModGroups()`/`techItems`, not by the engine. | M | Next step: pass them through the existing `impact.stage.*` catalog keys, which already have German. |
 | G | stutzen | Unit strings say `kg CO2eq / m²`, but a pedestal is declared per installation kit. | C | Needs the declared unit per module in the published data. |
 | H | competitor (standalone viewer) | `competitor/competitor_index.html` does **not** use the shared engine: its own jsPDF implementation, dark navy palette, blue/orange/green scenario colours, no CO₂ Compass branding, half of page 1 blank, 74 KB vs 1.7 MB. | M | Migrating it onto the shared engine is a self-contained follow-up; it produces correct values today. |

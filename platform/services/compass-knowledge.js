@@ -185,8 +185,15 @@ const SPECS = {
     },
     readImpacts: readFloorConvention,
     documents(data, product) {
-      const epdRow = data.epd.find((row) =>
+      // boden/epd.csv is published one row per product type AND variant - its
+      // second column has no header name but carries the variant (publish.py
+      // BODEN_EPD_HEADER). Match the variant first, fall back to the type's
+      // first row only when no variant row exists. Mirrors boden/script.js's
+      // findEpdRecord(), so UI and ARIA resolve the same EPD.
+      const rowsForType = data.epd.filter((row) =>
         cleanKeyText(field(row, "producttype")) === cleanKeyText(product.type));
+      const epdRow = rowsForType.find((row) =>
+        cleanKeyText(row[""]) === cleanKeyText(product.variant)) || rowsForType[0];
       const lcaRow = data.lca.find((row) =>
         cleanKeyText(field(row, "floortype")) === cleanKeyText(product.family) &&
         cleanKeyText(field(row, "producttype")) === cleanKeyText(product.type) &&
@@ -208,7 +215,11 @@ const SPECS = {
     files: {
       products: { file: "types.csv" },
       impacts: { file: "results.csv" },
+      // pdf_map.csv maps a product to its EPD document; epd.csv adds that
+      // document's issue/validity dates (published from admin.db since Phase
+      // C - before that the wall page printed hardcoded dates).
       epd: { file: "pdf_map.csv" },
+      epdMeta: { file: "epd.csv" },
     },
     products(data) {
       return data.products.map((row) => ({
@@ -232,10 +243,12 @@ const SPECS = {
     documents(data, product) {
       const epdRow = data.epd.find((row) =>
         cleanKeyText(field(row, "product")) === cleanKeyText(product.type));
+      const metaRow = (data.epdMeta || []).find((row) =>
+        cleanKeyText(field(row, "product")) === cleanKeyText(product.type));
       return {
-        epdFile: present(field(epdRow, "epd")),
-        epdIssueDate: "",
-        epdValidTo: "",
+        epdFile: present(field(epdRow, "epd")) || present(field(metaRow, "epd")),
+        epdIssueDate: present(field(metaRow, "Issue date")),
+        epdValidTo: present(field(metaRow, "Valid to")),
         image: present(field(product._row, "image")),
         lcaReportFile: present(field(product._row, "lca")),
       };
@@ -250,6 +263,9 @@ const SPECS = {
     files: {
       products: { file: "products.csv" },
       lca: { file: "filename.csv" },
+      // Published since Phase C: the EPD document reference plus its
+      // issue/validity dates, from admin.db via publish.py.
+      epd: { file: "epd.csv" },
     },
     products(data) {
       return data.products.map((row) => ({
@@ -278,8 +294,14 @@ const SPECS = {
         cleanKeyText(field(row, "Produktfamilie")) === cleanKeyText(product.family) &&
         cleanKeyText(field(row, "Produkttyp")) === cleanKeyText(product.type) &&
         cleanKeyText(field(row, "Gewicht")) === cleanKeyText(product.variant));
+      const epdRow = (data.epd || []).find((row) =>
+        cleanKeyText(field(row, "Produktfamilie")) === cleanKeyText(product.family) &&
+        cleanKeyText(field(row, "Produkttyp")) === cleanKeyText(product.type) &&
+        cleanKeyText(field(row, "Gewicht")) === cleanKeyText(product.variant));
       return {
-        epdFile: "", epdIssueDate: "", epdValidTo: "",
+        epdFile: present(field(epdRow, "epd")),
+        epdIssueDate: present(field(epdRow, "Issue date")),
+        epdValidTo: present(field(epdRow, "Valid to")),
         image: "",
         lcaReportFile: present(field(lcaRow, "lca-specific")),
       };
@@ -294,6 +316,9 @@ const SPECS = {
     files: {
       products: { file: "products.csv" },
       lca: { file: "filename.csv" },
+      // Published since Phase C: the EPD document reference plus its
+      // issue/validity dates, from admin.db via publish.py.
+      epd: { file: "epd.csv" },
     },
     products(data) {
       return data.products.map((row) => ({
@@ -314,8 +339,14 @@ const SPECS = {
         cleanKeyText(field(row, "Produktfamilie")) === cleanKeyText(product.family) &&
         cleanKeyText(field(row, "Produkttyp")) === cleanKeyText(product.type) &&
         cleanKeyText(field(row, "Gewicht")) === cleanKeyText(product.variant));
+      const epdRow = (data.epd || []).find((row) =>
+        cleanKeyText(field(row, "Produktfamilie")) === cleanKeyText(product.family) &&
+        cleanKeyText(field(row, "Produkttyp")) === cleanKeyText(product.type) &&
+        cleanKeyText(field(row, "Gewicht")) === cleanKeyText(product.variant));
       return {
-        epdFile: "", epdIssueDate: "", epdValidTo: "",
+        epdFile: present(field(epdRow, "epd")),
+        epdIssueDate: present(field(epdRow, "Issue date")),
+        epdValidTo: present(field(epdRow, "Valid to")),
         image: present(field(product._row, "image")),
         lcaReportFile: present(field(lcaRow, "lca-specific")),
       };
@@ -370,6 +401,12 @@ const SPECS = {
     label: { en: "Other Products", de: "Weitere Produkte" },
     path: "/other/",
     narrative: true,
+    // impacts.csv repeats the headers "D" and "D/1" (indices 10/15 hold the
+    // published values, 17-23 are an unfinished trailing block that is mostly
+    // "TODO" and, where numeric, holds another row's value). The plain parser
+    // keeps the LAST occurrence, which wiped Module D for every product - the
+    // deduplicating parser keeps the first, which is the published one.
+    parse: parseCsvUniqueHeaders,
     files: {
       products: { file: "products.csv" },
       impacts: { file: "impacts.csv" },

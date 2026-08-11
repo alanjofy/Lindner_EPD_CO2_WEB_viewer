@@ -344,8 +344,24 @@ function findSelectedFloorImpact() {
   ));
 }
 
-function findEpdRecord(productType) {
-  return state.floor.epds.find((row) => cleanKeyText(field(row, "producttype")) === cleanKeyText(productType));
+// Same contract as boden/script.js's findEpdRecord: boden/epd.csv is published
+// one row per product type AND variant (publish.py BODEN_EPD_HEADER's second,
+// header-less column is the variant), so a type-only match returned the first
+// variant row - for LIGNA the one variant with no EPD at all.
+const EPD_VARIANT_COLUMN = "";
+
+function findEpdRecord(productType, productVariant) {
+  const type = cleanKeyText(productType);
+  const rowsForType = state.floor.epds.filter(
+    (row) => cleanKeyText(field(row, "producttype")) === type
+  );
+  if (!rowsForType.length) return undefined;
+  if (productVariant) {
+    const variant = cleanKeyText(productVariant);
+    const exact = rowsForType.find((row) => cleanKeyText(row[EPD_VARIANT_COLUMN]) === variant);
+    if (exact) return exact;
+  }
+  return rowsForType[0];
 }
 
 function findPdfRecord() {
@@ -600,7 +616,7 @@ function renderDashboard() {
     renderEmptyState(LINDNER_CTX, "No matching product was found for the selected combination.");
     return;
   }
-  const epdRecord = findEpdRecord(field(product, "producttype"));
+  const epdRecord = findEpdRecord(field(product, "producttype"), field(product, "productvariant"));
   const pdfRecord = findPdfRecord();
   const scenarios = getAvailableFloorScenarios(product);
   if (!state.selectedScenarios.length) {
@@ -1824,7 +1840,7 @@ async function exportPdf() {
   }
   const product = findSelectedFloorProduct();
   if (!product) return;
-  const epdRecord = findEpdRecord(field(product, "producttype"));
+  const epdRecord = findEpdRecord(field(product, "producttype"), field(product, "productvariant"));
   const scenarios = getAvailableFloorScenarios(product);
   const selected = scenarios.filter((s) => state.selectedScenarios.includes(s.id));
   const combined = buildCombinedByScenario(scenarios);

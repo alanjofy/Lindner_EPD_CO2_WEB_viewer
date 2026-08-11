@@ -3,6 +3,7 @@ const STEEL_EPD_FILE = "epd-nb-d-002-steel-ceilings--en.pdf";
 const state = {
   products: [],
   filenames: [],
+  epds: [],
   scenarioInfo: [],   // ← ADD
   moduleInfo: [],  
   selectedScenarios: [],
@@ -204,14 +205,20 @@ async function loadData() {
   // carrying its own copy. products/filename data stays language-independent.
   const lang = window.CO2Lang.activeLang();
   try {
-    const [products, filenames, scenarioInfo, moduleInfo] = await Promise.all([
+    const [products, filenames, epds, scenarioInfo, moduleInfo] = await Promise.all([
       fetchCsv("products.csv"),
       fetchCsv("filename.csv"),
+      // epd.csv carries the EPD document reference plus its issue/validity
+      // dates, published from admin.db by co2-admin/backend/publish.py. Before
+      // it existed this module printed a hardcoded date pair that came from no
+      // source at all. Optional so an un-republished checkout still loads.
+      fetchCsv("epd.csv").catch(() => []),
       fetchCsv(`scenario_info_${lang}.csv`).catch(() => []),
       fetchCsv(`module_info_${lang}.csv`).catch(() => [])
     ]);
     state.products = products;
     state.filenames = filenames;
+    state.epds = epds;
     state.scenarioInfo = scenarioInfo;
     state.moduleInfo = moduleInfo;
   } catch (error) {
@@ -404,6 +411,29 @@ function findSelectedProductRecord() {
   );
 }
 
+// EPD metadata for the selected product, from the published epd.csv (same
+// family/type/weight identity products.csv uses). Returns undefined when the
+// product has no linked EPD document - callers render "—" rather than a
+// hardcoded date, because an unpublished date is genuinely unknown.
+function findEpdRecord(record) {
+  if (!record) return undefined;
+  return state.epds.find(
+    (row) =>
+      cleanKeyText(field(row, "Produktfamilie")) === cleanKeyText(field(record, "Produktfamilie")) &&
+      cleanKeyText(field(row, "Produkttyp")) === cleanKeyText(field(record, "Produkttyp")) &&
+      sameWeight(field(row, "Gewicht"), field(record, "Gewicht"))
+  );
+}
+
+function epdDates(record) {
+  const row = findEpdRecord(record);
+  return {
+    issue: field(row, "Issue date") || "",
+    validTo: field(row, "Valid to") || "",
+    file: field(row, "epd") || ""
+  };
+}
+
 function findFilenameRecord() {
   const family = dom.productFamilySelect.value;
   const productType = dom.productTypeSelect.value;
@@ -524,8 +554,9 @@ function renderProductOverview(record) {
   dom.selectedProductType.textContent = productType || "—";
   dom.selectedProductVariant.textContent = `${family || "—"} · ${gewicht || "—"}`;
 
-  dom.issueDateValue.textContent = "20.08.2025";
-  dom.validToValue.textContent = "19.08.2030";
+  const epdMeta = epdDates(record);
+  dom.issueDateValue.textContent = epdMeta.issue || "—";
+  dom.validToValue.textContent = epdMeta.validTo || "—";
 
   const imageName = `${family}.png`;
   const imagePath = imageName ? buildPath(imageName) : "";
@@ -2219,10 +2250,12 @@ async function exportPdf() {
   const family = field(record, "Produktfamilie");
   const gewicht = field(record, "Gewicht");
 
+  const epdExport = epdDates(record);
+
   await window.LindnerPDF.export({
     today,
-    issueD: "20.08.2025",
-    validD: "19.08.2030",
+    issueD: epdExport.issue || "--",
+    validD: epdExport.validTo || "--",
     titleLine1: prodType,
     titleLine2: family,
     floorType: family,
@@ -2375,7 +2408,11 @@ function buildCeilingAriaContext() {
     type: prodType,
     weight: field(record, 'Gewicht')
   };
-  ctx.epd = { issueDate: '20.08.2025', validTo: '19.08.2030' };
+  // EPD dates come from the published epd.csv, never from a literal: an
+  // unpublished date must reach ARIA as absent, not as a plausible-looking
+  // string it would then repeat to the user as fact.
+  const ctxEpd = epdDates(record);
+  ctx.epd = { issueDate: ctxEpd.issue, validTo: ctxEpd.validTo, document: ctxEpd.file };
 
   // A1-A3/A4/A5 scenario-independent; C1-C4/D per scenario
   ctx.fixedModules = {

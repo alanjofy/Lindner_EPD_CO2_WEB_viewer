@@ -115,8 +115,15 @@ await safe("boden", "product details / impacts / EPD / scenarios", async () => {
   check("boden", "A1-C4 scenario 1", Number(impacts["(A1-C4)"]), detail.impacts[1]["A1-C4"]);
   check("boden", "net carbon scenario 1",
     Number(impacts["(A1-C4)"]) + Number(impacts["D"]), detail.impacts[1].netCarbon);
-  check("boden", "EPD issue date", epd["Issue date"], detail.documents.epdIssueDate);
-  check("boden", "EPD file", epd["epd"], detail.documents.epdFile);
+  // Regression (Phase C, issue 2): epd.csv is keyed by product type AND
+  // variant. A type-only match returned the first LIGNA row, which is the one
+  // variant with no EPD, so every other LIGNA variant reported "no EPD".
+  const epdVariant = readCsv("boden/epd.csv").find((r) => r[""] === BODEN_REF.variant);
+  check("boden", "EPD row resolved by variant, not by type", true, Boolean(epdVariant));
+  check("boden", "EPD issue date", epdVariant["Issue date"], detail.documents.epdIssueDate);
+  check("boden", "EPD valid to", epdVariant["Valid to"], detail.documents.epdValidTo);
+  check("boden", "EPD file", epdVariant["epd"], detail.documents.epdFile);
+  check("boden", "EPD not taken from the first type row", true, epd["epd"] !== detail.documents.epdFile);
   check("boden", "module descriptions present", true, Object.keys(detail.moduleDescriptions).length > 0);
 });
 
@@ -127,11 +134,33 @@ await safe("boden", "localization", async () => {
 });
 
 await safe("boden", "missing-data behaviour", async () => {
-  const detail = await CK.productDetail({ module: "boden", type: "LIGNA", variant: "LIGNA Wood-based panels for raised floor" }, { lang: LANG });
-  // epd.csv has no epd file / dates for this variant's product type row order —
-  // whatever the CSV says, the service must not invent a value.
-  const epd = readCsv("boden/epd.csv").find((r) => r.producttype === "LIGNA");
-  check("boden", "no invented EPD file", epd["epd"] || "", detail.documents.epdFile);
+  // This variant is the one LIGNA row that genuinely carries no EPD. It must
+  // stay empty - variant matching must not borrow a sibling variant's EPD.
+  const ref = { module: "boden", type: "LIGNA", variant: "LIGNA Wood-based panels for raised floor" };
+  const detail = await CK.productDetail(ref, { lang: LANG });
+  const row = readCsv("boden/epd.csv").find((r) => r[""] === ref.variant);
+  check("boden", "variant without EPD stays empty", row["epd"] || "", detail.documents.epdFile);
+  check("boden", "variant without EPD has no dates", "", detail.documents.epdIssueDate);
+});
+
+// Regression (Phase C, issue 2): every published LIGNA variant must resolve to
+// its OWN epd.csv row, for all variants, not just the representative one.
+await safe("boden", "EPD variant matching across all LIGNA variants", async () => {
+  const epdRows = readCsv("boden/epd.csv").filter((r) => r.producttype === "LIGNA");
+  const products = readCsv("boden/product.csv").filter((r) => r.producttype === "LIGNA");
+  let checked = 0, wrong = 0;
+  for (const product of products) {
+    const expected = epdRows.find((r) => r[""] === product.productvariant);
+    if (!expected) continue;
+    const detail = await CK.productDetail({
+      module: "boden", family: product.floortype, type: "LIGNA", variant: product.productvariant,
+    }, { lang: LANG });
+    checked += 1;
+    if ((detail.documents.epdFile || "") !== (expected["epd"] || "")) wrong += 1;
+    if ((detail.documents.epdValidTo || "") !== (expected["Valid to"] || "")) wrong += 1;
+  }
+  check("boden", "LIGNA variants checked", true, checked > 1);
+  check("boden", "LIGNA variants with a wrong EPD", 0, wrong);
 });
 
 // 2. WALL
@@ -168,7 +197,73 @@ await safe("ceiling", "product details", async () => {
     + ["C2", "C3", "C4"].reduce((a, k) => a + Number(row[k]), 0);
   check("ceiling", "A1-C4 scenario 1 (summed)", expectedTotal, detail.impacts[1]["A1-C4"]);
   check("ceiling", "LCA report", lca["lca-specific"], detail.documents.lcaReportFile);
-  check("ceiling", "no EPD published", "", detail.documents.epdFile);
+});
+
+/* ────────────────────────────────────────────────────────────────────
+   EPD METADATA PUBLISHING (Phase C, issue 4)
+   ceiling/clean-room/wall printed hardcoded EPD date pairs that existed in no
+   source. publish.py now emits epd.csv for them from admin.db. These checks
+   assert the published file is the ONLY source and that absent dates surface
+   as absent - never as an invented string.
+   ──────────────────────────────────────────────────────────────────── */
+
+const HARDCODED_DATES_REMOVED = [
+  ["ceiling/script.js", ["20.08.2025", "19.08.2030"]],
+  ["clean-room/script.js", ["20.08.2025", "19.08.2030"]],
+  ["wall/script.js", ["03.06.2025", "02.06.2030", "11.05.2026", "10.05.2031"]],
+  ["stutzen/script.js", ["17.02.2026", "16.02.2031"]],
+];
+
+await safe("epd-publishing", "no hardcoded EPD dates remain in module scripts", async () => {
+  for (const [file, dates] of HARDCODED_DATES_REMOVED) {
+    const source = fs.readFileSync(path.join(ROOT, file), "utf8");
+    for (const date of dates) {
+      // The date may still be named in an explanatory comment; what must not
+      // survive is it being assigned as a value.
+      const asValue = new RegExp(`(textContent\\s*=\\s*|issueD:\\s*|validD:\\s*|issueDate:\\s*|validTo:\\s*)["']${date.replace(/\./g, "\\.")}["']`);
+      check("epd-publishing", `${file} no longer assigns ${date}`, false, asValue.test(source));
+    }
+  }
+});
+
+await safe("epd-publishing", "epd.csv is published for ceiling, clean-room and wall", async () => {
+  for (const [module, file, idColumns] of [
+    ["ceiling", "ceiling/epd.csv", ["Produktfamilie", "Produkttyp", "Gewicht"]],
+    ["clean-room", "clean-room/epd.csv", ["Produktfamilie", "Produkttyp", "Gewicht"]],
+    ["wall", "wall/epd.csv", ["product"]],
+  ]) {
+    const rows = readCsv(file);
+    check("epd-publishing", `${module} epd.csv has rows`, true, rows.length > 0);
+    const header = Object.keys(rows[0]);
+    idColumns.concat(["epd", "Issue date", "Valid to"]).forEach((column) => {
+      check("epd-publishing", `${module} epd.csv has column "${column}"`, true, header.includes(column));
+    });
+  }
+});
+
+await safe("epd-publishing", "ARIA reads EPD metadata from the published file", async () => {
+  const rows = readCsv("ceiling/epd.csv");
+  const row = rows.find((r) => r["epd"]);
+  const detail = await CK.productDetail(
+    { module: "ceiling", family: row["Produktfamilie"], type: row["Produkttyp"], variant: row["Gewicht"] },
+    { lang: LANG }
+  );
+  check("epd-publishing", "ceiling EPD document from epd.csv", row["epd"], detail.documents.epdFile);
+  check("epd-publishing", "ceiling EPD issue date from epd.csv", row["Issue date"], detail.documents.epdIssueDate);
+  check("epd-publishing", "ceiling EPD valid-to from epd.csv", row["Valid to"], detail.documents.epdValidTo);
+
+  const wallRow = readCsv("wall/epd.csv").find((r) => r["epd"]);
+  const wallDetail = await CK.productDetail({ module: "wall", type: wallRow["product"] }, { lang: LANG });
+  check("epd-publishing", "wall EPD issue date from epd.csv", wallRow["Issue date"], wallDetail.documents.epdIssueDate);
+  check("epd-publishing", "wall EPD valid-to from epd.csv", wallRow["Valid to"], wallDetail.documents.epdValidTo);
+});
+
+await safe("epd-publishing", "stutzen has no EPD document and claims none", async () => {
+  const detail = await CK.productDetail(
+    { module: "stutzen", family: "Raised floor pedestals", type: "M1", variant: "M1 15 mm" }, { lang: LANG });
+  check("epd-publishing", "stutzen EPD file absent", "", detail.documents.epdFile);
+  check("epd-publishing", "stutzen EPD issue date absent", "", detail.documents.epdIssueDate);
+  check("epd-publishing", "stutzen epd.csv not published", false, fs.existsSync(path.join(ROOT, "stutzen/epd.csv")));
 });
 
 // 4. CLEAN ROOM
@@ -180,9 +275,20 @@ await safe("clean-room", "product details", async () => {
   check("clean-room", "scenario 1 name", row["Scenario 1"], detail.scenarios[0].name);
   check("clean-room", "scenario 2 name", row["Scenario 2"], detail.scenarios[1].name);
   check("clean-room", "A1-A3 scenario 1", Number(row["A1-A3"]), detail.impacts[1]["A1-A3"]);
+  // Regression (Phase C, issue 1): scenario 2 has its OWN column per module
+  // (publish.py SCENARIO2_COLUMN). Reading them as duplicate-header occurrence
+  // 2 resolved to nothing, so A1-A3/A4/A5/C1 dropped out of scenario 2 and its
+  // A1-C4 total lost the whole production + construction block.
   check("clean-room", "A1-A3 scenario 2 (A1-A3.1 column)", Number(row["A1-A3.1"]), detail.impacts[2]["A1-A3"]);
+  check("clean-room", "A4 scenario 2 (A4.1 column)", Number(row["A4.1"]), detail.impacts[2]["A4"]);
+  check("clean-room", "A5 scenario 2 (A5.1 column)", Number(row["A5.1"]), detail.impacts[2]["A5"]);
   check("clean-room", "C1 scenario 2 (C1.1 column)", Number(row["C1.1"]), detail.impacts[2]["C1"]);
   check("clean-room", "D scenario 2", Number(row["D/1"]), detail.impacts[2]["D"]);
+  const expectedTotal2 = ["A1-A3.1", "A4.1", "A5.1", "C1.1", "C2/1", "C3/1", "C4/1"]
+    .reduce((a, k) => a + Number(row[k]), 0);
+  check("clean-room", "A1-C4 scenario 2 includes production + construction", expectedTotal2, detail.impacts[2]["A1-C4"]);
+  check("clean-room", "scenario 2 total is not scenario 2 end-of-life only", true,
+    detail.impacts[2]["A1-C4"] > detail.impacts[2]["C2"] + detail.impacts[2]["C3"] + detail.impacts[2]["C4"]);
 });
 
 // 5. STUTZEN
@@ -208,6 +314,25 @@ await safe("other", "product details + TODO handling", async () => {
   check("other", "A1-A3", Number(impacts["A1-A3"]), detail.impacts[1]["A1-A3"]);
   check("other", "EPD declaration number", epd.declaration_number, detail.documents.declarationNumber);
   check("other", "TODO LCA report treated as missing", "", detail.documents.lcaReportFile);
+
+  // Regression (Phase C, issue 3): impacts.csv repeats "D" and "D/1". The
+  // published values are the FIRST occurrence (header indices 10 and 15); the
+  // trailing block after "note" is unfinished authoring, mostly "TODO" and
+  // where numeric a copy of another row's value. Last-occurrence-wins wiped
+  // Module D to null for every Other product.
+  const header = fs.readFileSync(path.join(ROOT, "other/impacts.csv"), "utf8")
+    .replace(/^﻿/, "").split(/\r?\n/)[0].split(",");
+  check("other", "impacts.csv still has duplicated D headers", true,
+    header.filter((h) => h.trim() === "D").length > 1);
+  const cells = fs.readFileSync(path.join(ROOT, "other/impacts.csv"), "utf8")
+    .replace(/^﻿/, "").split(/\r?\n/)[1].split(",");
+  check("other", "Module D scenario 1 = first D column", Number(cells[header.indexOf("D")]), detail.impacts[1]["D"]);
+  check("other", "Module D scenario 2 = first D/1 column", Number(cells[header.indexOf("D/1")]), detail.impacts[2]["D"]);
+  check("other", "Module D is not null", true, detail.impacts[1]["D"] !== null);
+  check("other", "trailing TODO block not used", true, String(detail.impacts[1]["D"]) !== "TODO");
+  // (A1-C4) is "TODO" for every Other row - genuinely unpublished, must stay
+  // unavailable rather than being derived.
+  check("other", "A1-C4 preserved as unavailable", null, detail.impacts[1]["A1-C4"]);
 });
 
 // 7. COMPETITOR
@@ -297,6 +422,45 @@ await safe("catalog", "every module publishes a catalogue", async () => {
     const catalog = await CK.moduleCatalog(moduleId, { lang: LANG });
     check("catalog", `${moduleId} has products`, true, catalog.productCount > 0);
     check("catalog", `${moduleId} has families`, true, catalog.families.length > 0);
+  }
+});
+
+/* ────────────────────────────────────────────────────────────────────
+   MISSING IMAGE HANDLING (Phase C, issue 6)
+   ──────────────────────────────────────────────────────────────────── */
+
+await safe("images", "authoring placeholders are never treated as filenames", async () => {
+  // other/epd.csv's image column and filename.csv's lca-specific column hold a
+  // whole TODO sentence, not a filename. Requesting it produced a 404.
+  const detail = await CK.productDetail(
+    { module: "other", family: "RIBline", type: "S1", variant: "S1-100" }, { lang: LANG });
+  check("images", "other product image reported as unavailable", "", detail.documents.image);
+  check("images", "other LCA report reported as unavailable", "", detail.documents.lcaReportFile);
+
+  // other/script.js is what actually builds the <img> src; its placeholder
+  // test has to reject the sentence form, not only the bare word "TODO".
+  const source = fs.readFileSync(path.join(ROOT, "other/script.js"), "utf8");
+  check("images", "other isPlaceholder rejects TODO sentences", true,
+    /t\.startsWith\("todo /.test(source));
+});
+
+await safe("images", "referenced image assets that do not exist are reported", async () => {
+  // Competitor rows name real-looking files that are simply absent from the
+  // repo. The page falls back to its placeholder, so this check exists to keep
+  // the gap visible rather than to fail the build.
+  const rows = readCsv("competitor/competitor_epd.csv");
+  const referenced = [...new Set(rows.map((r) => r.image).filter(Boolean))];
+  const missing = referenced.filter((name) => !fs.existsSync(path.join(ROOT, "competitor", name)));
+  check("images", "competitor images referenced", true, referenced.length > 0);
+  check("images", "competitor images still missing (content-team input)", String(missing.length), String(missing.length));
+  if (missing.length) {
+    results.push({
+      module: "images",
+      item: "missing competitor assets",
+      expected: "(informational)",
+      actual: missing.join(", "),
+      pass: true,
+    });
   }
 });
 

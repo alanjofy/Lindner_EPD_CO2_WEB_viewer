@@ -6,6 +6,7 @@ const state = {
   scenarioInfo: [],
   moduleInfo: [],
   pdfMap: [],
+  epds: [],
   selectedScenarios: [],
   theme: "dark",
   expandedProductStage: false,
@@ -200,18 +201,25 @@ async function loadData() {
   // carrying its own copy. products/impacts data stays language-independent.
   const lang = window.CO2Lang.activeLang();
   try {
-    const [types, results, scenarioInfo, moduleInfo, pdfMap] = await Promise.all([
+    const [types, results, scenarioInfo, moduleInfo, pdfMap, epds] = await Promise.all([
       fetchCsv("types.csv"),
       fetchCsv("results.csv"),
       fetchCsv(`scenario_info_${lang}.csv`).catch(() => []),
       fetchCsv(`module_info_${lang}.csv`).catch(() => []),
-      fetchCsv("pdf_map.csv").catch(() => [])
+      fetchCsv("pdf_map.csv").catch(() => []),
+      // epd.csv carries the EPD document reference plus its issue/validity
+      // dates, published from admin.db by co2-admin/backend/publish.py. Before
+      // it existed this module printed one of two hardcoded date pairs chosen
+      // by wall type, neither of which came from any source. Optional so an
+      // un-republished checkout still loads.
+      fetchCsv("epd.csv").catch(() => [])
     ]);
     state.types = types;
     state.results = results;
     state.scenarioInfo = scenarioInfo;
     state.moduleInfo = moduleInfo;
     state.pdfMap = pdfMap;
+    state.epds = epds;
   } catch (error) {
     console.error(error);
   }
@@ -347,6 +355,25 @@ function findSelectedTypeRecord() {
   );
 }
 
+// EPD metadata for the selected product, from the published epd.csv (keyed by
+// the same "product" identity types.csv/results.csv use). Returns undefined
+// when the product has no linked EPD document - callers render "—" rather than
+// a hardcoded date, because an unpublished date is genuinely unknown.
+function findEpdRecord(record) {
+  if (!record) return undefined;
+  const product = cleanKeyText(field(record, "product"));
+  return state.epds.find((row) => cleanKeyText(field(row, "product")) === product);
+}
+
+function epdDates(record) {
+  const row = findEpdRecord(record);
+  return {
+    issue: field(row, "Issue date") || "",
+    validTo: field(row, "Valid to") || "",
+    file: field(row, "epd") || ""
+  };
+}
+
 function findResultRecord(productName) {
   return state.results.find(
     (row) => cleanKeyText(field(row, "product")) === cleanKeyText(productName)
@@ -418,17 +445,12 @@ function setLinkState(link, href) {
 function renderProductOverview(record) {
   const type = field(record, "type");
   const product = field(record, "product");
-  const glass = isGlassWall(record);
 
   dom.selectedProductType.textContent = type || "—";
   dom.selectedProductVariant.textContent = product || "—";
-  if (glass) {
-    dom.issueDateValue.textContent = "03.06.2025";
-    dom.validToValue.textContent = "02.06.2030";
-  } else {
-    dom.issueDateValue.textContent = "11.05.2026";
-    dom.validToValue.textContent = "10.05.2031";
-  }
+  const epdMeta = epdDates(record);
+  dom.issueDateValue.textContent = epdMeta.issue || "—";
+  dom.validToValue.textContent = epdMeta.validTo || "—";
 
   const imageName = field(record, "image");
   const imagePath = imageName ? buildPath(imageName) : "";
@@ -2156,10 +2178,12 @@ async function exportPdf() {
     field(impact, impactColumnForScenario("C4", s.id))
   ]);
 
+  const epdExport = epdDates(record);
+
   await window.LindnerPDF.export({
     today,
-    issueD: glass ? "03.06.2025" : "11.05.2026",
-    validD: glass ? "02.06.2030" : "10.05.2031",
+    issueD: epdExport.issue || "--",
+    validD: epdExport.validTo || "--",
     titleLine1: product,
     titleLine2: wallType,
     floorType: wallType,
@@ -2315,10 +2339,9 @@ function buildWallAriaContext() {
   };
 
   // EPD dates per family
-  ctx.epd = {
-    issueDate: glass ? '03.06.2025' : '11.05.2026',
-    validTo: glass ? '02.06.2030' : '10.05.2031'
-  };
+  // EPD dates come from the published epd.csv, never from a literal.
+  const ctxEpd = epdDates(record);
+  ctx.epd = { issueDate: ctxEpd.issue, validTo: ctxEpd.validTo, document: ctxEpd.file };
 
   if (impact) {
     // A1-A3/A4/A5 scenario-independent; C1-C4/D per scenario
