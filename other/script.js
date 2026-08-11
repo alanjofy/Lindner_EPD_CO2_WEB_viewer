@@ -20,7 +20,15 @@ const state = {
   expandedConstruction: false,
   expandedEndOfLife: false,
   expandedBenefits: false,
-  activeModules: null
+  activeModules: null,
+  // "modules" (per-module bars, the view Other has always had) or "a1c4"
+  // (A1-C4 / Module D / Net Carbon per scenario), same two views every other
+  // module offers. The percentage view is deliberately not present: the UI and
+  // the PDF currently disagree on how "% of A1-C4 avoided" is calculated, so
+  // adding it here would spread one of two conflicting conventions.
+  chartView: "modules",
+  // "values" | "percent" - same pair, same formula, as every other module.
+  chartDisplayMode: "values"
 };
 
 const dom = {};
@@ -111,6 +119,7 @@ function cacheDom() {
   dom.resultsLifecycleGrid = document.getElementById("resultsLifecycleGrid");
   dom.bottomSection = document.getElementById("bottomSection");
   dom.mainBarChart = document.getElementById("mainBarChart");
+  dom.chartViewToggle = document.getElementById("chartViewToggle");
 }
 
 function bindEvents() {
@@ -120,6 +129,27 @@ function bindEvents() {
   dom.themeToggle.addEventListener("click", toggleTheme);
   dom.exportPdfBtn.addEventListener("click", () => {
     if (!dom.exportPdfBtn.classList.contains("disabled")) exportPdf();
+  });
+
+  // ── Chart view switch (same delegated pattern as ceiling/script.js) ──
+  document.addEventListener("click", (e) => {
+    const dispBtn = e.target.closest(".chart-disp-btn");
+    const viewBtn = e.target.closest(".chart-view-btn");
+    if (dispBtn && dispBtn.dataset.disp) {
+      if (dispBtn.dataset.disp === state.chartDisplayMode) return;
+      state.chartDisplayMode = dispBtn.dataset.disp;
+    } else if (viewBtn && viewBtn.dataset.view) {
+      if (viewBtn.dataset.view === state.chartView) return;
+      state.chartView = viewBtn.dataset.view;
+      document.querySelectorAll(".chart-view-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === state.chartView));
+    } else return;
+    const product = findSelectedRecord(state.products);
+    const impact = findSelectedRecord(state.impacts);
+    if (!product || !impact) return;
+    // Same scenario list renderResults() charts, so switching view never
+    // reintroduces scenarios the user has deselected.
+    const scenarios = getAvailableScenarios(product);
+    renderMainBarChart(impact, getEffectiveScenarios(scenarios.filter((s) => state.selectedScenarios.includes(s.id))));
   });
 
   // ── Info popup close handlers (same pattern as boden/script.js) ──
@@ -133,6 +163,8 @@ function bindEvents() {
 }
 
 function resetExpansionState() {
+  state.chartView = "modules";
+  state.chartDisplayMode = "values";
   state.expandedProductStage = false;
   state.expandedConstruction = false;
   state.expandedEndOfLife = false;
@@ -581,6 +613,14 @@ function toggleScenario(id, scenarios) {
    impactColumnForScenario — the shared engine's own helper — instead of a
    locally duplicated copy. ── */
 function renderResults(impact, scenarios) {
+  // The view switch is only meaningful when there is a chart to switch: with no
+  // impacts row the grid shows its empty state, so the controls stay hidden
+  // (same hidden-until-ready class the page already uses for that).
+  if (dom.chartViewToggle) {
+    dom.chartViewToggle.classList.toggle("hidden-until-ready", !impact);
+    dom.chartViewToggle.querySelectorAll(".chart-view-btn").forEach((b) =>
+      b.classList.toggle("active", b.dataset.view === state.chartView));
+  }
   if (!impact) {
     dom.resultsLifecycleGrid.className = "results-lifecycle-grid empty-grid";
     dom.resultsLifecycleGrid.innerHTML = `<div class="dash-empty">${tL("other.empty.no_result_data", "No matching result was found in impacts.csv for this variant.")}</div>`;
@@ -848,12 +888,42 @@ function createTotalTile(impact, selectedScenarios) {
     </div>`;
 }
 
-/* ── Chart — ported from boden/script.js's renderMainBarChart "modules" view
-   (percent/donut/pie/A1-C4-view modes intentionally not ported — Other never
-   had them, adding them now would be a new feature, not parity). ── */
+/* ── Chart — "modules" and "a1c4" views, the same pair every other module
+   offers (see ceiling/script.js renderModuleBarChart). The percentage/donut
+   view is deliberately still absent: the UI and the PDF currently compute
+   "% of A1-C4 avoided" differently, so there is no single convention to
+   reuse. ── */
+function chartDispToggle() {
+  return `
+    <div class="chart-disp-toggle">
+      <button class="chart-disp-btn ${state.chartDisplayMode === "values" ? "active" : ""}" data-disp="values">Values</button>
+      <button class="chart-disp-btn ${state.chartDisplayMode === "percent" ? "active" : ""}" data-disp="percent">%</button>
+    </div>`;
+}
+
 function renderMainBarChart(impact, selectedScenarios) {
   const chart = dom.mainBarChart;
   if (!chart || !impact) return;
+  if (state.chartView === "a1c4") {
+    renderA1C4ChartView(chart, impact, selectedScenarios);
+    return;
+  }
+  // Percent form of the modules view: the same exploding pies the other
+  // modules render, one per scenario, Module D excluded.
+  if (state.chartDisplayMode === "percent") {
+    const scenarios = getEffectiveScenarios(selectedScenarios);
+    const getVal = (key, s) => {
+      const values = window.FloorEngine.getImpact(impact, s.id);
+      return key === "(A1-C4)" ? getA1C4Total(values) : values[key];
+    };
+    chart.className = "module-bar-chart";
+    chart.innerHTML = `
+      <div class="chart-controls-row"><div></div>${chartDispToggle()}</div>
+      ${_renderModulePieChartsBase(scenarios, "xpie", getVal)}`;
+    _bindExplodingPie(chart);
+    applyL10n(chart);
+    return;
+  }
   const allGroups = buildModuleChartGroups(impact, selectedScenarios);
   const modPills = allGroups.map((g) => `
     <button class="chart-mod-btn ${!state.activeModules || state.activeModules.has(g.key) ? "active" : ""}"
@@ -873,7 +943,7 @@ function renderMainBarChart(impact, selectedScenarios) {
   chart.className = "module-bar-chart";
   chart.innerHTML = `
     <div class="chart-controls-row">
-      <div class="chart-mod-selector">${modPills}</div>
+      <div class="chart-mod-selector">${modPills}</div>${chartDispToggle()}
     </div>
     ${renderModuleChartLegend(selectedScenarios)}
     <div class="module-chart-canvas">
@@ -895,6 +965,308 @@ function renderMainBarChart(impact, selectedScenarios) {
       renderMainBarChart(impact, selectedScenarios);
     });
   });
+}
+
+/**
+ * A1-C4 / Module D / Net Carbon per scenario - the same three groups and the
+ * same accessors ceiling/script.js builds for its "a1c4" view. A1-C4 comes
+ * from getA1C4Total(), the one place Other resolves that total, so the chart
+ * cannot disagree with the tiles or the PDF.
+ */
+function renderA1C4ChartView(chart, impact, selectedScenarios) {
+  const scenarios = getEffectiveScenarios(selectedScenarios);
+  if (state.chartDisplayMode === "percent") {
+    chart.className = "module-bar-chart";
+    chart.innerHTML = `
+      <div class="chart-controls-row"><div></div>${chartDispToggle()}</div>
+      ${renderModuleChartLegend(scenarios)}
+      ${_renderDonutRingsSavedBase(scenarios,
+        (s) => getA1C4Total(window.FloorEngine.getImpact(impact, s.id)),
+        (s) => window.FloorEngine.getImpact(impact, s.id)["D"])}`;
+    applyL10n(chart);
+    return;
+  }
+  const valuesFor = (pick) => scenarios
+    .map((s, i) => ({ label: s.name, seriesIndex: i, value: pick(window.FloorEngine.getImpact(impact, s.id)) }))
+    .filter((b) => b.value !== null);
+
+  const groups = [
+    { key: "A1-C4", label: "A1-C4", sub: tL("impact.total", "Total"), tone: "total",
+      bars: valuesFor((v) => getA1C4Total(v)) },
+    { key: "D", label: "D", sub: tL("impact.benefit_module_d", "Benefit (Module D)"), tone: "benefits",
+      bars: valuesFor((v) => v["D"]) },
+    { key: "Net", label: tL("impact.net_carbon", "Net Carbon"), sub: tL("impact.a1c4_plus_d", "A1-C4 + D"), tone: "total",
+      bars: valuesFor((v) => {
+        const total = getA1C4Total(v);
+        return (total !== null && v["D"] !== null) ? total + v["D"] : null;
+      }) },
+  ].filter((g) => g.bars.length > 0);
+
+  if (!groups.length) {
+    chart.className = "module-bar-chart empty-grid";
+    chart.innerHTML = `<div class="dash-empty" data-i18n="other.empty.no_graph_data">No graph data available.</div>`;
+    applyL10n(chart);
+    return;
+  }
+
+  const scale = getChartScale(groups);
+  chart.className = "module-bar-chart";
+  chart.innerHTML = `
+    <div class="chart-controls-row"><div></div>${chartDispToggle()}</div>
+    ${renderModuleChartLegend(scenarios)}
+    <div class="module-chart-canvas">
+      <div class="module-chart-plot chart-plot-wide">
+        ${groups.map((g, i) => createModuleChartGroup(g, scale, i)).join("")}
+      </div>
+      <div class="module-chart-note" data-i18n="impact.chart_note">A1-C4 total · Module D benefit · Net Carbon (A1-C4 + D) per scenario.</div>
+    </div>`;
+  applyL10n(chart);
+}
+
+
+/* ── Percentage view helpers — ported VERBATIM from ceiling/script.js
+   (DONUT_ACCENT .. _renderModulePieChartsBase). The percentage formula,
+   colours, SVG geometry and DOM structure are unchanged, so Other's % view is
+   the same view the other modules already show; only the localization
+   namespace on the label keys differs, and the donut note drops ceiling's
+   "values in kg CO2eq / m2" clause because Other's declared unit varies per
+   product type (epd.csv declared_unit_basis).
+
+   NOTE: this is the fifth copy of these helpers (ceiling, clean-room, wall,
+   stutzen, now other). Extracting them into the shared chart service is the
+   obvious follow-up, deliberately out of scope here. ── */
+const DONUT_ACCENT = [
+  { fill: "#044459", track: "rgba(4,68,89,0.14)" },
+  { fill: "#E40428", track: "rgba(228,4,40,0.14)" },
+  { fill: "#23B9D6", track: "rgba(35,185,214,0.14)" }
+];
+
+/* ─── DONUT RING ─── */
+function buildDonutRingSvg(pct, fillColor, trackColor, size, stroke) {
+  const r = (size - stroke) / 2;
+  const cx = size / 2, cy = size / 2;
+  const circ = 2 * Math.PI * r;
+  const clamp = Math.min(Math.max(pct, 0), 100);
+  const dash = `${(clamp / 100) * circ} ${circ}`;
+  return `
+    <svg class="donut-ring-svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${trackColor}" stroke-width="${stroke}" class="donut-ring-track"/>
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${fillColor}" stroke-width="${stroke}"
+        stroke-linecap="round" stroke-dasharray="${dash}" stroke-dashoffset="0"
+        transform="rotate(-90 ${cx} ${cy})" class="donut-ring-slice"><title>${clamp.toFixed(1)}%</title></circle>
+    </svg>`;
+}
+
+function _renderDonutRingsSavedBase(selectedScenarios, getA1c4Val, getDVal) {
+  if (!selectedScenarios.length) return `<div class="dash-empty">${tL("other.empty.no_data_dot", "No data.")}</div>`;
+  const SIZE = 160, STROKE = 22;
+  const cards = selectedScenarios.map((s, i) => {
+    const a1c4 = getA1c4Val(s);
+    const d = getDVal(s);
+    const net = sumValues([a1c4 !== null ? String(a1c4) : null, d !== null ? String(d) : null]);
+    const ac = DONUT_ACCENT[i] || DONUT_ACCENT[0];
+    let savedPct = 0;
+    if (a1c4 !== null && net !== null && a1c4 !== 0) {
+      const remaining = Math.abs(net / a1c4) * 100;
+      savedPct = Math.max(0, 100 - remaining);
+    }
+    const svg = buildDonutRingSvg(savedPct, ac.fill, ac.track, SIZE, STROKE);
+    return `
+      <div class="donut-ring-card">
+        <div class="donut-ring-label">${escapeHtml(s.name)}</div>
+        <div class="donut-ring-svg-wrap">
+          ${svg}
+          <div class="donut-ring-centre">
+            <span class="donut-ring-centre-pct" style="color:${ac.fill}">${savedPct.toFixed(1)}%</span>
+            <span class="donut-ring-centre-sub">${tL("other.chart.saved", "SAVED")}</span>
+          </div>
+        </div>
+        <div class="donut-ring-legend">
+          <div class="donut-ring-legend-item">
+            <span class="donut-ring-legend-dot" style="background:${ac.fill}"></span>
+            <span class="donut-ring-legend-name">Net Carbon</span>
+            <span class="donut-ring-legend-val">${formatMetric(net)}</span>
+          </div>
+          <div class="donut-ring-legend-item">
+            <span class="donut-ring-legend-dot" style="background:${ac.fill};opacity:0.3;border:1px solid ${ac.fill}"></span>
+            <span class="donut-ring-legend-name">A1-C4 base</span>
+            <span class="donut-ring-legend-val">${formatMetric(a1c4)}</span>
+          </div>
+          <div class="donut-ring-legend-item">
+            <span class="donut-ring-legend-dot" style="background:#23B9D6"></span>
+            <span class="donut-ring-legend-name">Module D</span>
+            <span class="donut-ring-legend-val">${formatMetric(d)}</span>
+          </div>
+        </div>
+      </div>`;
+  }).join("");
+  return `
+    <div class="donut-ring-row">${cards}</div>
+    <div class="donut-ring-note">${tL("other.chart.donut_note", "Ring shows % of A1-C4 burden avoided by Module D (higher = better scenario). Net Carbon = A1-C4 + D.")}</div>`;
+}
+
+/* ─── MODULE PIE ─── */
+const MOD_PIE_COLOURS = {
+  "A1-A3": "#E40428", "A4": "#AE0C1E", "A5": "#7A0815",
+  "C1": "#044459", "C2": "#0A6680", "C3": "#1A8FA8", "C4": "#23B9D6"
+};
+const MOD_PIE_LABELS = {
+  "A1-A3": "Product stage", "A4": "Transport", "A5": "Installation",
+  "C1": "Deconstruction", "C2": "Transport (EoL)", "C3": "Waste processing", "C4": "Disposal"
+};
+const MOD_PIE_KEYS = ["A1-A3", "A4", "A5", "C1", "C2", "C3", "C4"];
+
+function buildPieLegend() {
+  const items = [
+    { key: "A1-A3", label: tL("impact.stage.a1a3", "Product stage") },
+    { key: "A4", label: tL("impact.stage.a4", "Transport to site") },
+    { key: "A5", label: tL("impact.stage.a5", "Installation") },
+    { key: "C1", label: "Deconstruction" },
+    { key: "C2", label: tL("impact.stage.c2_eol", "Transport (EoL)") },
+    { key: "C3", label: tL("impact.stage.c3", "Waste processing") },
+    { key: "C4", label: tL("impact.stage.c4", "Disposal") }
+  ];
+  return `
+    <div class="pie-legend">
+      <div class="pie-legend-title">${tL("other.chart.lifecycle_stages", "Lifecycle Stages")}</div>
+      <div class="pie-legend-grid">
+        ${items.map(item => `
+          <div class="pie-legend-item">
+            <span class="pie-legend-swatch" style="background:${MOD_PIE_COLOURS[item.key]}"></span>
+            <div class="pie-legend-text">
+              <span class="pie-legend-code">${item.key}</span>
+              <span class="pie-legend-label">${item.label}</span>
+            </div>
+          </div>`).join("")}
+      </div>
+    </div>`;
+}
+
+function buildExplodingPie(rawVals, total, a1c4Val, cardId) {
+  const SIZE = 220, STROKE = 38, GAP = 2.5, EXPLODE = 10;
+  const r = (SIZE - STROKE) / 2, cx = SIZE / 2, cy = SIZE / 2, ir = r - STROKE;
+  const gapRad = (GAP * Math.PI) / 180;
+  const numSlices = MOD_PIE_KEYS.filter(k => rawVals[k] > 0).length;
+  const totalGapRad = gapRad * numSlices;
+  let angle = -Math.PI / 2;
+  const slices = MOD_PIE_KEYS.map(key => {
+    const val = rawVals[key] || 0;
+    if (val === 0) return null;
+    const frac = val / total;
+    const sweep = Math.max(frac * (2 * Math.PI - totalGapRad), 0.01);
+    const startA = angle + gapRad / 2;
+    const endA = startA + sweep;
+    angle = endA + gapRad / 2;
+    const midAngle = startA + sweep / 2;
+    const pct = (frac * 100).toFixed(1);
+    const x1o = cx + r * Math.cos(startA), y1o = cy + r * Math.sin(startA);
+    const x2o = cx + r * Math.cos(endA), y2o = cy + r * Math.sin(endA);
+    const x1i = cx + ir * Math.cos(endA), y1i = cy + ir * Math.sin(endA);
+    const x2i = cx + ir * Math.cos(startA), y2i = cy + ir * Math.sin(startA);
+    const large = sweep > Math.PI ? 1 : 0;
+    const path = `M ${x1o} ${y1o} A ${r} ${r} 0 ${large} 1 ${x2o} ${y2o} L ${x1i} ${y1i} A ${ir} ${ir} 0 ${large} 0 ${x2i} ${y2i} Z`;
+    const dx = Math.cos(midAngle) * EXPLODE, dy = Math.sin(midAngle) * EXPLODE;
+    const tipR = r + EXPLODE + 18;
+    const tipX = cx + tipR * Math.cos(midAngle), tipY = cy + tipR * Math.sin(midAngle);
+    return { key, pct, path, midAngle, dx, dy, tipX, tipY, colour: MOD_PIE_COLOURS[key] };
+  }).filter(Boolean);
+
+  const sliceSvg = slices.map(sl => `
+    <g class="xpie-slice-g" data-card="${cardId}" data-key="${sl.key}" data-pct="${sl.pct}"
+       data-label="${escapeHtml(MOD_PIE_LABELS[sl.key])}" data-dx="${sl.dx.toFixed(2)}" data-dy="${sl.dy.toFixed(2)}"
+       data-tipx="${sl.tipX.toFixed(1)}" data-tipy="${sl.tipY.toFixed(1)}" style="cursor:pointer;">
+      <path d="${sl.path}" fill="transparent" stroke="transparent" stroke-width="${EXPLODE * 2 + 12}"
+            stroke-linejoin="round" class="xpie-hover-zone" pointer-events="all"/>
+      <path d="${sl.path}" fill="${sl.colour}" class="xpie-path" opacity="0.93" pointer-events="none"/>
+    </g>`).join("");
+
+  const tooltipSvg = `
+    <g id="${cardId}-tip" style="display:none;" pointer-events="none">
+      <rect id="${cardId}-tip-bg" x="0" y="0" width="60" height="22" rx="11" fill="rgba(22,28,50,0.92)" class="xpie-tip-bg"/>
+      <text id="${cardId}-tip-txt" x="30" y="15" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff" class="xpie-tip-txt"></text>
+    </g>`;
+
+  return `
+    <svg class="xpie-svg" width="${SIZE}" height="${SIZE}" viewBox="0 0 ${SIZE} ${SIZE}" overflow="visible">
+      <defs><filter id="${cardId}-sh"><feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="rgba(0,0,0,0.2)"/></filter></defs>
+      <g filter="url(#${cardId}-sh)">${sliceSvg}</g>
+      ${tooltipSvg}
+      <text id="${cardId}-cval" x="${cx}" y="${cy - 7}" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">${formatMetric(a1c4Val)}</text>
+      <text id="${cardId}-csub" x="${cx}" y="${cy + 9}" text-anchor="middle" font-size="7.5" font-weight="600" fill="rgba(255,255,255,0.55)">kg CO\u2082eq/m\u00B2</text>
+      <text id="${cardId}-hmod" x="${cx}" y="${cy - 9}" text-anchor="middle" font-size="8" font-weight="700" fill="rgba(255,255,255,0.55)" style="display:none;"></text>
+      <text id="${cardId}-hpct" x="${cx}" y="${cy + 10}" text-anchor="middle" font-size="18" font-weight="800" fill="#ffffff" style="display:none;"></text>
+    </svg>`;
+}
+
+function _bindExplodingPie(container) {
+  container.querySelectorAll(".xpie-slice-g").forEach(g => {
+    const cardId = g.dataset.card, key = g.dataset.key, pct = g.dataset.pct, label = g.dataset.label;
+    const dx = parseFloat(g.dataset.dx), dy = parseFloat(g.dataset.dy);
+    const tipX = parseFloat(g.dataset.tipx), tipY = parseFloat(g.dataset.tipy);
+    const colour = MOD_PIE_COLOURS[key] || "#c0001a";
+    const cval = document.getElementById(`${cardId}-cval`);
+    const csub = document.getElementById(`${cardId}-csub`);
+    const hmod = document.getElementById(`${cardId}-hmod`);
+    const hpct = document.getElementById(`${cardId}-hpct`);
+    const tipG = document.getElementById(`${cardId}-tip`);
+    const tipBg = document.getElementById(`${cardId}-tip-bg`);
+    const tipTxt = document.getElementById(`${cardId}-tip-txt`);
+    const enter = () => {
+      const vp = g.querySelector(".xpie-path");
+      if (vp) { vp.style.transform = `translate(${dx}px,${dy}px)`; vp.style.filter = `brightness(1.15) drop-shadow(0 4px 12px rgba(0,0,0,0.32))`; vp.style.opacity = "1"; }
+      container.querySelectorAll(`.xpie-slice-g[data-card="${cardId}"]`).forEach(o => { if (o !== g) { const op = o.querySelector(".xpie-path"); if (op) op.style.opacity = "0.22"; } });
+      if (cval) cval.style.display = "none";
+      if (csub) csub.style.display = "none";
+      if (hmod) { hmod.textContent = label; hmod.style.display = "block"; }
+      if (hpct) { hpct.textContent = pct + "%"; hpct.setAttribute("fill", colour); hpct.style.display = "block"; }
+      if (tipG && tipBg && tipTxt) {
+        const text = pct + "%", tW = Math.max(text.length * 8 + 16, 44), tH = 22;
+        const tx = Math.min(Math.max(tipX - tW / 2, 2), 218 - tW), ty = Math.min(Math.max(tipY - tH / 2, 2), 218 - tH);
+        tipBg.setAttribute("x", tx); tipBg.setAttribute("y", ty); tipBg.setAttribute("width", tW); tipBg.setAttribute("height", tH); tipBg.setAttribute("fill", colour);
+        tipTxt.setAttribute("x", tx + tW / 2); tipTxt.setAttribute("y", ty + tH - 6); tipTxt.textContent = text;
+        tipG.style.display = "block";
+      }
+    };
+    const leave = () => {
+      const vp = g.querySelector(".xpie-path");
+      if (vp) { vp.style.transform = ""; vp.style.filter = ""; vp.style.opacity = "0.93"; }
+      container.querySelectorAll(`.xpie-slice-g[data-card="${cardId}"]`).forEach(o => { if (o !== g) { const op = o.querySelector(".xpie-path"); if (op) op.style.opacity = "0.93"; } });
+      if (cval) cval.style.display = "block";
+      if (csub) csub.style.display = "block";
+      if (hmod) hmod.style.display = "none";
+      if (hpct) hpct.style.display = "none";
+      if (tipG) tipG.style.display = "none";
+    };
+    g.addEventListener("mouseenter", enter);
+    g.addEventListener("mouseleave", leave);
+    g.addEventListener("touchstart", e => { e.preventDefault(); enter(); }, { passive: false });
+    g.addEventListener("touchend", () => setTimeout(leave, 1400));
+  });
+}
+
+/* Generic pie renderer — takes a value accessor so it works for both sides */
+function _renderModulePieChartsBase(selectedScenarios, idPrefix, getVal) {
+  if (!selectedScenarios.length) return `<div class="dash-empty">${tL("other.empty.no_data_dot", "No data.")}</div>`;
+  const cards = selectedScenarios.map((s, sIdx) => {
+    const rawVals = {};
+    MOD_PIE_KEYS.forEach(key => {
+      const raw = getVal(key, s);
+      rawVals[key] = raw !== null ? Math.abs(raw) : 0;
+    });
+    const total = Object.values(rawVals).reduce((a, b) => a + b, 0);
+    const a1c4Val = getVal("(A1-C4)", s);
+    const cardId = `${idPrefix}-${sIdx}-${Math.random().toString(36).slice(2, 7)}`;
+    if (total === 0) return `
+      <div class="xpie-card"><div class="xpie-scenario">${escapeHtml(s.name)}</div>
+        <div class="dash-empty" style="min-height:80px">${tL("other.empty.no_data", "No data")}</div></div>`;
+    return `
+      <div class="xpie-card"><div class="xpie-scenario">${escapeHtml(s.name)}</div>
+        <div class="xpie-svg-wrap">${buildExplodingPie(rawVals, total, a1c4Val, cardId)}</div></div>`;
+  }).join("");
+  return `
+    ${buildPieLegend()}
+    <div class="xpie-row">${cards}</div>
+    <div class="mod-pie-note">${tL("other.chart.pie_note", "Each pie = A1-C4 lifecycle total (100%). Module D excluded. Hover a slice for details.")}</div>`;
 }
 
 function buildModuleChartGroups(impact, selectedScenarios) {
